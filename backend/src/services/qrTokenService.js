@@ -130,7 +130,10 @@ function getRejectedResult(code) {
   return results[code] || 'REJECTED_INVALID_STATE';
 }
 
+// Scan log, başarılı işlemde transaction istemcisiyle;
+// hata durumunda ayrıca belirtilen logDb istemcisiyle yazılabilir.
 async function writeScanLog({
+  db = prisma,
   tokenId,
   scannedById,
   scanType,
@@ -138,7 +141,7 @@ async function writeScanLog({
   reason,
   ipAddress,
 }) {
-  return prisma.qrScanLog.create({
+  return db.qrScanLog.create({
     data: {
       qrTokenId: tokenId,
       scannedById,
@@ -155,6 +158,8 @@ async function verifyAndConsume({
   scanType,
   scannedById = null,
   ipAddress = null,
+  db = prisma,
+  logDb = db,
 }) {
   let tokenId = null;
 
@@ -166,7 +171,7 @@ async function verifyAndConsume({
     const parsed = parseQr(qr);
     tokenId = parsed.tokenId;
 
-    const token = await prisma.qrToken.findUnique({
+    const token = await db.qrToken.findUnique({
       where: { id: tokenId },
     });
 
@@ -196,7 +201,7 @@ async function verifyAndConsume({
       throw httpError('QR_EXPIRED', 'QR kodunun süresi dolmuş.');
     }
 
-    const consumed = await prisma.qrToken.updateMany({
+    const consumed = await db.qrToken.updateMany({
       where: {
         id: token.id,
         status: 'ACTIVE',
@@ -211,10 +216,14 @@ async function verifyAndConsume({
     });
 
     if (consumed.count !== 1) {
-      throw httpError('QR_USED', 'QR kodu kullanılmış veya artık geçerli değil.');
+      throw httpError(
+        'QR_USED',
+        'QR kodu kullanılmış veya artık geçerli değil.'
+      );
     }
 
     await writeScanLog({
+      db,
       tokenId: token.id,
       scannedById,
       scanType,
@@ -234,6 +243,7 @@ async function verifyAndConsume({
     const code = ERROR_CODES[error.code] ? error.code : 'QR_INVALID';
 
     await writeScanLog({
+      db: logDb,
       tokenId,
       scannedById,
       scanType: ['CHECK_IN', 'CHECK_OUT'].includes(scanType)
