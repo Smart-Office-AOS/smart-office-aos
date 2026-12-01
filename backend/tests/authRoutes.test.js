@@ -183,26 +183,15 @@ describe('Authentication Routes Integration Tests', () => {
     });
   });
 
-  describe('Login Rate Limiting', () => {
-    test('6. giriş isteği 429 dönmeli', async () => {
-      authService.login.mockRejectedValue(
-        new Error('E-posta veya şifre hatalı.')
+  describe('Hesap kilidi (#36)', () => {
+    test('Kilitli hesap 429, Retry-After başlığı ve kalan süre dönmeli', async () => {
+      const lockError = new Error(
+        'Çok fazla hatalı giriş denemesi. 13 dakika sonra tekrar deneyin.'
       );
+      lockError.statusCode = 429;
+      lockError.retryAfterSeconds = 780;
+      authService.login.mockRejectedValue(lockError);
 
-      // Önceki login testleri 3 istek kullandı.
-      // 4. ve 5. isteklerin 401 dönmesi bekleniyor.
-      for (let i = 0; i < 2; i++) {
-        const response = await request(app)
-          .post('/api/auth/login')
-          .send({
-            email: 'admin@smartoffice.test',
-            password: 'WrongPassword123!',
-          });
-
-        expect(response.statusCode).toBe(401);
-      }
-
-      // 6. istek rate limiter tarafından engellenmeli.
       const response = await request(app)
         .post('/api/auth/login')
         .send({
@@ -211,9 +200,12 @@ describe('Authentication Routes Integration Tests', () => {
         });
 
       expect(response.statusCode).toBe(429);
-      expect(response.body.message).toContain(
-        'Çok fazla giriş denemesi'
-      );
+      expect(response.headers['retry-after']).toBe('780');
+      expect(response.body).toEqual({
+        message: 'Çok fazla hatalı giriş denemesi. 13 dakika sonra tekrar deneyin.',
+        retryAfterSeconds: 780,
+      });
+      expect(response.headers['set-cookie']).toBeUndefined();
     });
   });
 });

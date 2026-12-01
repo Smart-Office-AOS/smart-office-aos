@@ -16,10 +16,13 @@ const refreshCookieOptions = {
   path: '/api/auth',
 };
 
-// Login için rate limiting
+// IP bazlı sınır, aynı IP'den çok sayıda hesaba yapılan denemeleri yavaşlatır.
+// Asıl koruma hesap kilididir (authService). Ofiste çalışanların çoğu aynı dış IP'yi
+// paylaştığı için sınır geniş tutulur ve başarılı girişler sayılmaz.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  limit: 20,
+  skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: {
@@ -66,6 +69,16 @@ router.post('/login', loginLimiter, async (req, res, next) => {
     if (error.message === 'E-posta veya şifre hatalı.') {
       return res.status(401).json({
         message: error.message,
+      });
+    }
+
+    // Hesap kilidi (authService.AccountLockedError)
+    if (error.statusCode === 429 && error.retryAfterSeconds) {
+      res.set('Retry-After', String(error.retryAfterSeconds));
+
+      return res.status(429).json({
+        message: error.message,
+        retryAfterSeconds: error.retryAfterSeconds,
       });
     }
 

@@ -27,6 +27,8 @@ app.use(
       }
     },
     credentials: true,
+    // Kilit süresini frontend'in okuyabilmesi için (farklı origin'den çalışırken).
+    exposedHeaders: ['Retry-After'],
   })
 );
 

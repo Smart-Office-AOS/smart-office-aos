@@ -12,6 +12,61 @@ const {
 const REFRESH_TOKEN_BYTES = 64;
 const REFRESH_TOKEN_DAYS = 7;
 
+// Hesap kilidi (#36): aynı e-postaya 15 dakika içinde art arda 5 hatalı giriş
+// yapılırsa hesap son hatalı denemeden itibaren 15 dakika kilitlenir.
+const MAX_FAILED_ATTEMPTS = 5;
+const FAILED_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const LOCK_DURATION_MS = 15 * 60 * 1000;
+
+class AccountLockedError extends Error {
+  constructor(retryAfterSeconds) {
+    const minutes = Math.ceil(retryAfterSeconds / 60);
+    super(`Çok fazla hatalı giriş denemesi. ${minutes} dakika sonra tekrar deneyin.`);
+    this.name = 'AccountLockedError';
+    this.statusCode = 429;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+// Kilit e-posta üzerinden hesaplanır; kayıtlı olmayan e-postalar da aynı şekilde
+// kilitlenir, böylece yanıtlardan hesabın var olup olmadığı anlaşılamaz.
+// Başarılı giriş sayacı sıfırlar: yalnızca son başarılı girişten sonraki hatalar sayılır.
+async function getLockStatus(email, now = new Date()) {
+  const lookback = new Date(now.getTime() - FAILED_ATTEMPT_WINDOW_MS - LOCK_DURATION_MS);
+
+  const lastSuccess = await prisma.loginAttempt.findFirst({
+    where: { email, success: true, createdAt: { gt: lookback } },
+    orderBy: { createdAt: 'desc' },
+    select: { createdAt: true },
+  });
+
+  const failures = await prisma.loginAttempt.findMany({
+    where: { email, success: false, createdAt: { gt: lastSuccess?.createdAt ?? lookback } },
+    orderBy: { createdAt: 'desc' },
+    take: MAX_FAILED_ATTEMPTS,
+    select: { createdAt: true },
+  });
+
+  if (failures.length < MAX_FAILED_ATTEMPTS) {
+    return { locked: false };
+  }
+
+  const latest = failures[0].createdAt.getTime();
+  const oldest = failures[MAX_FAILED_ATTEMPTS - 1].createdAt.getTime();
+
+  if (latest - oldest >= FAILED_ATTEMPT_WINDOW_MS) {
+    return { locked: false };
+  }
+
+  const remainingMs = latest + LOCK_DURATION_MS - now.getTime();
+
+  if (remainingMs <= 0) {
+    return { locked: false };
+  }
+
+  return { locked: true, retryAfterSeconds: Math.ceil(remainingMs / 1000) };
+}
+
 function createAccessToken(user) {
   const roles = user.roles.map((item) => item.role.name);
 
@@ -41,6 +96,14 @@ function getRefreshTokenExpiry() {
 async function login({ email, password, ipAddress, userAgent }) {
   const normalizedEmail = email.trim().toLowerCase();
 
+  // Kilitliyken parola hiç denenmez ve deneme kaydedilmez; böylece kilit süresi
+  // saldırgan tarafından uzatılamaz.
+  const lock = await getLockStatus(normalizedEmail);
+
+  if (lock.locked) {
+    throw new AccountLockedError(lock.retryAfterSeconds);
+  }
+
   const user = await prisma.user.findUnique({
     where: { email: normalizedEmail },
     include: {
@@ -67,6 +130,13 @@ async function login({ email, password, ipAddress, userAgent }) {
   });
 
   if (!success) {
+    // Kilidi tetikleyen denemede kullanıcı hemen bilgilendirilir.
+    const lockAfterFailure = await getLockStatus(normalizedEmail);
+
+    if (lockAfterFailure.locked) {
+      throw new AccountLockedError(lockAfterFailure.retryAfterSeconds);
+    }
+
     throw new Error('E-posta veya şifre hatalı.');
   }
 
@@ -210,4 +280,6 @@ module.exports = {
   login,
   refreshSession,
   logout,
+  AccountLockedError,
+  MAX_FAILED_ATTEMPTS,
 };
