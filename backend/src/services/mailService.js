@@ -1,0 +1,217 @@
+const nodemailer = require('nodemailer');
+const QRCode = require('qrcode');
+const prisma = require('../config/prisma');
+
+const TIME_ZONE = 'Europe/Istanbul';
+const MAX_ATTEMPTS = 3;
+const BASE_RETRY_DELAY_MS = 1000;
+
+const dateTimeFormat = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: TIME_ZONE,
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  weekday: 'long',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const timeFormat = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+let defaultTransport;
+
+// SMTP ayarı yoksa (ör. testler, SMTP'siz kurulum) null döner; davet yine oluşturulur, PENDING kalır.
+function getDefaultTransport() {
+  if (defaultTransport !== undefined) {
+    return defaultTransport;
+  }
+
+  const host = process.env.SMTP_HOST;
+
+  if (!host) {
+    defaultTransport = null;
+    return defaultTransport;
+  }
+
+  defaultTransport = nodemailer.createTransport({
+    host,
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    auth: process.env.SMTP_USER
+      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+      : undefined,
+  });
+
+  return defaultTransport;
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
+  );
+}
+
+function formatVisitTime(start, end) {
+  return `${dateTimeFormat.format(start)} – ${timeFormat.format(end)}`;
+}
+
+// Davet e-postası: zaman, ev sahibi ve iki QR (giriş, çıkış). QR'lar e-postaya PNG olarak
+// gömülür (cid); dış bir sunucudan görsel yüklenmez.
+async function buildInvitationEmail({
+  visitorName,
+  visitorEmail,
+  hostName,
+  purpose,
+  scheduledStart,
+  scheduledEnd,
+  checkInQr,
+  checkOutQr,
+}) {
+  const qrOptions = { type: 'png', errorCorrectionLevel: 'M', margin: 2, width: 320 };
+  const [checkInImage, checkOutImage] = await Promise.all([
+    QRCode.toBuffer(checkInQr, qrOptions),
+    QRCode.toBuffer(checkOutQr, qrOptions),
+  ]);
+
+  const when = formatVisitTime(scheduledStart, scheduledEnd);
+
+  const text = [
+    `Merhaba ${visitorName},`,
+    '',
+    `${hostName} sizi Smart Office'e davet etti.`,
+    '',
+    `Zaman: ${when}`,
+    `Ev sahibi: ${hostName}`,
+    `Amaç: ${purpose}`,
+    '',
+    'Girişte resepsiyona "Giriş QR" kodunu, çıkışta "Çıkış QR" kodunu gösterin.',
+    'Her kod yalnızca bir kez kullanılabilir. Lütfen yanınızda kimlik bulundurun.',
+    '',
+    'Bu e-posta otomatik gönderilmiştir.',
+  ].join('\n');
+
+  const qrBlock = (title, cid, note) => `
+    <td style="padding:8px;text-align:center;vertical-align:top">
+      <div style="font-weight:600;margin-bottom:6px">${title}</div>
+      <img src="cid:${cid}" width="200" height="200" alt="${title}" style="display:block;margin:0 auto">
+      <div style="font-size:12px;color:#555;margin-top:6px">${note}</div>
+    </td>`;
+
+  const html = `<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Ziyaret daveti</title></head>
+<body style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.5">
+  <p>Merhaba ${escapeHtml(visitorName)},</p>
+  <p><strong>${escapeHtml(hostName)}</strong> sizi Smart Office'e davet etti.</p>
+  <table style="border-collapse:collapse;margin:12px 0">
+    <tr><td style="padding:2px 12px 2px 0;color:#555">Zaman</td><td>${escapeHtml(when)}</td></tr>
+    <tr><td style="padding:2px 12px 2px 0;color:#555">Ev sahibi</td><td>${escapeHtml(hostName)}</td></tr>
+    <tr><td style="padding:2px 12px 2px 0;color:#555">Amaç</td><td>${escapeHtml(purpose)}</td></tr>
+  </table>
+  <table style="border-collapse:collapse"><tr>
+    ${qrBlock('Giriş QR', 'qr-giris', 'Girişte resepsiyona gösterin')}
+    ${qrBlock('Çıkış QR', 'qr-cikis', 'Çıkışta resepsiyona gösterin')}
+  </tr></table>
+  <p>Her kod yalnızca bir kez kullanılabilir. Lütfen yanınızda kimlik bulundurun.</p>
+  <p style="font-size:12px;color:#777">Bu e-posta otomatik gönderilmiştir.</p>
+</body>
+</html>`;
+
+  return {
+    from: process.env.MAIL_FROM || 'Smart Office <no-reply@smartoffice.test>',
+    to: visitorEmail,
+    subject: `Ziyaret davetiniz: ${dateTimeFormat.format(scheduledStart)}`,
+    text,
+    html,
+    attachments: [
+      { filename: 'giris-qr.png', content: checkInImage, cid: 'qr-giris', contentType: 'image/png' },
+      { filename: 'cikis-qr.png', content: checkOutImage, cid: 'qr-cikis', contentType: 'image/png' },
+    ],
+  };
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Gönderim hatasında e-posta adresi ve QR değeri loglanmaz; yalnızca hata kodu yazılır
+// (SMTP hata mesajları çoğu zaman alıcı adresini içerir).
+function describeError(error) {
+  return error?.responseCode ? `${error.code || 'SMTP'} ${error.responseCode}` : error?.code || 'UNKNOWN';
+}
+
+// Davet e-postasını artan beklemeyle (1 sn, 2 sn, ...) en fazla 3 kez dener.
+// Başarıda davet SENT olur ve sentAt yazılır. Başarısızlıkta davet PENDING kalır.
+// Hiçbir durumda hata fırlatmaz: davet kaydı e-posta yüzünden geri alınmamalıdır.
+async function deliverInvitation(
+  { invitationId, ...details },
+  {
+    transport = getDefaultTransport(),
+    maxAttempts = MAX_ATTEMPTS,
+    baseDelayMs = BASE_RETRY_DELAY_MS,
+    sleep = wait,
+    logger = console,
+  } = {}
+) {
+  if (!transport) {
+    logger.warn(`Davet e-postası gönderilmedi: SMTP ayarlı değil (davet ${invitationId}).`);
+    return { sent: false, attempts: 0 };
+  }
+
+  let message;
+
+  try {
+    message = await buildInvitationEmail(details);
+  } catch (error) {
+    logger.error(`Davet e-postası hazırlanamadı (davet ${invitationId}): ${describeError(error)}`);
+    return { sent: false, attempts: 0 };
+  }
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await transport.sendMail(message);
+    } catch (error) {
+      logger.warn(
+        `Davet e-postası gönderilemedi (davet ${invitationId}, deneme ${attempt}/${maxAttempts}): ${describeError(error)}`
+      );
+
+      if (attempt < maxAttempts) {
+        await sleep(baseDelayMs * 2 ** (attempt - 1));
+      }
+      continue;
+    }
+
+    try {
+      // İptal edilmiş ya da süresi dolmuş davet SENT'e çevrilmez.
+      await prisma.invitation.updateMany({
+        where: { id: invitationId, status: { in: ['PENDING', 'SENT'] } },
+        data: { status: 'SENT', sentAt: new Date() },
+      });
+    } catch (error) {
+      logger.error(`Davet durumu güncellenemedi (davet ${invitationId}): ${describeError(error)}`);
+    }
+
+    return { sent: true, attempts: attempt };
+  }
+
+  return { sent: false, attempts: maxAttempts };
+}
+
+// Davet API'si (H3-3) bunu transaction tamamlandıktan sonra çağırır; isteği bekletmez.
+function queueInvitationDelivery(input, options) {
+  setImmediate(() => {
+    deliverInvitation(input, options).catch(() => {});
+  });
+}
+
+module.exports = {
+  buildInvitationEmail,
+  deliverInvitation,
+  queueInvitationDelivery,
+  formatVisitTime,
+  escapeHtml,
+};
