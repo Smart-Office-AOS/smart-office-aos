@@ -25,7 +25,9 @@ cd smart-office-aos
 docker compose up -d
 docker ps
 ```
-`postgres:16` konteyneri `Up` ve `5432` portunda görünmelidir.
+`postgres:16` konteyneri `Up` ve `5432` portunda görünmelidir. Yanında `mailpit` konteyneri de açılır: geliştirmede gönderilen davet e-postalarını yakalar, dışarı göndermez. Gelen kutusu: http://localhost:8025 (SMTP portu `1025`).
+
+`backend/.env` dosyanız bu değişiklikten önce oluşturulduysa `.env.example`'daki `SMTP_*` ve `MAIL_FROM` satırlarını ekleyin; eklemezseniz davetler oluşturulur ama e-posta gönderilmez.
 
 ### 2.3 Backend
 ```bash
@@ -70,6 +72,7 @@ Muhasebe departmanı boştur.
 | İş | Komut |
 |---|---|
 | Veritabanını başlat / durdur | `docker compose up -d` / `docker compose stop` |
+| Test e-postalarını görme | http://localhost:8025 (Mailpit) |
 | Birim testleri | `cd backend && npm test` |
 | Gerçek veritabanıyla entegrasyon testleri | `cd backend && npm run test:integration` (ayrı `smart_office_test` veritabanını kendisi oluşturur; geliştirme verinize dokunmaz) |
 | Şema değiştirdikten sonra migration | `cd backend && npx prisma migrate dev --name aciklama` |

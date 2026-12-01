@@ -1,4 +1,7 @@
 const prisma = require('../config/prisma');
+const auditService = require('./auditService');
+
+const { ENTITY_TYPES } = auditService;
 
 const MANAGER_ROLE = 'DEPT_MANAGER';
 
@@ -31,15 +34,11 @@ function toLimitedDepartment(department) {
 }
 
 function audit(tx, { actor, action, entityId, metadata }) {
-  return tx.auditLog.create({
-    data: {
-      actorId: actor.id,
-      action,
-      entityType: 'DEPARTMENT',
-      entityId,
-      metadata,
-      ipAddress: actor.ipAddress,
-    },
+  return auditService.recordFor(tx, actor, {
+    action,
+    entityType: ENTITY_TYPES.DEPARTMENT,
+    entityId,
+    metadata,
   });
 }
 
