@@ -1,6 +1,9 @@
 const bcrypt = require('bcryptjs');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
+const auditService = require('./auditService');
+
+const { AUDIT_ACTIONS, ENTITY_TYPES } = auditService;
 
 const PASSWORD_HASH_ROUNDS = 12;
 const ADMIN_ROLE = 'ADMIN';
@@ -84,15 +87,11 @@ async function assertDepartmentExists(tx, departmentId) {
 }
 
 function audit(tx, { actor, action, entityId, metadata }) {
-  return tx.auditLog.create({
-    data: {
-      actorId: actor.id,
-      action,
-      entityType: 'USER',
-      entityId,
-      metadata,
-      ipAddress: actor.ipAddress,
-    },
+  return auditService.recordFor(tx, actor, {
+    action,
+    entityType: ENTITY_TYPES.USER,
+    entityId,
+    metadata,
   });
 }
 
@@ -118,15 +117,11 @@ async function releaseManagedDepartments(tx, { userId, actor, reason, exceptDepa
   });
 
   for (const department of departments) {
-    await tx.auditLog.create({
-      data: {
-        actorId: actor.id,
-        action: 'DEPARTMENT_MANAGER_CHANGED',
-        entityType: 'DEPARTMENT',
-        entityId: department.id,
-        metadata: { from: userId, to: null, reason },
-        ipAddress: actor.ipAddress,
-      },
+    await auditService.recordFor(tx, actor, {
+      action: AUDIT_ACTIONS.DEPARTMENT_MANAGER_CHANGED,
+      entityType: ENTITY_TYPES.DEPARTMENT,
+      entityId: department.id,
+      metadata: { from: userId, to: null, reason },
     });
   }
 }
