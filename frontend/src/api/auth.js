@@ -126,7 +126,7 @@ export function refreshAccessToken() {
 
 // Sayfa yenilendiğinde: httpOnly çerezdeki refresh token ile yeni access token alıp
 // kullanıcı bilgisini getirir. Oturum yoksa null döner.
-// Not: /users/me şu an ad-soyad döndürmüyor (yalnızca id, e-posta, roller).
+// /users/me, giriş yanıtındaki kullanıcıyla aynı biçimde (ad-soyad dahil) döner.
 export async function restoreSession() {
   if (USE_MOCK) {
     const user = readMockUser()

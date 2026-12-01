@@ -19,6 +19,7 @@ const prisma = require('../src/config/prisma');
 const {
   listUsers,
   getUser,
+  getCurrentUser,
   createUser,
   updateUser,
   setUserStatus,
@@ -286,6 +287,34 @@ describe('Kullanıcı servisi (#38)', () => {
     test('Olmayan kullanıcı 404', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       await expect(setUserRoles(TARGET_ID, ['EMPLOYEE'], actor)).rejects.toMatchObject({ statusCode: 404 });
+    });
+  });
+
+  describe('getCurrentUser (/users/me)', () => {
+    test('Giriş yanıtıyla aynı biçimde ad-soyad, roller ve departman adı dönmeli', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        ...dbUser({ roles: ['EMPLOYEE', 'RECEPTION'] }),
+        department: { id: 'dept-1', name: 'Genel' },
+      });
+
+      const me = await getCurrentUser(TARGET_ID);
+
+      expect(me).toEqual({
+        id: TARGET_ID,
+        email: `${TARGET_ID}@smartoffice.test`,
+        firstName: 'Ad',
+        lastName: 'Soyad',
+        roles: ['EMPLOYEE', 'RECEPTION'],
+        department: 'Genel',
+      });
+    });
+
+    test.each([
+      ['silinmiş kullanıcı', null],
+      ['pasif kullanıcı', dbUser({ status: 'INACTIVE' })],
+    ])('%s için 401 dönmeli', async (_, user) => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      await expect(getCurrentUser(TARGET_ID)).rejects.toMatchObject({ statusCode: 401 });
     });
   });
 

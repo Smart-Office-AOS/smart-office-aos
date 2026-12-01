@@ -81,16 +81,16 @@ function actorOf(req) {
   return { id: req.user.id, ipAddress: req.ip };
 }
 
-// Giriş yapmış kullanıcının kendi bilgileri
-router.get('/me', authenticateToken, (req, res) => {
-  return res.status(200).json({
-    message: 'Kullanıcı bilgileri başarıyla getirildi.',
-    data: {
-      id: req.user.id,
-      email: req.user.email,
-      roles: req.user.roles,
-    },
-  });
+// Giriş yapmış kullanıcının kendi bilgileri (ad-soyad, roller ve departman veritabanından)
+router.get('/me', authenticateToken, async (req, res, next) => {
+  try {
+    return res.status(200).json({
+      message: 'Kullanıcı bilgileri başarıyla getirildi.',
+      data: await userService.getCurrentUser(req.user.id),
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Sadece ADMIN rolüne sahip kullanıcılar erişebilir
