@@ -7,11 +7,16 @@
     "test": "jest --passWithNoTests",
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
-    "db:seed": "node prisma/seed.js"
+    "db:seed": "node prisma/seed.js",
+    "test:integration": "jest -c jest.integration.config.js --runInBand"
   },
   "jest": {
     "setupFiles": [
       "<rootDir>/tests/setup.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/tests/integration/"
     ]
   },
   "keywords": [],

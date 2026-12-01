@@ -73,6 +73,8 @@ Muhasebe departmanı boştur.
 |---|---|
 | Veritabanını başlat / durdur | `docker compose up -d` / `docker compose stop` |
 | Test e-postalarını görme | http://localhost:8025 (Mailpit) |
+| Birim testleri | `cd backend && npm test` |
+| Gerçek veritabanıyla entegrasyon testleri | `cd backend && npm run test:integration` (ayrı `smart_office_test` veritabanını kendisi oluşturur; geliştirme verinize dokunmaz) |
 | Şema değiştirdikten sonra migration | `cd backend && npx prisma migrate dev --name aciklama` |
 | Başkasının şema değişikliğini alma | `git pull origin main` sonra `cd backend && npx prisma migrate deploy` |
 | Veritabanını **tamamen sıfırlama** | `docker compose down -v` sonra `docker compose up -d`, `npx prisma migrate deploy`, `npm run db:seed` |
