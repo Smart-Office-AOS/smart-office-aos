@@ -8,6 +8,7 @@ const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const departmentRoutes = require('./routes/departmentRoutes');
 const auditLogRoutes = require('./routes/auditLogRoutes');
+const visitRoutes = require('./routes/visitRoutes');
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 const app = express();
@@ -28,7 +29,6 @@ app.use(
       }
     },
     credentials: true,
-    // Kilit süresini frontend'in okuyabilmesi için (farklı origin'den çalışırken).
     exposedHeaders: ['Retry-After'],
   })
 );
@@ -42,11 +42,12 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-// Authentication Routes
+// API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
+app.use('/api/visits', visitRoutes);
 
 // Bulunamayan adresler için 404
 app.use((req, res, next) => {
