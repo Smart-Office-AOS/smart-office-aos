@@ -1,6 +1,11 @@
+jest.mock('../src/services/userService', () => ({
+  getCurrentUser: jest.fn(),
+}));
+
 const request = require('supertest');
 const jwt = require('jsonwebtoken');
 const app = require('../src/app');
+const userService = require('../src/services/userService');
 
 const SECRET = process.env.JWT_SECRET;
 const ROLES = ['ADMIN', 'RECEPTION', 'DEPT_MANAGER', 'EMPLOYEE'];
@@ -16,12 +21,36 @@ function tokenFor(roles, options = {}, secret = SECRET) {
 describe('RBAC route testleri (/api/users)', () => {
   describe('GET /api/users/me', () => {
     test.each(ROLES)('%s rolü kendi bilgilerine erişebilmeli', async (role) => {
+      const me = {
+        id: 'user-1',
+        email: 'test@smartoffice.test',
+        firstName: 'Test',
+        lastName: 'Kullanıcı',
+        roles: [role],
+        department: 'Genel',
+      };
+      userService.getCurrentUser.mockResolvedValue(me);
+
       const response = await request(app)
         .get('/api/users/me')
         .set('Authorization', `Bearer ${tokenFor([role])}`);
 
       expect(response.statusCode).toBe(200);
-      expect(response.body.data.roles).toEqual([role]);
+      // Sayfa yenilendiğinde ad-soyad da dönmeli (frontend sağ üstte adı gösterir).
+      expect(response.body.data).toEqual(me);
+      expect(userService.getCurrentUser).toHaveBeenCalledWith('user-1');
+    });
+
+    test('Hesap pasife alınmışsa token geçerli olsa bile 401 dönmeli', async () => {
+      const error = new Error('Oturum geçersiz.');
+      error.statusCode = 401;
+      userService.getCurrentUser.mockRejectedValue(error);
+
+      const response = await request(app)
+        .get('/api/users/me')
+        .set('Authorization', `Bearer ${tokenFor(['EMPLOYEE'])}`);
+
+      expect(response.statusCode).toBe(401);
     });
 
     test('Token olmadan 401 dönmeli', async () => {

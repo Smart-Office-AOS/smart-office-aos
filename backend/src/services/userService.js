@@ -183,6 +183,26 @@ async function getUser(id) {
   return toPublicUser(user);
 }
 
+// Oturum açmış kullanıcının kendi bilgisi (GET /users/me). Biçim giriş yanıtındaki
+// kullanıcıyla aynıdır; frontend sayfa yenilendiğinde oturumu bununla geri yükler.
+// Hesap silinmiş veya pasife alınmışsa token henüz geçerli olsa bile 401 döner.
+async function getCurrentUser(id) {
+  const user = await prisma.user.findUnique({ where: { id }, include: userInclude });
+
+  if (!user || user.status !== 'ACTIVE') {
+    throw httpError(401, 'Oturum geçersiz.');
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    roles: user.roles.map((item) => item.role.name),
+    department: user.department?.name || null,
+  };
+}
+
 async function createUser(input, actor) {
   const { password, roles, ...profile } = input;
   const email = profile.email.trim().toLowerCase();
@@ -350,6 +370,7 @@ async function setUserRoles(id, roles, actor) {
 module.exports = {
   listUsers,
   getUser,
+  getCurrentUser,
   createUser,
   updateUser,
   setUserStatus,
