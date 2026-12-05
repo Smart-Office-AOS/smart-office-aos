@@ -2,6 +2,8 @@
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const qrTokenService = require('./qrTokenService');
+const auditService = require('./auditService');
+const mailService = require('./mailService');
 
 const MAX_TX_RETRIES = 3;
 
@@ -18,6 +20,20 @@ const TRANSITIONS = {
     timestampField: 'checkedOutAt',
     scanType: 'CHECK_OUT',
   },
+};
+
+const VISIT_INCLUDE = {
+  visitor: true,
+  host: {
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      departmentId: true,
+    },
+  },
+  invitation: true,
 };
 
 function httpError(statusCode, code, message) {
@@ -53,6 +69,330 @@ async function runSerializable(work) {
   }
 }
 
+function audit(tx, actor, action, entityId, metadata) {
+  if (!actor || !actor.id) {
+    return Promise.resolve(null);
+  }
+
+  return auditService.recordFor(tx, actor, {
+    action,
+    entityType: auditService.ENTITY_TYPES.VISIT,
+    entityId,
+    metadata,
+  });
+}
+
+async function visitScope(viewer, db = prisma) {
+  if (!viewer || !viewer.id) {
+    throw httpError(401, 'UNAUTHENTICATED', 'Oturum gerekli.');
+  }
+
+  const roles = viewer.roles || [];
+
+  if (roles.includes('ADMIN') || roles.includes('RECEPTION')) {
+    return {};
+  }
+
+  if (roles.includes('EMPLOYEE')) {
+    return { hostId: viewer.id };
+  }
+
+  if (roles.includes('DEPT_MANAGER')) {
+    const departments = await db.department.findMany({
+      where: { managerId: viewer.id },
+      select: { id: true },
+    });
+
+    const departmentIds = departments.map((department) => department.id);
+
+    return {
+      host: {
+        departmentId: { in: departmentIds },
+      },
+    };
+  }
+
+  throw httpError(403, 'FORBIDDEN', 'Bu işlem için yetkiniz bulunmuyor.');
+}
+
+function hostFullName(host) {
+  return `${host.firstName} ${host.lastName}`.trim();
+}
+
+function invitationEmailDetails(visit, qrTokens) {
+  return {
+    invitationId: visit.invitation.id,
+    visitorName: visit.visitor.fullName,
+    visitorEmail: visit.visitor.email,
+    hostName: hostFullName(visit.host),
+    purpose: visit.purpose,
+    scheduledStart: visit.scheduledStart,
+    scheduledEnd: visit.scheduledEnd,
+    checkInQr: qrTokens.checkIn.qr,
+    checkOutQr: qrTokens.checkOut.qr,
+  };
+}
+
+async function createVisit(input, actor) {
+  const {
+    visitorName,
+    visitorEmail,
+    visitorPhone,
+    visitorCompany,
+    hostId,
+    purpose,
+    scheduledStart,
+    scheduledEnd,
+  } = input;
+
+  if (!visitorName || !visitorEmail || !hostId || !purpose) {
+    throw httpError(
+      400,
+      'INVALID_VISIT',
+      'Ziyaretçi, e-posta, ev sahibi ve amaç zorunludur.'
+    );
+  }
+
+  const start = new Date(scheduledStart);
+  const end = new Date(scheduledEnd);
+  const now = new Date();
+
+  if (
+    Number.isNaN(start.getTime()) ||
+    Number.isNaN(end.getTime()) ||
+    start <= now ||
+    end <= now ||
+    end <= start
+  ) {
+    throw httpError(
+      400,
+      'INVALID_SCHEDULE',
+      'Ziyaret tarihleri geçersiz veya geçmişte olamaz.'
+    );
+  }
+
+  let delivery;
+
+  const result = await prisma.$transaction(async (tx) => {
+    const host = await tx.user.findUnique({
+      where: { id: hostId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        status: true,
+      },
+    });
+
+    if (!host || host.status !== 'ACTIVE') {
+      throw httpError(
+        400,
+        'INVALID_HOST',
+        'Aktif ev sahibi kullanıcı bulunamadı.'
+      );
+    }
+
+    const visitor = await tx.visitor.create({
+      data: {
+        fullName: visitorName.trim(),
+        email: visitorEmail.trim().toLowerCase(),
+        phone: visitorPhone || null,
+        company: visitorCompany || null,
+      },
+    });
+
+    const visit = await tx.visit.create({
+      data: {
+        visitorId: visitor.id,
+        hostId,
+        purpose: purpose.trim(),
+        scheduledStart: start,
+        scheduledEnd: end,
+        source: 'INVITED',
+        status: 'PLANNED',
+      },
+    });
+
+    const invitation = await tx.invitation.create({
+      data: {
+        visitId: visit.id,
+        status: 'PENDING',
+      },
+    });
+
+    const qrTokens = await qrTokenService.generateForVisit({
+      visitId: visit.id,
+      validFrom: start,
+      validUntil: end,
+      db: tx,
+    });
+
+    const completeVisit = await tx.visit.findUnique({
+      where: { id: visit.id },
+      include: VISIT_INCLUDE,
+    });
+
+    await audit(tx, actor, 'VISIT_CREATED', visit.id, {
+      visitorId: visitor.id,
+      hostId,
+      invitationId: invitation.id,
+      scheduledStart: start,
+      scheduledEnd: end,
+    });
+
+    delivery = invitationEmailDetails(completeVisit, qrTokens);
+
+    return {
+      ...completeVisit,
+      qrCodes: {
+        checkIn: qrTokens.checkIn.qr,
+        checkOut: qrTokens.checkOut.qr,
+      },
+    };
+  });
+
+  mailService.queueInvitationDelivery(delivery);
+
+  return result;
+}
+
+async function listVisits(
+  { page = 1, limit = 20, search, status, from, to } = {},
+  viewer
+) {
+  const scope = await visitScope(viewer);
+  const where = { ...scope };
+
+  if (status) {
+    where.status = status;
+  }
+
+  if (from || to) {
+    where.scheduledStart = {};
+
+    if (from) where.scheduledStart.gte = new Date(from);
+    if (to) where.scheduledStart.lte = new Date(to);
+  }
+
+  if (search) {
+    where.OR = [
+      {
+        visitor: {
+          fullName: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      },
+      {
+        visitor: {
+          email: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      },
+      {
+        purpose: {
+          contains: search,
+          mode: 'insensitive',
+        },
+      },
+      {
+        host: {
+          firstName: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      },
+      {
+        host: {
+          lastName: {
+            contains: search,
+            mode: 'insensitive',
+          },
+        },
+      },
+    ];
+  }
+
+  const [visits, total] = await prisma.$transaction([
+    prisma.visit.findMany({
+      where,
+      include: VISIT_INCLUDE,
+      orderBy: [
+        { scheduledStart: 'desc' },
+        { id: 'desc' },
+      ],
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.visit.count({ where }),
+  ]);
+
+  return {
+    data: visits,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
+}
+
+async function getVisitById(visitId, viewer) {
+  const scope = await visitScope(viewer);
+
+  const visit = await prisma.visit.findFirst({
+    where: {
+      id: visitId,
+      ...scope,
+    },
+    include: {
+      ...VISIT_INCLUDE,
+      qrTokens: {
+        select: {
+          id: true,
+          type: true,
+          status: true,
+          validFrom: true,
+          validUntil: true,
+          usedAt: true,
+          revokedAt: true,
+          createdAt: true,
+          scanLogs: {
+            select: {
+              id: true,
+              scannedById: true,
+              scanType: true,
+              result: true,
+              reason: true,
+              ipAddress: true,
+              createdAt: true,
+            },
+            orderBy: {
+              createdAt: 'desc',
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!visit) {
+    throw httpError(
+      404,
+      'VISIT_NOT_FOUND',
+      'Ziyaret bulunamadı.'
+    );
+  }
+
+  return visit;
+}
+
 async function logInvalidState({
   tokenId,
   scannedById,
@@ -84,7 +424,11 @@ async function processQrTransition({
   const transition = TRANSITIONS[scanType];
 
   if (!transition) {
-    throw httpError(422, 'QR_INVALID', 'QR işlem türü geçersiz.');
+    throw httpError(
+      422,
+      'QR_INVALID',
+      'QR işlem türü geçersiz.'
+    );
   }
 
   let qrResult = null;
@@ -105,7 +449,11 @@ async function processQrTransition({
       });
 
       if (!visit) {
-        throw httpError(404, 'VISIT_NOT_FOUND', 'Ziyaret bulunamadı.');
+        throw httpError(
+          404,
+          'VISIT_NOT_FOUND',
+          'Ziyaret bulunamadı.'
+        );
       }
 
       if (visit.status !== transition.from) {
@@ -134,7 +482,6 @@ async function processQrTransition({
       });
     });
   } catch (error) {
-    // Transaction geri alındıktan sonra başarısız durum geçişini logla.
     if (error.code === 'INVALID_STATE' && qrResult) {
       await logInvalidState({
         tokenId: qrResult.tokenId,
@@ -148,7 +495,11 @@ async function processQrTransition({
   }
 }
 
-async function checkIn({ qr, scannedById = null, ipAddress = null }) {
+async function checkIn({
+  qr,
+  scannedById = null,
+  ipAddress = null,
+}) {
   return processQrTransition({
     qr,
     scanType: 'CHECK_IN',
@@ -157,7 +508,11 @@ async function checkIn({ qr, scannedById = null, ipAddress = null }) {
   });
 }
 
-async function checkOut({ qr, scannedById = null, ipAddress = null }) {
+async function checkOut({
+  qr,
+  scannedById = null,
+  ipAddress = null,
+}) {
   return processQrTransition({
     qr,
     scanType: 'CHECK_OUT',
@@ -166,18 +521,41 @@ async function checkOut({ qr, scannedById = null, ipAddress = null }) {
   });
 }
 
-async function cancelVisit(visitId) {
+async function cancelVisit(
+  visitId,
+  actor = null,
+  viewer = null
+) {
   if (!visitId) {
-    throw httpError(400, 'INVALID_VISIT_ID', 'Ziyaret bilgisi geçersiz.');
+    throw httpError(
+      400,
+      'INVALID_VISIT_ID',
+      'Ziyaret bilgisi geçersiz.'
+    );
   }
 
+  const scope = viewer
+    ? await visitScope(viewer)
+    : null;
+
   return runSerializable(async (tx) => {
-    const visit = await tx.visit.findUnique({
-      where: { id: visitId },
-    });
+    const visit = scope
+      ? await tx.visit.findFirst({
+          where: {
+            id: visitId,
+            ...scope,
+          },
+        })
+      : await tx.visit.findUnique({
+          where: { id: visitId },
+        });
 
     if (!visit) {
-      throw httpError(404, 'VISIT_NOT_FOUND', 'Ziyaret bulunamadı.');
+      throw httpError(
+        404,
+        'VISIT_NOT_FOUND',
+        'Ziyaret bulunamadı.'
+      );
     }
 
     if (visit.status !== 'PLANNED') {
@@ -185,6 +563,8 @@ async function cancelVisit(visitId) {
         'Yalnızca planlanmış ziyaretler iptal edilebilir.'
       );
     }
+
+    const now = new Date();
 
     const updated = await tx.visit.updateMany({
       where: {
@@ -207,29 +587,157 @@ async function cancelVisit(visitId) {
       },
       data: {
         status: 'REVOKED',
-        revokedAt: new Date(),
+        revokedAt: now,
       },
     });
 
     await tx.invitation.updateMany({
       where: {
         visitId,
-        status: { in: ['PENDING', 'SENT'] },
+        status: {
+          in: ['PENDING', 'SENT'],
+        },
       },
       data: {
         status: 'CANCELLED',
-        cancelledAt: new Date(),
+        cancelledAt: now,
       },
     });
 
+    await audit(
+      tx,
+      actor,
+      'VISIT_CANCELLED',
+      visitId,
+      {
+        previousStatus: 'PLANNED',
+      }
+    );
+
     return tx.visit.findUnique({
       where: { id: visitId },
+      include: VISIT_INCLUDE,
     });
   });
 }
 
+async function resendInvitation(
+  visitId,
+  actor,
+  viewer
+) {
+  if (!visitId) {
+    throw httpError(
+      400,
+      'INVALID_VISIT_ID',
+      'Ziyaret bilgisi geçersiz.'
+    );
+  }
+
+  const scope = await visitScope(viewer);
+
+  let delivery;
+
+  const result = await runSerializable(async (tx) => {
+    const visit = await tx.visit.findFirst({
+      where: {
+        id: visitId,
+        ...scope,
+      },
+      include: VISIT_INCLUDE,
+    });
+
+    if (!visit) {
+      throw httpError(
+        404,
+        'VISIT_NOT_FOUND',
+        'Ziyaret bulunamadı.'
+      );
+    }
+
+    if (visit.status !== 'PLANNED') {
+      throw invalidState(
+        'Yalnızca planlanmış ziyaretlerin daveti yeniden gönderilebilir.'
+      );
+    }
+
+    if (
+      !visit.invitation ||
+      visit.invitation.status === 'CANCELLED'
+    ) {
+      throw invalidState(
+        'İptal edilmiş davet yeniden gönderilemez.'
+      );
+    }
+
+    const now = new Date();
+
+    await tx.qrToken.updateMany({
+      where: {
+        visitId,
+        status: 'ACTIVE',
+      },
+      data: {
+        status: 'REVOKED',
+        revokedAt: now,
+      },
+    });
+
+    const qrTokens = await qrTokenService.generateForVisit({
+      visitId,
+      validFrom: visit.scheduledStart,
+      validUntil: visit.scheduledEnd,
+      db: tx,
+    });
+
+    const invitation = await tx.invitation.update({
+      where: { visitId },
+      data: {
+        status: 'PENDING',
+        sentAt: null,
+        resendCount: {
+          increment: 1,
+        },
+      },
+    });
+
+    await audit(
+      tx,
+      actor,
+      'VISIT_RESENT',
+      visitId,
+      {
+        invitationId: invitation.id,
+        resendCount: invitation.resendCount,
+      }
+    );
+
+    delivery = invitationEmailDetails(
+      visit,
+      qrTokens
+    );
+
+    return {
+      visitId,
+      invitation,
+      qrCodes: {
+        checkIn: qrTokens.checkIn.qr,
+        checkOut: qrTokens.checkOut.qr,
+      },
+    };
+  });
+
+  mailService.queueInvitationDelivery(delivery);
+
+  return result;
+}
+
 module.exports = {
+  createVisit,
+  listVisits,
+  getVisitById,
+  cancelVisit,
+  resendInvitation,
   checkIn,
   checkOut,
-  cancelVisit,
 };

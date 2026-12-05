@@ -20,12 +20,10 @@ function httpError(code, message) {
   return error;
 }
 
-// SHA-256 özeti hexadecimal string olarak saklanır.
 function hashSecret(secret) {
   return crypto.createHash('sha256').update(secret).digest('hex');
 }
 
-// Hash karşılaştırması zamanlama saldırılarına karşı güvenlidir.
 function safeHashEqual(receivedSecret, storedHash) {
   if (
     typeof storedHash !== 'string' ||
@@ -66,10 +64,16 @@ function generateSecret() {
   return crypto.randomBytes(QR_SECRET_BYTES).toString('base64url');
 }
 
-async function createToken({ visitId, type, validFrom, validUntil }) {
+async function createToken({
+  visitId,
+  type,
+  validFrom,
+  validUntil,
+  db = prisma,
+}) {
   const secret = generateSecret();
 
-  const token = await prisma.qrToken.create({
+  const token = await db.qrToken.create({
     data: {
       visitId,
       type,
@@ -88,7 +92,12 @@ async function createToken({ visitId, type, validFrom, validUntil }) {
   };
 }
 
-async function generateForVisit({ visitId, validFrom, validUntil }) {
+async function generateForVisit({
+  visitId,
+  validFrom,
+  validUntil,
+  db = prisma,
+}) {
   if (
     !visitId ||
     !(validFrom instanceof Date) ||
@@ -106,12 +115,14 @@ async function generateForVisit({ visitId, validFrom, validUntil }) {
       type: 'CHECK_IN',
       validFrom,
       validUntil,
+      db,
     }),
     createToken({
       visitId,
       type: 'CHECK_OUT',
       validFrom,
       validUntil,
+      db,
     }),
   ]);
 
@@ -130,8 +141,6 @@ function getRejectedResult(code) {
   return results[code] || 'REJECTED_INVALID_STATE';
 }
 
-// Scan log, başarılı işlemde transaction istemcisiyle;
-// hata durumunda ayrıca belirtilen logDb istemcisiyle yazılabilir.
 async function writeScanLog({
   db = prisma,
   tokenId,
@@ -262,12 +271,12 @@ async function verifyAndConsume({
   }
 }
 
-async function revokeForVisit(visitId) {
+async function revokeForVisit(visitId, db = prisma) {
   if (!visitId) {
     throw httpError('QR_INVALID', 'Ziyaret bilgisi geçersiz.');
   }
 
-  return prisma.qrToken.updateMany({
+  return db.qrToken.updateMany({
     where: {
       visitId,
       status: 'ACTIVE',
