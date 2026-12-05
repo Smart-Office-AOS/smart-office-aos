@@ -110,7 +110,10 @@ describe('Visit Routes (#H3-3)', () => {
       expect(response.body.data.id).toBe(VISIT_ID);
 
       expect(visitService.createVisit).toHaveBeenCalledWith(
-        validVisit,
+        {
+          ...validVisit,
+          hostId: USER_ID,
+        },
         expect.objectContaining({
           id: USER_ID,
         })
@@ -124,6 +127,16 @@ describe('Visit Routes (#H3-3)', () => {
 
       expect(response.statusCode).toBe(201);
       expect(visitService.createVisit).toHaveBeenCalled();
+    });
+
+    test('EMPLOYEE ziyaret oluştururken hostId giriş yapan kullanıcı olmalı', async () => {
+      await api(['EMPLOYEE'])
+        .post('/api/visits')
+        .send(validVisit);
+
+      const [body] = visitService.createVisit.mock.calls[0];
+
+      expect(body.hostId).toBe(USER_ID);
     });
 
     test('Zorunlu alan eksikse 400 dönmeli', async () => {
@@ -252,17 +265,15 @@ describe('Visit Routes (#H3-3)', () => {
     });
 
     test('Token olmadan 401 dönmeli', async () => {
-      const response = await request(app)
-        .get('/api/visits');
+      const response = await request(app).get('/api/visits');
 
       expect(response.statusCode).toBe(401);
     });
   });
 
   describe('GET /api/visits/:id', () => {
-    test('Ziyaret detayını getirmeli', async () => {
-      const response = await api()
-        .get(`/api/visits/${VISIT_ID}`);
+    test('Ziyaret detayını döndürmeli', async () => {
+      const response = await api().get(`/api/visits/${VISIT_ID}`);
 
       expect(response.statusCode).toBe(200);
       expect(response.body.data.id).toBe(VISIT_ID);
@@ -275,14 +286,6 @@ describe('Visit Routes (#H3-3)', () => {
       );
     });
 
-    test('Geçersiz UUID için 404 dönmeli', async () => {
-      const response = await api()
-        .get('/api/visits/invalid-id');
-
-      expect(response.statusCode).toBe(404);
-      expect(visitService.getVisitById).not.toHaveBeenCalled();
-    });
-
     test('Servis 404 hatası döndürürse merkezi hata yönetimi çalışmalı', async () => {
       const error = new Error('Ziyaret bulunamadı.');
       error.statusCode = 404;
@@ -290,15 +293,21 @@ describe('Visit Routes (#H3-3)', () => {
 
       visitService.getVisitById.mockRejectedValue(error);
 
-      const response = await api()
-        .get(`/api/visits/${VISIT_ID}`);
+      const response = await api().get(`/api/visits/${VISIT_ID}`);
 
       expect(response.statusCode).toBe(404);
+    });
+
+    test('Geçersiz ID için 404 dönmeli', async () => {
+      const response = await api().get('/api/visits/invalid-id');
+
+      expect(response.statusCode).toBe(404);
+      expect(visitService.getVisitById).not.toHaveBeenCalled();
     });
   });
 
   describe('POST /api/visits/:id/cancel', () => {
-    test('Ziyareti iptal edebilmeli', async () => {
+    test('Ziyareti iptal etmeli', async () => {
       const response = await api()
         .post(`/api/visits/${VISIT_ID}/cancel`);
 
@@ -326,12 +335,12 @@ describe('Visit Routes (#H3-3)', () => {
   });
 
   describe('POST /api/visits/:id/resend', () => {
-    test('Daveti yeniden gönderim için kuyruğa almalı', async () => {
+    test('Daveti tekrar göndermeli', async () => {
       const response = await api()
         .post(`/api/visits/${VISIT_ID}/resend`);
 
       expect(response.statusCode).toBe(200);
-      expect(response.body.data.visitId).toBe(VISIT_ID);
+      expect(response.body.data.invitation.status).toBe('PENDING');
 
       expect(visitService.resendInvitation).toHaveBeenCalledWith(
         VISIT_ID,

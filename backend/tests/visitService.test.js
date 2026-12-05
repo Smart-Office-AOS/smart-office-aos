@@ -38,6 +38,7 @@ describe('Visit Service - State Machine', () => {
     tx = {
       visit: {
         findUnique: jest.fn(),
+        findFirst: jest.fn(),
         updateMany: jest.fn(),
       },
       qrToken: {
@@ -64,6 +65,7 @@ describe('Visit Service - State Machine', () => {
     });
 
     tx.visit.updateMany.mockResolvedValue({ count: 1 });
+
     tx.visit.findUnique.mockResolvedValue({
       id: visitId,
       status: 'CHECKED_IN',
@@ -72,18 +74,15 @@ describe('Visit Service - State Machine', () => {
 
   describe('checkIn', () => {
     test('PLANNED ziyareti CHECKED_IN durumuna geçirmeli', async () => {
-      tx.visit.findUnique.mockResolvedValue({
-        id: visitId,
-        status: 'PLANNED',
-      });
-
-      tx.visit.findUnique.mockResolvedValueOnce({
-        id: visitId,
-        status: 'PLANNED',
-      }).mockResolvedValueOnce({
-        id: visitId,
-        status: 'CHECKED_IN',
-      });
+      tx.visit.findUnique
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'PLANNED',
+        })
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'CHECKED_IN',
+        });
 
       const result = await visitService.checkIn({
         qr: 'valid-check-in-qr',
@@ -153,13 +152,15 @@ describe('Visit Service - State Machine', () => {
         usedAt: new Date(),
       });
 
-      tx.visit.findUnique.mockResolvedValueOnce({
-        id: visitId,
-        status: 'CHECKED_IN',
-      }).mockResolvedValueOnce({
-        id: visitId,
-        status: 'CHECKED_OUT',
-      });
+      tx.visit.findUnique
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'CHECKED_IN',
+        })
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'CHECKED_OUT',
+        });
 
       const result = await visitService.checkOut({
         qr: 'valid-check-out-qr',
@@ -218,13 +219,15 @@ describe('Visit Service - State Machine', () => {
 
   describe('cancelVisit', () => {
     test('PLANNED ziyareti iptal etmeli ve aktif QR tokenlarını iptal etmeli', async () => {
-      tx.visit.findUnique.mockResolvedValueOnce({
-        id: visitId,
-        status: 'PLANNED',
-      }).mockResolvedValueOnce({
-        id: visitId,
-        status: 'CANCELLED',
-      });
+      tx.visit.findUnique
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'PLANNED',
+        })
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'CANCELLED',
+        });
 
       const result = await visitService.cancelVisit(visitId);
 
@@ -254,7 +257,9 @@ describe('Visit Service - State Machine', () => {
       expect(tx.invitation.updateMany).toHaveBeenCalledWith({
         where: {
           visitId,
-          status: { in: ['PENDING', 'SENT'] },
+          status: {
+            in: ['PENDING', 'SENT'],
+          },
         },
         data: {
           status: 'CANCELLED',
@@ -301,17 +306,91 @@ describe('Visit Service - State Machine', () => {
 
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
+
+    test('EMPLOYEE başka bir kullanıcının ziyaretini iptal edememeli (IDOR)', async () => {
+      const anotherVisitId = 'another-user-visit';
+      const employeeId = 'employee-123';
+
+      tx.visit.findFirst.mockResolvedValue(null);
+
+      await expect(
+        visitService.cancelVisit(
+          anotherVisitId,
+          {
+            id: employeeId,
+            ipAddress: '127.0.0.1',
+          },
+          {
+            id: employeeId,
+            roles: ['EMPLOYEE'],
+          }
+        )
+      ).rejects.toMatchObject({
+        code: 'VISIT_NOT_FOUND',
+        statusCode: 404,
+      });
+
+      expect(tx.visit.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: anotherVisitId,
+          hostId: employeeId,
+        },
+      });
+
+      expect(tx.visit.updateMany).not.toHaveBeenCalled();
+      expect(tx.qrToken.updateMany).not.toHaveBeenCalled();
+      expect(tx.invitation.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resendInvitation', () => {
+    test('EMPLOYEE başka bir kullanıcının davetini yeniden gönderememeli (IDOR)', async () => {
+      const anotherVisitId = 'another-user-visit';
+      const employeeId = 'employee-123';
+
+      tx.visit.findFirst.mockResolvedValue(null);
+
+      await expect(
+        visitService.resendInvitation(
+          anotherVisitId,
+          {
+            id: employeeId,
+            ipAddress: '127.0.0.1',
+          },
+          {
+            id: employeeId,
+            roles: ['EMPLOYEE'],
+          }
+        )
+      ).rejects.toMatchObject({
+        code: 'VISIT_NOT_FOUND',
+        statusCode: 404,
+      });
+
+      expect(tx.visit.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: anotherVisitId,
+          hostId: employeeId,
+        },
+        include: expect.any(Object),
+      });
+
+      expect(tx.qrToken.updateMany).not.toHaveBeenCalled();
+      expect(tx.invitation.updateMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('Transaction', () => {
     test('Durum geçişlerini Serializable transaction içinde çalıştırmalı', async () => {
-      tx.visit.findUnique.mockResolvedValueOnce({
-        id: visitId,
-        status: 'PLANNED',
-      }).mockResolvedValueOnce({
-        id: visitId,
-        status: 'CHECKED_IN',
-      });
+      tx.visit.findUnique
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'PLANNED',
+        })
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'CHECKED_IN',
+        });
 
       await visitService.checkIn({
         qr: 'valid-check-in-qr',
@@ -326,21 +405,26 @@ describe('Visit Service - State Machine', () => {
     });
 
     test('Transaction çakışmasında işlemi tekrar denemeli', async () => {
-      const conflict = Object.assign(new Error('Transaction conflict'), {
-        code: 'P2034',
-      });
+      const conflict = Object.assign(
+        new Error('Transaction conflict'),
+        {
+          code: 'P2034',
+        }
+      );
 
       prisma.$transaction
         .mockRejectedValueOnce(conflict)
         .mockImplementationOnce(async (work) => work(tx));
 
-      tx.visit.findUnique.mockResolvedValueOnce({
-        id: visitId,
-        status: 'PLANNED',
-      }).mockResolvedValueOnce({
-        id: visitId,
-        status: 'CHECKED_IN',
-      });
+      tx.visit.findUnique
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'PLANNED',
+        })
+        .mockResolvedValueOnce({
+          id: visitId,
+          status: 'CHECKED_IN',
+        });
 
       await visitService.checkIn({
         qr: 'valid-check-in-qr',
