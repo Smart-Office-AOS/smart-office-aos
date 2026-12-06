@@ -43,7 +43,9 @@ function httpError(statusCode, code, message) {
   return error;
 }
 
-function invalidState(message = 'Ziyaret mevcut durumundan bu işleme geçirilemez.') {
+function invalidState(
+  message = 'Ziyaret mevcut durumundan bu işleme geçirilemez.'
+) {
   return httpError(409, 'INVALID_STATE', message);
 }
 
@@ -103,7 +105,9 @@ async function visitScope(viewer, db = prisma) {
       select: { id: true },
     });
 
-    const departmentIds = departments.map((department) => department.id);
+    const departmentIds = departments.map(
+      (department) => department.id
+    );
 
     return {
       host: {
@@ -112,7 +116,11 @@ async function visitScope(viewer, db = prisma) {
     };
   }
 
-  throw httpError(403, 'FORBIDDEN', 'Bu işlem için yetkiniz bulunmuyor.');
+  throw httpError(
+    403,
+    'FORBIDDEN',
+    'Bu işlem için yetkiniz bulunmuyor.'
+  );
 }
 
 function hostFullName(host) {
@@ -255,6 +263,120 @@ async function createVisit(input, actor) {
   mailService.queueInvitationDelivery(delivery);
 
   return result;
+}
+
+/**
+ * Resepsiyonda davetsiz ziyaretçi kaydı oluşturur.
+ * İsteğe bağlı olarak ziyaretçiyi doğrudan CHECKED_IN durumuna alır.
+ */
+async function createWalkIn(input, actor) {
+  const {
+    visitorName,
+    visitorEmail,
+    visitorPhone,
+    visitorCompany,
+    hostId,
+    purpose,
+    immediateCheckIn = false,
+  } = input || {};
+
+  if (typeof visitorName !== 'string' || !visitorName.trim()) {
+    throw httpError(
+      400,
+      'VISITOR_NAME_REQUIRED',
+      'Ziyaretçi adı zorunludur.'
+    );
+  }
+
+  if (typeof hostId !== 'string' || !hostId.trim()) {
+    throw httpError(
+      400,
+      'HOST_REQUIRED',
+      'Ev sahibi çalışan zorunludur.'
+    );
+  }
+
+  if (typeof purpose !== 'string' || !purpose.trim()) {
+    throw httpError(
+      400,
+      'PURPOSE_REQUIRED',
+      'Ziyaret amacı zorunludur.'
+    );
+  }
+
+  if (typeof immediateCheckIn !== 'boolean') {
+    throw httpError(
+      400,
+      'INVALID_IMMEDIATE_CHECK_IN',
+      'Doğrudan giriş alanı true veya false olmalıdır.'
+    );
+  }
+
+  return runSerializable(async (tx) => {
+    const host = await tx.user.findUnique({
+      where: { id: hostId },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        status: true,
+      },
+    });
+
+    if (!host || host.status !== 'ACTIVE') {
+      throw httpError(
+        400,
+        'INVALID_HOST',
+        'Aktif ev sahibi kullanıcı bulunamadı.'
+      );
+    }
+
+    const now = new Date();
+
+    const visitor = await tx.visitor.create({
+      data: {
+        fullName: visitorName.trim(),
+        email:
+          typeof visitorEmail === 'string' && visitorEmail.trim()
+            ? visitorEmail.trim().toLowerCase()
+            : null,
+        phone:
+          typeof visitorPhone === 'string' && visitorPhone.trim()
+            ? visitorPhone.trim()
+            : null,
+        company:
+          typeof visitorCompany === 'string' && visitorCompany.trim()
+            ? visitorCompany.trim()
+            : null,
+      },
+    });
+
+    const visit = await tx.visit.create({
+      data: {
+        visitorId: visitor.id,
+        hostId: host.id,
+        purpose: purpose.trim(),
+        scheduledStart: now,
+        scheduledEnd: now,
+        source: 'WALK_IN',
+        status: immediateCheckIn ? 'CHECKED_IN' : 'PLANNED',
+        checkedInAt: immediateCheckIn ? now : null,
+      },
+    });
+
+    await audit(tx, actor, 'WALK_IN_CREATED', visit.id, {
+      visitorId: visitor.id,
+      hostId: host.id,
+      immediateCheckIn,
+      status: visit.status,
+    });
+
+    return tx.visit.findUnique({
+      where: { id: visit.id },
+      include: VISIT_INCLUDE,
+    });
+  });
 }
 
 async function listVisits(
@@ -479,6 +601,7 @@ async function processQrTransition({
 
       return tx.visit.findUnique({
         where: { id: visit.id },
+        include: VISIT_INCLUDE,
       });
     });
   } catch (error) {
@@ -518,6 +641,92 @@ async function checkOut({
     scanType: 'CHECK_OUT',
     scannedById,
     ipAddress,
+  });
+}
+
+async function manualOverride({
+  visitId,
+  scanType,
+  reason,
+  actor,
+}) {
+  if (!visitId) {
+    throw httpError(
+      400,
+      'INVALID_VISIT_ID',
+      'Ziyaret bilgisi geçersiz.'
+    );
+  }
+
+  if (typeof reason !== 'string' || reason.trim().length < 10) {
+    throw httpError(
+      400,
+      'MANUAL_REASON_REQUIRED',
+      'Manuel işlem gerekçesi en az 10 karakter olmalıdır.'
+    );
+  }
+
+  const transition = TRANSITIONS[scanType];
+
+  if (!transition) {
+    throw httpError(
+      400,
+      'INVALID_SCAN_TYPE',
+      'Manuel işlem türü geçersiz.'
+    );
+  }
+
+  return runSerializable(async (tx) => {
+    const visit = await tx.visit.findUnique({
+      where: { id: visitId },
+    });
+
+    if (!visit) {
+      throw httpError(
+        404,
+        'VISIT_NOT_FOUND',
+        'Ziyaret bulunamadı.'
+      );
+    }
+
+    if (visit.status !== transition.from) {
+      throw invalidState();
+    }
+
+    const now = new Date();
+
+    const updated = await tx.visit.updateMany({
+      where: {
+        id: visitId,
+        status: transition.from,
+      },
+      data: {
+        status: transition.to,
+        [transition.timestampField]: now,
+      },
+    });
+
+    if (updated.count !== 1) {
+      throw invalidState();
+    }
+
+    await audit(
+      tx,
+      actor,
+      'MANUAL_OVERRIDE',
+      visitId,
+      {
+        scanType,
+        reason: reason.trim(),
+        previousStatus: transition.from,
+        newStatus: transition.to,
+      }
+    );
+
+    return tx.visit.findUnique({
+      where: { id: visitId },
+      include: VISIT_INCLUDE,
+    });
   });
 }
 
@@ -734,10 +943,12 @@ async function resendInvitation(
 
 module.exports = {
   createVisit,
+  createWalkIn,
   listVisits,
   getVisitById,
   cancelVisit,
   resendInvitation,
   checkIn,
   checkOut,
+  manualOverride,
 };

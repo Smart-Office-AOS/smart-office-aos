@@ -1,4 +1,3 @@
-
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -9,14 +8,16 @@ const userRoutes = require('./routes/userRoutes');
 const departmentRoutes = require('./routes/departmentRoutes');
 const auditLogRoutes = require('./routes/auditLogRoutes');
 const visitRoutes = require('./routes/visitRoutes');
+const receptionRoutes = require('./routes/receptionRoutes');
+
 const errorMiddleware = require('./middleware/errorMiddleware');
 
 const app = express();
 
-// Güvenlik middleware'leri
+// Security middleware
 app.use(helmet());
 
-// CORS ayarları
+// CORS configuration
 const allowedOrigins = ['http://localhost:5173'];
 
 app.use(
@@ -33,7 +34,7 @@ app.use(
   })
 );
 
-// Genel middleware'ler
+// General middleware
 app.use(express.json());
 app.use(cookieParser());
 
@@ -48,6 +49,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
 app.use('/api/visits', visitRoutes);
+app.use('/api/reception', receptionRoutes);
 
 // Bulunamayan adresler için 404
 app.use((req, res, next) => {
@@ -56,7 +58,7 @@ app.use((req, res, next) => {
   next(error);
 });
 
-// Merkezi hata yönetimi
+// Error Handler
 app.use(errorMiddleware);
 
 module.exports = app;
