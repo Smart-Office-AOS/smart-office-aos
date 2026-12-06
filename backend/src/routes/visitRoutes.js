@@ -88,8 +88,16 @@ router.post('/', authenticateToken, async (req, res, next) => {
 
     if (!body) return;
 
+    // SRS VIS-01:
+    // Ev sahibi, giriş yapan kullanıcıdır.
+    // İstemciden gelen hostId güvenilir kabul edilmez.
+    const visitInput = {
+      ...body,
+      hostId: req.user.id,
+    };
+
     const visit = await visitService.createVisit(
-      body,
+      visitInput,
       actorOf(req)
     );
 
@@ -148,56 +156,48 @@ router.get('/:id', authenticateToken, async (req, res, next) => {
 
 // POST /api/visits/:id/cancel
 // Planlanmış ziyareti iptal eder ve QR tokenlarını geçersiz kılar.
-router.post(
-  '/:id/cancel',
-  authenticateToken,
-  async (req, res, next) => {
-    try {
-      const id = parseIdOr404(req, res);
+router.post('/:id/cancel', authenticateToken, async (req, res, next) => {
+  try {
+    const id = parseIdOr404(req, res);
 
-      if (!id) return;
+    if (!id) return;
 
-      const visit = await visitService.cancelVisit(
-        id,
-        actorOf(req),
-        req.user
-      );
+    const visit = await visitService.cancelVisit(
+      id,
+      actorOf(req),
+      req.user
+    );
 
-      return res.status(200).json({
-        message: 'Ziyaret başarıyla iptal edildi.',
-        data: visit,
-      });
-    } catch (error) {
-      next(error);
-    }
+    return res.status(200).json({
+      message: 'Ziyaret başarıyla iptal edildi.',
+      data: visit,
+    });
+  } catch (error) {
+    next(error);
   }
-);
+});
 
 // POST /api/visits/:id/resend
-// Ziyaret davetini yeni QR kodlarıyla yeniden gönderir.
-router.post(
-  '/:id/resend',
-  authenticateToken,
-  async (req, res, next) => {
-    try {
-      const id = parseIdOr404(req, res);
+// Daveti tekrar gönderir ve eski QR tokenlarını geçersiz kılar.
+router.post('/:id/resend', authenticateToken, async (req, res, next) => {
+  try {
+    const id = parseIdOr404(req, res);
 
-      if (!id) return;
+    if (!id) return;
 
-      const result = await visitService.resendInvitation(
-        id,
-        actorOf(req),
-        req.user
-      );
+    const result = await visitService.resendInvitation(
+      id,
+      actorOf(req),
+      req.user
+    );
 
-      return res.status(200).json({
-        message: 'Ziyaret daveti yeniden gönderim için kuyruğa alındı.',
-        data: result,
-      });
-    } catch (error) {
-      next(error);
-    }
+    return res.status(200).json({
+      message: 'Ziyaret daveti yeniden gönderim için kuyruğa alındı.',
+      data: result,
+    });
+  } catch (error) {
+    next(error);
   }
-);
+});
 
 module.exports = router;
