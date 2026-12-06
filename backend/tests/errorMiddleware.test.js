@@ -103,6 +103,40 @@ describe('Error Middleware Tests', () => {
     });
   });
 
+  test('İş kuralı hata kodu yanıta eklenmeli', () => {
+    const error = new Error('QR kodunun süresi dolmuş.');
+    error.statusCode = 422;
+    error.code = 'QR_EXPIRED';
+
+    errorMiddleware(error, req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(422);
+    expect(res.json).toHaveBeenCalledWith({
+      success: false,
+      message: 'QR kodunun süresi dolmuş.',
+      code: 'QR_EXPIRED',
+    });
+  });
+
+  test('500 hatasında ve veritabanı kodlarında code eklenmemeli', () => {
+    const serverError = new Error('boom');
+    serverError.code = 'INTERNAL';
+    errorMiddleware(serverError, req, res, next);
+    expect(res.json).toHaveBeenLastCalledWith({
+      success: false,
+      message: 'Sunucu hatası oluştu.',
+    });
+
+    const prismaError = new Error('Unique constraint');
+    prismaError.statusCode = 409;
+    prismaError.code = 'P2002';
+    errorMiddleware(prismaError, req, res, next);
+    expect(res.json).toHaveBeenLastCalledWith({
+      success: false,
+      message: 'Unique constraint',
+    });
+  });
+
   test('Header gönderilmişse next çağrılmalı', () => {
     const error = new Error('Headers already sent');
     res.headersSent = true;

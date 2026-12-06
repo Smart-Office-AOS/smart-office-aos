@@ -10,6 +10,9 @@ jest.mock('../src/config/prisma', () => ({
   visit: {
     findMany: jest.fn(),
   },
+  user: {
+    findMany: jest.fn(),
+  },
 }));
 
 const request = require('supertest');
@@ -207,5 +210,32 @@ describe('Reception Routes', () => {
       .get('/api/reception/today');
 
     expect(response.statusCode).toBe(401);
+  });
+
+  describe('GET /api/reception/hosts', () => {
+    test('aktif çalışanları dar alanlarla döndürür', async () => {
+      prisma.user.findMany.mockResolvedValue([
+        { id: HOST_ID, firstName: 'Ayşe', lastName: 'Demir', department: { name: 'Yazılım' } },
+      ]);
+
+      const response = await api(['RECEPTION']).get('/api/reception/hosts?search=ay');
+
+      expect(response.statusCode).toBe(200);
+      expect(response.body.data.hosts).toEqual([
+        { id: HOST_ID, firstName: 'Ayşe', lastName: 'Demir', departmentName: 'Yazılım' },
+      ]);
+      const args = prisma.user.findMany.mock.calls[0][0];
+      expect(args.where.status).toBe('ACTIVE');
+      expect(args.where.OR).toHaveLength(2);
+      expect(args.take).toBe(20);
+      expect(args.select).not.toHaveProperty('email');
+    });
+
+    test('EMPLOYEE erişemez', async () => {
+      const response = await api(['EMPLOYEE']).get('/api/reception/hosts');
+
+      expect(response.statusCode).toBe(403);
+      expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
   });
 });

@@ -7,11 +7,13 @@ import { getAccessToken, refreshAccessToken, notifySessionExpired } from './auth
 import { API_BASE } from './config'
 
 export class ApiError extends Error {
-  constructor(message, { status, details } = {}) {
+  constructor(message, { status, details, code } = {}) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.details = details
+    // İş kuralı hata kodu (ör. QR_EXPIRED, INVALID_STATE); ekranlar mesajı buna göre seçer.
+    this.code = code
   }
 }
 
@@ -72,6 +74,7 @@ export async function apiFetch(path, { method = 'GET', body, signal } = {}) {
     throw new ApiError(data?.message || fallback, {
       status: response.status,
       details: data?.errors ?? data?.details,
+      code: data?.code,
     })
   }
 
