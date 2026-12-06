@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import UsersPage from './pages/admin/UsersPage'
 import DepartmentsPage from './pages/admin/DepartmentsPage'
+import InvitationsPage from './pages/portal/InvitationsPage'
 import ToastProvider from './components/ToastProvider'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
@@ -17,6 +18,7 @@ import ToastProvider from './components/ToastProvider'
 const PAGE_COMPONENTS = {
   '/admin/users': UsersPage,
   '/admin/departments': DepartmentsPage,
+  '/portal/invitations': InvitationsPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.
