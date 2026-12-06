@@ -15,6 +15,7 @@ const VISIT_STATUSES = [
   'CHECKED_IN',
   'CHECKED_OUT',
   'CANCELLED',
+  'EXPIRED',
 ];
 
 const idSchema = z.string().uuid();

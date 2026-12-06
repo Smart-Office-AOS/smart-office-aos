@@ -575,3 +575,101 @@
   color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
+
+/* --- Sekmeler (ör. Davetlerim: Yaklaşan / Geçmiş) --- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs__tab {
+  padding: 12px 12px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tabs__tab:hover {
+  color: var(--color-text);
+}
+
+.tabs__tab[aria-selected='true'] {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.tabs__tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* --- Ziyaret kartları (telefonda tablo yerine) --- */
+.visit-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visit-cards.is-refreshing {
+  opacity: 0.6;
+}
+
+.visit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.visit-card p {
+  margin: 0;
+}
+
+.visit-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.visit-card__who {
+  min-width: 0;
+}
+
+.visit-card__name {
+  font-weight: 600;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.visit-card__time {
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.visit-card__meta {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.visit-card__actions {
+  display: flex;
+  gap: 8px;
+  margin: 2px 0 0 -12px;
+}
+
+/* Telefonda dokunma alanı daha büyük */
+.visit-card__actions .btn-text {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
