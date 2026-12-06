@@ -1,0 +1,304 @@
+/* Resepsiyon ekranları: tablet yatay ve masaüstü (docs/ui/ekran-icerik-listesi.md 3.3) */
+
+/* Giriş / Çıkış seçici */
+.segmented {
+  display: inline-flex;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-bg-subtle);
+  gap: 4px;
+}
+
+.segmented__option {
+  position: relative;
+}
+
+.segmented__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented__option span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 96px;
+  height: 40px;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 7px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.segmented__option input:checked + span {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.12);
+}
+
+.segmented__option input:focus-visible + span {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.segmented:disabled .segmented__option span {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* QR okutma paneli */
+.scan-page {
+  max-width: 720px;
+}
+
+.scan-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.scan-panel__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scan-panel__form > .btn {
+  align-self: flex-start;
+  min-width: 180px;
+  height: 48px;
+}
+
+.scan-panel__input {
+  position: relative;
+}
+
+.scan-panel__input svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+}
+
+.form-field .scan-panel__input input {
+  height: 56px;
+  padding-left: 44px;
+  font-size: 18px;
+  letter-spacing: 0.02em;
+}
+
+/* Sonuç paneli */
+.scan-result {
+  display: flex;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.scan-result p {
+  margin: 0;
+}
+
+.scan-result__body,
+.scan-result > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.scan-result__body .btn {
+  margin-top: 6px;
+}
+
+.scan-result__icon {
+  flex-shrink: 0;
+}
+
+.scan-result__title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.scan-result__name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scan-result__muted {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.scan-result--success {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+}
+
+.scan-result--success .scan-result__icon,
+.scan-result--success .scan-result__title {
+  color: var(--color-success);
+}
+
+.scan-result--danger {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
+.scan-result--danger .scan-result__icon,
+.scan-result--danger .scan-result__title {
+  color: var(--color-danger);
+}
+
+.scan-result--warning {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+}
+
+.scan-result--warning .scan-result__icon,
+.scan-result--warning .scan-result__title {
+  color: var(--color-warning);
+}
+
+/* Formlar */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.form-static {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-bg-subtle);
+  font-size: 14px;
+}
+
+.form-field select {
+  width: 100%;
+}
+
+.checkbox-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.checkbox-inline input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+
+.form-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.walkin-card {
+  max-width: 820px;
+}
+
+.data-table .cell-nowrap {
+  white-space: nowrap;
+}
+
+/* Ev sahibi seçimi */
+.host-picker__search {
+  position: relative;
+}
+
+.host-picker__search svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+}
+
+.form-field .host-picker__search input {
+  padding-left: 38px;
+}
+
+.host-picker__results ul {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.host-picker__option {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.host-picker__option:hover,
+.host-picker__option:focus-visible {
+  background: var(--color-primary-bg);
+  outline: none;
+}
+
+.host-picker__selected {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-primary-border);
+  border-radius: 8px;
+  background: var(--color-primary-bg);
+}
+
+.host-picker__selected p,
+.host-picker__results p {
+  margin: 0;
+}
+
+.host-picker__name {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.host-picker__meta {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}

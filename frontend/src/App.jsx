@@ -11,6 +11,9 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import UsersPage from './pages/admin/UsersPage'
 import DepartmentsPage from './pages/admin/DepartmentsPage'
 import InvitationsPage from './pages/portal/InvitationsPage'
+import TodayVisitsPage from './pages/reception/TodayVisitsPage'
+import QrScanPage from './pages/reception/QrScanPage'
+import WalkInPage from './pages/reception/WalkInPage'
 import ToastProvider from './components/ToastProvider'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
@@ -19,6 +22,9 @@ const PAGE_COMPONENTS = {
   '/admin/users': UsersPage,
   '/admin/departments': DepartmentsPage,
   '/portal/invitations': InvitationsPage,
+  '/reception': TodayVisitsPage,
+  '/reception/scan': QrScanPage,
+  '/reception/walk-ins': WalkInPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.

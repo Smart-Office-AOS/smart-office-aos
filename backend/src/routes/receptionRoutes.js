@@ -280,4 +280,61 @@ router.get('/today', receptionAccess, async (req, res, next) => {
   }
 });
 
+// GET /api/reception/hosts?search=
+// Davetsiz kayıtta ev sahibi seçimi için aktif çalışanları arar.
+// GET /users yalnızca ADMIN'e açık olduğundan resepsiyon için dar kapsamlı liste:
+// yalnızca id, ad, soyad ve departman adı döner (e-posta/telefon yok), en fazla 20 kayıt.
+const hostSearchSchema = z.object({
+  search: z.string().trim().max(100).optional(),
+});
+
+router.get('/hosts', receptionAccess, async (req, res, next) => {
+  try {
+    const parsed = hostSearchSchema.safeParse(req.query);
+
+    if (!parsed.success) {
+      return res.status(400).json({
+        success: false,
+        code: 'VALIDATION_ERROR',
+        message: 'Invalid host search request',
+      });
+    }
+
+    const term = parsed.data.search;
+    const where = { status: 'ACTIVE' };
+
+    if (term) {
+      where.OR = ['firstName', 'lastName'].map((field) => ({
+        [field]: { contains: term, mode: 'insensitive' },
+      }));
+    }
+
+    const hosts = await prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        department: { select: { name: true } },
+      },
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      take: 20,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        hosts: hosts.map((host) => ({
+          id: host.id,
+          firstName: host.firstName,
+          lastName: host.lastName,
+          departmentName: host.department?.name ?? null,
+        })),
+      },
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 module.exports = router;
