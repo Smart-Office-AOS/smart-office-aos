@@ -710,6 +710,26 @@ async function manualOverride({
       throw invalidState();
     }
 
+    // Manuel geçiş de tarama geçmişine yazılır (SRS QR-08). Ziyaret detayı geçmişi
+    // QR token'ları üzerinden okuduğu için kayıt, varsa aynı türdeki token'a bağlanır;
+    // QR'ı olmayan walk-in ziyaretlerde bağsız kalır (audit kaydı her durumda yazılır).
+    const matchingToken = await tx.qrToken.findFirst({
+      where: { visitId, type: scanType },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true },
+    });
+
+    await tx.qrScanLog.create({
+      data: {
+        qrTokenId: matchingToken?.id ?? null,
+        scannedById: actor?.id ?? null,
+        scanType,
+        result: 'MANUAL_OVERRIDE',
+        reason: reason.trim(),
+        ipAddress: actor?.ipAddress ?? null,
+      },
+    });
+
     await audit(
       tx,
       actor,

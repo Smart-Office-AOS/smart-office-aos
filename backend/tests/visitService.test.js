@@ -43,6 +43,7 @@ describe('Visit Service - State Machine', () => {
       },
       qrToken: {
         updateMany: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue(null),
       },
       invitation: {
         updateMany: jest.fn(),
