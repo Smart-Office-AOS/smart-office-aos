@@ -135,5 +135,11 @@ echo "set enable-bracketed-paste off" >> ~/.inputrc
 ```
 Çok satırlı komutlar bozuluyorsa satırları tek tek yapıştırın.
 
-### 4.8 `.env` hakkında
+### 4.8 Oturum açılıyor ama sayfa yenilenince çıkış yapıyor / `CSRF koruması` hatası
+Frontend'i `backend/.env` içindeki `ALLOWED_ORIGINS` listesinde olmayan bir adresten açıyorsunuz (ör. `http://127.0.0.1:5173` ya da üretim adresi). `/api/auth/refresh` ve `/api/auth/logout` bu durumda `403` döner. Adresi listeye ekleyin (virgülle ayırarak, sonda `/` olmadan) ve backend'i yeniden başlatın:
+```
+ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+### 4.9 `.env` hakkında
 `backend/.env` dosyası **asla commit edilmez**. `git status` çıktısında `.env` görünüyorsa commit etmeyin. Yeni bir ortam değişkeni eklerseniz yalnızca `backend/.env.example` dosyasına ekleyin.
