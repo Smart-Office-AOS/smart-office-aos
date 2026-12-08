@@ -15,6 +15,13 @@ import InvitationsPage from './pages/portal/InvitationsPage'
 import TodayVisitsPage from './pages/reception/TodayVisitsPage'
 import QrScanPage from './pages/reception/QrScanPage'
 import WalkInPage from './pages/reception/WalkInPage'
+import AttendanceReviewsPage from './pages/reception/AttendanceReviewsPage'
+import AttendancePage from './pages/portal/AttendancePage'
+import LeavePage from './pages/portal/LeavePage'
+import NotificationsPage from './pages/portal/NotificationsPage'
+import ApprovalsPage from './pages/manager/ApprovalsPage'
+import KioskPage from './pages/kiosk/KioskPage'
+import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
@@ -23,10 +30,16 @@ const PAGE_COMPONENTS = {
   '/admin/users': UsersPage,
   '/admin/departments': DepartmentsPage,
   '/admin/audit-log': AuditLogPage,
+  '/admin/approvals': ApprovalsPage,
+  '/manager/approvals': ApprovalsPage,
   '/portal/invitations': InvitationsPage,
+  '/portal/attendance': AttendancePage,
+  '/portal/leave': LeavePage,
+  '/portal/notifications': NotificationsPage,
   '/reception': TodayVisitsPage,
   '/reception/scan': QrScanPage,
   '/reception/walk-ins': WalkInPage,
+  '/reception/attendance-reviews': AttendanceReviewsPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.
@@ -42,6 +55,9 @@ export default function App() {
         <ToastProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            {/* Kiosk: kullanıcı oturumu yok, cihaz anahtarıyla çalışır (issue #104) */}
+            <Route path="/kiosk" element={<KioskPage />} />
+            <Route path="/kiosk/devam" element={<AttendanceDisplayPage />} />
 
             <Route
               element={

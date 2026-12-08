@@ -16,6 +16,10 @@ export const AUDIT_ACTION_LABELS = {
   CHECK_OUT: 'QR ile çıkış',
   MANUAL_OVERRIDE: 'Manuel işlem',
   WALK_IN_CREATED: 'Davetsiz kayıt',
+  KIOSK_WALK_IN_CREATED: 'Kiosk kaydı',
+  ATTENDANCE_REVIEWED: 'Devam kaydı incelendi',
+  ATTENDANCE_CORRECTION_DECIDED: 'Devam düzeltmesi karara bağlandı',
+  LEAVE_DECIDED: 'İzin talebi karara bağlandı',
 }
 
 export const ENTITY_TYPE_LABELS = {
@@ -24,6 +28,9 @@ export const ENTITY_TYPE_LABELS = {
   VISIT: 'Ziyaret',
   VISITOR: 'Ziyaretçi',
   QR_TOKEN: 'QR kodu',
+  ATTENDANCE: 'Devam kaydı',
+  ATTENDANCE_CORRECTION: 'Devam düzeltmesi',
+  LEAVE_REQUEST: 'İzin talebi',
 }
 
 const STATUS_LABELS = {
@@ -34,6 +41,8 @@ const STATUS_LABELS = {
   CHECKED_OUT: 'Ayrıldı',
   CANCELLED: 'İptal',
   EXPIRED: 'Süresi doldu',
+  APPROVED: 'Onaylandı',
+  REJECTED: 'Reddedildi',
 }
 
 const SCAN_TYPE_LABELS = { CHECK_IN: 'Giriş', CHECK_OUT: 'Çıkış' }
@@ -55,6 +64,11 @@ export const METADATA_LABELS = {
   scheduledEnd: 'Bitiş',
   fields: 'Değişen alanlar',
   qrTokenId: 'QR kodu',
+  decision: 'Karar',
+  type: 'Tür',
+  startDate: 'İzin başlangıcı',
+  endDate: 'İzin bitişi',
+  kioskName: 'Kiosk',
 }
 
 export function actionLabel(action) {
@@ -90,5 +104,7 @@ export function summarize(entry) {
     return `${formatMetadataValue('', meta.from)} → ${formatMetadataValue('', meta.to)}`
   }
   if (entry.action === 'USER_UPDATED' && Array.isArray(meta.fields)) return meta.fields.join(', ')
+  if (meta.decision) return [formatMetadataValue('', meta.decision), meta.reason].filter(Boolean).join(' · ')
+  if (entry.action === 'KIOSK_WALK_IN_CREATED' && meta.kioskName) return meta.kioskName
   return ''
 }

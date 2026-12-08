@@ -742,3 +742,110 @@
 .cell-nowrap {
   white-space: nowrap;
 }
+
+/* --- QR okuma (Hafta 4: kiosk davet sorgusu, Devamım) --- */
+.qr-reader {
+  display: grid;
+  gap: 12px;
+}
+
+.qr-reader__camera {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.qr-reader__camera video {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #000;
+}
+
+.qr-reader__label {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.qr-reader__manual {
+  display: grid;
+  gap: 6px;
+}
+
+.qr-reader__row {
+  display: flex;
+  gap: 8px;
+}
+
+.qr-reader__row input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+}
+
+.qr-reader--large .qr-reader__row input,
+.qr-reader--large .btn {
+  height: 56px;
+  font-size: 18px;
+}
+
+/* --- Sekmeler (onay ekranı) --- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs button {
+  padding: 14px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.tabs__count {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-hover);
+}
+
+/* --- Bildirim rozeti (üst çubuk zil) --- */
+.icon-button {
+  position: relative;
+}
+
+.icon-button__badge {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
