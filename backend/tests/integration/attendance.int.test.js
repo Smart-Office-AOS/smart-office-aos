@@ -43,6 +43,7 @@ describe('Devam API (#100, #101)', () => {
       const res = await request(app).get('/api/attendance/display-qr').set('X-Kiosk-Key', kiosk.key);
       expect(res.status).toBe(200);
       expect(res.body.data).toMatchObject({ qr: expect.stringMatching(/^att1\./), refreshInSeconds: 30 });
+      expect(res.body.data.svg).toMatch(/^<svg/);
       expect((await request(app).get('/api/attendance/display-qr')).status).toBe(401);
     });
 
