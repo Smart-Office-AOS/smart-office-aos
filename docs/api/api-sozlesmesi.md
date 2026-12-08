@@ -4,7 +4,7 @@
 **Kapsam:** Kimlik doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR ve resepsiyon  
 **İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md)
 
-> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [13. bölümde](#13-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
+> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [13. bölümde](#17-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
 
 ---
 
@@ -112,6 +112,29 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `TRANSACTION_CONFLICT` | 409 | Eşzamanlı işlem 3 denemede sonuçlanmadı; istemci tekrar deneyebilir |
 | `VALIDATION_ERROR` | 400 | Resepsiyon uç noktasında şema hatası |
 
+**Kiosk, devam, izin ve bildirim (Hafta 4):**
+
+| `code` | HTTP | Anlamı |
+|---|---:|---|
+| `KIOSK_UNAUTHORIZED` | 401 | Kiosk anahtarı yok, yanlış ya da cihaz pasif |
+| `RATE_LIMITED` | 429 | Kiosk cihazı dakikalık istek sınırını aştı (`Retry-After`) |
+| `CONSENT_REQUIRED` | 400 | KVKK ve İSG onayları gönderilmedi |
+| `NOTICE_OUTDATED` | 409 | Onaylanan metin sürümü artık güncel değil |
+| `NOTICE_MISSING` | 503 | Bilgilendirme metinleri yüklenmemiş |
+| `INVITATION_NOT_FOUND` | 404 | Kiosk davet sorgusu: her red nedeni için aynı yanıt |
+| `ATTENDANCE_QR_INVALID` | 422 | Devam QR'ı bozuk ya da imzası geçersiz |
+| `ATTENDANCE_QR_EXPIRED` | 422 | Devam QR'ının süresi doldu |
+| `ALREADY_CHECKED_IN` | 409 | Girişten sonraki 60 sn içinde ikinci tarama |
+| `ATTENDANCE_NOT_FOUND`, `REVIEW_NOT_FOUND`, `CORRECTION_NOT_FOUND`, `LEAVE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | 404 | Kayıt yok ya da kullanıcının kapsamında değil |
+| `CORRECTION_PENDING` | 409 | Aynı kayıt için bekleyen düzeltme talebi var |
+| `FUTURE_TIME` | 400 | Düzeltmede ileri bir saat |
+| `INVALID_RANGE`, `RANGE_TOO_LONG`, `PAST_DATE` | 400 | Tarih aralığı hatası |
+| `LEAVE_OVERLAP` | 409 | Bekleyen ya da onaylı izinle çakışma |
+| `NOT_CANCELLABLE` | 409 | Yalnızca bekleyen talep iptal edilebilir |
+| `SELF_APPROVAL_FORBIDDEN` | 403 | Kendi talebine / kaydına karar verilemez |
+| `ADMIN_APPROVAL_REQUIRED` | 403 | Yönetici talebine yalnızca `ADMIN` karar verir |
+| `ALREADY_DECIDED` | 409 | Talep hakkında zaten karar verilmiş |
+
 Kullanıcı, departman ve kimlik doğrulama hataları şimdilik yalnızca `message` döner (`code` yok); ekranlar HTTP durumuna göre davranır.
 
 ---
@@ -128,12 +151,12 @@ Kullanıcı, departman ve kimlik doğrulama hataları şimdilik yalnızca `messa
 
 Cookie kullanan iki uç nokta — `POST /auth/refresh` ve `POST /auth/logout` — **`Origin` başlığını zorunlu tutar**.
 
-- İzinli adres listesi: yalnızca `http://localhost:5173` (`backend/src/middleware/csrfMiddleware.js`).
+- İzinli adres listesi `ALLOWED_ORIGINS` ortam değişkeninden okunur (virgülle ayrılmış, sonda `/` olmadan; `backend/src/config/origins.js`). Boşsa yalnızca `http://localhost:5173` kabul edilir (#86).
 - `Origin` yoksa ya da listede değilse: `403 { "message": "CSRF koruması: Bu isteğe izin verilmiyor." }`.
 - Tarayıcı bu başlığı kendisi ekler; frontend'in yapması gereken tek şey `credentials: 'include'` kullanmaktır.
 - **Dikkat:** Uygulamayı `http://127.0.0.1:5173` adresinden açarsanız yenileme ve çıkış 403 alır. Her zaman `localhost` kullanın.
 - CORS da aynı listeyi kullanır (`backend/src/app.js`). Postman/curl ile denerken `Origin: http://localhost:5173` başlığını elle ekleyin.
-- Üretim adresi henüz listede yoktur; yayına çıkmadan önce iki listeye ortam değişkeninden eklenmelidir.
+- Üretimde gerçek frontend adresi `ALLOWED_ORIGINS`'e yazılmalıdır, ör. `ALLOWED_ORIGINS=https://ofis.example.com`.
 
 ### 3.3 `POST /auth/login`
 
@@ -425,9 +448,136 @@ Yanıt `200`: `{ "success": true, "data": { "hosts": [{ "id", "firstName", "last
 
 ---
 
-## 9. Audit log
+## 9. Kiosk
 
-### 9.1 `GET /audit-logs`
+Giriş tabletinde çalışan ziyaretçi ekranı (#97, #98, #99). Kullanıcı oturumu yoktur; her istek cihaz anahtarını taşır (K8).
+
+### 9.1 Cihaz kimliği (K8)
+
+- Başlık: `X-Kiosk-Key: ksk_<43 karakter>`. Anahtar `npm run kiosk:create -- "<cihaz adı>"` ile üretilir ve **yalnızca bir kez** ekrana yazılır; veritabanında `SHA-256` özeti tutulur (`kiosk_devices.keyHash`).
+- Anahtar yoksa, yanlışsa ya da cihaz pasifse: `401 KIOSK_UNAUTHORIZED`. Kullanıcı JWT'si anahtarın yerine geçmez.
+- Hız sınırı cihaz başına dakikada `KIOSK_RATE_LIMIT_PER_MINUTE` (varsayılan 30) istek; aşılınca `429 RATE_LIMITED` ve `Retry-After`. Bir cihazın sınırı diğerini etkilemez.
+- Geliştirmede seed bir kiosk oluşturur (anahtar: `SEED_KIOSK_KEY` ya da `gelistirme-kiosk-anahtari-yalnizca-yerel-0001`).
+
+### 9.2 Uç noktalar (`/kiosk/*`)
+
+| Uç nokta | Açıklama |
+|---|---|
+| `GET /kiosk/ping` | Anahtarı doğrular: `{ device: { name } }` |
+| `GET /kiosk/notices` | Güncel KVKK ve İSG metinleri: `{ kvkk, isg }`, her biri `{ id, type, version, title, body, publishedAt }`. Metin yoksa `503 NOTICE_MISSING` |
+| `GET /kiosk/hosts?search=` | Ev sahibi arama. En az 2 harf (daha kısası boş liste), en fazla 10 sonuç, yalnızca aktif kullanıcılar. Her sonuç **yalnızca** `{ id, name, department }`; e-posta/telefon dönmez (KSK-04) |
+| `POST /kiosk/walk-ins` | Davetsiz kayıt (aşağıda) |
+| `POST /kiosk/invitations/lookup` | Davet QR sorgusu (aşağıda) |
+
+### 9.3 `POST /kiosk/walk-ins`
+
+```json
+{
+  "visitorName": "Ayşe Demir",
+  "visitorCompany": "Örnek A.Ş.",
+  "visitorPhone": "0555 000 00 00",
+  "hostId": "uuid",
+  "purpose": "Toplantı",
+  "consents": { "kvkkVersionId": "uuid", "isgVersionId": "uuid" }
+}
+```
+
+- `consents` eksikse `400 CONSENT_REQUIRED`; diğer alan hataları `400 VALIDATION_ERROR`, ev sahibi yoksa `400 INVALID_HOST`.
+- Onaylanan sürüm güncel değilse `409 NOTICE_OUTDATED`: kiosk metni yeniden çekip onayı tekrar ister.
+- Ziyaret `PLANNED` ve kaynak `WALK_IN` olarak açılır; **giriş yapılmaz** (K4), giriş resepsiyonda tamamlanır. Her onay `visitor_consents` tablosuna sürüm, kaynak (`KIOSK`) ve cihazla yazılır.
+- Audit: `KIOSK_WALK_IN_CREATED` (aktör boş, cihaz metadata'da). Ev sahibine `WALK_IN_ARRIVED` bildirimi gider.
+- Yanıt `201`: `{ hostName, createdAt }` — ev sahibinin adı kısaltılmış (`Ayşe D.`).
+
+### 9.4 `POST /kiosk/invitations/lookup`
+
+- Gövde `{ qr }`. QR **tüketilmez** ve tarama logu yazılmaz: aynı QR resepsiyonda girişte kullanılabilir (KSK-03).
+- Yanıt `200`: `{ visitorName, hostName, scheduledStart, scheduledEnd, tooEarly }` (adlar kısaltılmış).
+- Geçersiz, çıkış QR'ı, iptal edilmiş ya da kullanılmış davet için **aynı** yanıt: `404 INVITATION_NOT_FOUND`. Kiosk, QR'ın neden reddedildiğini söylemez.
+
+## 10. Çalışan devamı
+
+QR + konumla giriş/çıkış, resepsiyon incelemesi ve düzeltme talepleri (#100, #101).
+
+### 10.1 Devam QR'ı (K9)
+
+- Kiosk ekranı `GET /attendance/display-qr` ile (yalnızca `X-Kiosk-Key`) kısa ömürlü kod alır: `{ qr, issuedAt, expiresAt, refreshInSeconds, svg }`.
+- Biçim `att1.<kioskId>.<iat>.<hmac>`; HMAC anahtarı `JWT_SECRET`'tan türetilir, veritabanına yazılmaz. Ömür `ATTENDANCE_QR_TTL_S` (30 sn) + 10 sn tolerans.
+- Bozuk ya da imzasız kod `422 ATTENDANCE_QR_INVALID`, süresi geçmiş kod `422 ATTENDANCE_QR_EXPIRED`.
+
+### 10.2 `POST /attendance/scan`
+
+Oturum açmış her kullanıcı. Gövde: `{ "qr": "att1...", "location": { "lat", "lng", "accuracy" } | null }`.
+
+- Açık kaydı yoksa giriş (`201`), varsa çıkış (`200`). Yanıt: `{ action: CHECK_IN | CHECK_OUT, locationStatus, needsReview, record }`.
+- Girişten sonraki 60 sn içinde ikinci tarama çıkış sayılmaz: `409 ALREADY_CHECKED_IN`. Kişi başına tek açık kayıt veritabanında da zorunludur (kısmi benzersiz indeks); aynı anda gelen taramalardan yalnızca biri kayıt açar.
+- Konum değerlendirmesi (K10): ofis `OFFICE_LAT`/`OFFICE_LNG`, yarıçap `OFFICE_RADIUS_M` (150 m).
+
+| `locationStatus` | Durum | Sonuç |
+|---|---|---|
+| `OK` | Yarıçap içinde, kesinlik ≤ `LOCATION_MAX_ACCURACY_M` (100 m) | `QR_LOCATION`, inceleme yok |
+| `MISSING` | Konum gönderilmedi (izin verilmedi) | `QR_ONLY`, resepsiyon incelemesi |
+| `INACCURATE` | Kesinlik eşikten kötü | `QR_ONLY`, inceleme |
+| `OUTSIDE` | Yarıçap dışında | `QR_ONLY`, inceleme |
+| `UNCONFIGURED` | Ofis koordinatı tanımlı değil | `QR_ONLY`, inceleme |
+
+- Koordinatlar **saklanmaz**; yalnızca kesinlik (metre) tutulur (KVK-04).
+
+### 10.3 Kayıt nesnesi
+
+`{ id, workDate, checkInAt, checkOutAt, checkInMethod, checkOutMethod, checkInAccuracyM, reviewStatus, reviewNote, workMinutes, isLate, pendingCorrection, user? }`. `isLate`: günün ilk girişi `ATTENDANCE_LATE_AFTER` (09:15, İstanbul) sonrası. `reviewStatus`: `NOT_REQUIRED`, `PENDING`, `APPROVED`, `REJECTED`.
+
+### 10.4 Uç noktalar
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `GET /attendance/me?from&to` | herkes | Kendi kayıtları (varsayılan son 30 gün, en fazla 62 gün) + `summary { totalWorkMinutes, lateDays, openRecord }` |
+| `GET /attendance?from&to&userId&lateOnly` | `DEPT_MANAGER` (kendi departmanı), `ADMIN` | Liste ve geç kalma raporu; yanıtta `lateAfter` |
+| `GET /attendance/reviews` | `RECEPTION`, `ADMIN` | İnceleme bekleyen kayıtlar |
+| `POST /attendance/:id/review` | `RECEPTION`, `ADMIN` | `{ decision: APPROVED \| REJECTED, note? }`. Kendi kaydı `403 SELF_APPROVAL_FORBIDDEN`, bekleyen kayıt yoksa `404 REVIEW_NOT_FOUND`. Audit `ATTENDANCE_REVIEWED`, çalışana bildirim |
+| `POST /attendance/:id/corrections` | kaydın sahibi | `{ checkInAt, checkOutAt?, reason (≥10) }`. Başkasının kaydı `404 ATTENDANCE_NOT_FOUND`, bekleyen talep varken `409 CORRECTION_PENDING`, `400 INVALID_RANGE` / `FUTURE_TIME` |
+| `GET /attendance/corrections/me` | herkes | Kendi düzeltme talepleri |
+| `GET /attendance/corrections?status` | `DEPT_MANAGER`, `ADMIN` | Karar verilebilecek talepler; her öğede `canDecide` |
+| `POST /attendance/corrections/:id/decision` | `DEPT_MANAGER`, `ADMIN` | Onayda kayıt güncellenir. Audit `ATTENDANCE_CORRECTION_DECIDED`, çalışana bildirim |
+
+## 11. İzin talepleri
+
+`/leave-requests` (#102). Türler: `ANNUAL`, `SICK`, `EXCUSE`, `UNPAID`, `OTHER`. Durumlar: `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`.
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `POST /leave-requests` | herkes | `{ type, startDate, endDate, description? }` (tarihler `YYYY-AA-GG`). Departman yöneticisine (yönetici için admin'lere) bildirim |
+| `GET /leave-requests/me` | herkes | Kendi talepleri |
+| `GET /leave-requests?status&from&to` | `DEPT_MANAGER` (kendi departmanı), `ADMIN` | Her öğede `user` ve `canDecide` |
+| `POST /leave-requests/:id/decision` | `DEPT_MANAGER`, `ADMIN` | `{ decision, note? }`. Audit `LEAVE_DECIDED`, çalışana bildirim |
+| `POST /leave-requests/:id/cancel` | talep sahibi | Yalnızca `PENDING`; değilse `409 NOT_CANCELLABLE` |
+
+Kurallar: bitiş ≥ başlangıç (`400 INVALID_RANGE`, ayrıca veritabanı `CHECK`); en fazla 60 gün (`400 RANGE_TOO_LONG`); geçmiş tarih `400 PAST_DATE` (hastalık izni 30 gün geriye açılabilir); bekleyen ya da onaylı izinle çakışma `409 LEAVE_OVERLAP` (eşzamanlı isteklerde de tek kayıt).
+
+### 11.1 Onay kuralları (izin ve düzeltme, LEA-03)
+
+- Kimse kendi talebine karar veremez: `403 SELF_APPROVAL_FORBIDDEN`.
+- `DEPT_MANAGER` ya da `ADMIN` rolündeki birinin talebine yalnızca `ADMIN` karar verir: `403 ADMIN_APPROVAL_REQUIRED`.
+- Yönetici başka departmanın talebini göremez: `404`.
+- Karar verilmiş talebe ikinci karar `409 ALREADY_DECIDED`.
+
+## 12. Bildirimler
+
+Uygulama içi bildirimler (#103, K11). Ekran 60 sn'de bir okunmamış sayısını sorar; anlık gönderim (Socket.IO/FCM) sonraki haftalarda.
+
+| Uç nokta | Açıklama |
+|---|---|
+| `GET /notifications?page&limit&unread` | Kendi bildirimleri (sayfalı). Öğe: `{ id, type, title, body, link, readAt, createdAt }` |
+| `GET /notifications/unread-count` | `{ count }` |
+| `POST /notifications/:id/read` | Okundu işaretle; başkasının bildirimi `404 NOTIFICATION_NOT_FOUND` |
+| `POST /notifications/read-all` | Yalnızca kendi bildirimlerini okundu yapar |
+
+Türler: `WALK_IN_ARRIVED`, `VISITOR_CHECKED_IN`, `LEAVE_REQUESTED`, `LEAVE_DECIDED`, `CORRECTION_REQUESTED`, `CORRECTION_DECIDED`, `ATTENDANCE_REVIEW_DECIDED`. Bildirim ana işlemden sonra yazılır: yazılamazsa işlem yine başarılı olur (NTF-04), hata kişisel veri içermeden loglanır.
+
+---
+
+## 13. Audit log
+
+### 13.1 `GET /audit-logs`
 
 **Erişim:** Yalnızca `ADMIN`.
 
@@ -435,7 +585,7 @@ Sorgu: `page`, `limit`, `actorId` (uuid), `action`, `entityType`, `entityId`, `f
 
 Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `metadata`, `ipAddress`, `createdAt` ve `actor { id, firstName, lastName, email }` içerir.
 
-### 9.2 Olaylar
+### 13.2 Olaylar
 
 | `action` | Ne zaman |
 |---|---|
@@ -445,14 +595,18 @@ Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `m
 | `CHECK_IN`, `CHECK_OUT` | QR ile giriş/çıkış (#83 ile eklendi) |
 | `MANUAL_OVERRIDE` | Gerekçeli manuel işlem |
 | `WALK_IN_CREATED` | Davetsiz kayıt |
+| `KIOSK_WALK_IN_CREATED` | Kiosk'tan davetsiz kayıt (aktör boş, cihaz metadata'da) |
+| `ATTENDANCE_REVIEWED` | Resepsiyon devam kaydını onayladı / reddetti |
+| `ATTENDANCE_CORRECTION_DECIDED` | Devam düzeltmesine karar |
+| `LEAVE_DECIDED` | İzin talebine karar |
 
-`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`.
+`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`, `ATTENDANCE`, `ATTENDANCE_CORRECTION`, `LEAVE_REQUEST`.
 
 Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alınırsa audit kaydı da kalmaz. Metadata'ya parola, token ve QR değeri yazılmaz; yazılmaya çalışılırsa maskelenir.
 
 ---
 
-## 10. Yetki özeti
+## 14. Yetki özeti
 
 | Uç nokta grubu | ADMIN | RECEPTION | DEPT_MANAGER | EMPLOYEE |
 |---|:---:|:---:|:---:|:---:|
@@ -464,12 +618,19 @@ Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alın
 | `/visits` | hepsi | hepsi | departmanı | kendi |
 | `/reception/*` | ✓ | ✓ | – | – |
 | `/audit-logs` | ✓ | – | – | – |
+| `/kiosk/*`, `GET /attendance/display-qr` | yalnızca kiosk anahtarı (`X-Kiosk-Key`) | | | |
+| `POST /attendance/scan`, `GET /attendance/me`, kendi düzeltme talepleri | ✓ | ✓ | ✓ | ✓ |
+| `GET /attendance`, düzeltme kararları | hepsi | – | departmanı | – |
+| `/attendance/reviews`, `POST /attendance/:id/review` | ✓ | ✓ | – | – |
+| `/leave-requests` (kendi talepleri) | ✓ | ✓ | ✓ | ✓ |
+| `GET /leave-requests`, izin kararları | hepsi | – | departmanı | – |
+| `/notifications` | kendi | kendi | kendi | kendi |
 
 Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları herkese açıktır ama her istek [6.2'deki](#62-görme-kapsamı) kapsamla süzülür. Arayüzde bir butonu gizlemek güvenlik kontrolü değildir; sunucu her istekte yetkiyi yeniden doğrular.
 
 ---
 
-## 11. Frontend entegrasyonu
+## 15. Frontend entegrasyonu
 
 - Bütün istekler `frontend/src/api/client.js` üzerinden gider. İstemci `401` alınca bir kez `POST /auth/refresh` dener ve isteği tekrarlar; yine olmazsa giriş ekranına döner.
 - Hatalar `ApiError` olarak fırlatılır: `status`, `message` ve varsa `code`. Ekranlar `code`'a göre mesaj seçer; `code` yoksa HTTP durumuna göre genel mesaj gösterir (`403`, `404`, `429`, ağ hatası).
@@ -480,7 +641,7 @@ Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları he
 
 ---
 
-## 12. Kararlar
+## 16. Kararlar
 
 Hafta 3 ekip kararları (milestone açıklamasında):
 
@@ -489,31 +650,39 @@ Hafta 3 ekip kararları (milestone açıklamasında):
 | K1 | Ziyaret başına iki tek kullanımlık QR (giriş, çıkış); sırayı durum makinesi zorlar | [7.2](#72-ziyaret-başına-iki-qr-k1) |
 | K2 | Giriş penceresi başlangıç−30 dk … bitiş+30 dk; çıkış başlangıç−30 dk … bitiş+4 sa (#85 ile güncellendi) | [7.3](#73-geçerlilik-pencereleri-k2) |
 | K3 | QR biçimi `aos1.<tokenId>.<secret>`, veritabanında yalnızca `SHA-256(secret)` | [7.1](#71-biçim-k3) |
-| K4 | Kiosk giriş yapmaz (Hafta 4) | [13](#13-henüz-uygulanmayanlar) |
+| K4 | Kiosk giriş yapmaz; kayıt `PLANNED` açılır, giriş resepsiyonda | [9.3](#93-post-kioskwalk-ins) |
 | K5 | Hata gövdesi `{ message, code }` | [2.1](#21-biçim-k5) |
-| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [9.2](#92-olaylar) |
+| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [9.2](#132-olaylar) |
 | K7 | Her davet yeni ziyaretçi kaydı, e-posta zorunlu | [6.4](#64-post-visits--davet-oluştur) |
+
+Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+
+| No | Karar | Belgedeki yeri |
+|---|---|---|
+| K8 | Kiosk cihaz anahtarı `X-Kiosk-Key` başlığında, veritabanında `SHA-256`; cihaz başına hız sınırı | [9.1](#91-cihaz-kimliği-k8) |
+| K9 | Devam QR'ı ~30 sn ömürlü, HMAC imzalı, veritabanına yazılmaz | [10.1](#101-devam-qrı-k9) |
+| K10 | Ofis yarıçapı 150 m; kesinlik 100 m'den kötüyse belirsiz → resepsiyon incelemesi; koordinat saklanmaz | [10.2](#102-post-attendancescan) |
+| K11 | Yalnızca uygulama içi bildirim, 60 sn sorgulama; Socket.IO/FCM sonra | [12](#12-bildirimler) |
 
 ---
 
-## 13. Henüz uygulanmayanlar
+## 17. Henüz uygulanmayanlar
 
 Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmamalı; uygulandıklarında bu belgeye taşınacaklar.
 
-- **İzin talepleri** (`/leave-requests`): Hafta 3 kapsamı dışında.
-- **Kiosk** (`/kiosk/*`, cihaz anahtarı): Hafta 4 (K4). Kiosk QR'ı yalnızca doğrulayacak, giriş kaydı oluşturmayacak.
 - **Ayrı ziyaretçi ve QR uç noktaları** (`/visitors`, `/qr-tokens`): Gerek kalmadı. Ziyaretçi davetle, QR'lar davet ve yeniden göndermeyle oluşur; doğrulama ve tüketme resepsiyon taramasındadır.
 - **`GET /departments/:id/users`**: Yok. Departmandaki kullanıcılar `GET /users` ile listelenir (yalnızca ADMIN).
 - **Liste sıralama parametreleri** (`sortBy`, `sortOrder`): Yok; her liste sabit sırada döner.
 - **Kullanıcı ve departman hatalarında `code`**: Şimdilik yalnızca `message` dönüyor.
-- **Üretim adresi** CSRF/CORS izin listesinde yok (bkz. [3.2](#32-csrf-ve-origin-başlığı)).
+- **Bildirim tercihleri** (NTF-05) ve anlık gönderim (Socket.IO / FCM): sonraki haftalar (K11).
 
 ---
 
-## 14. Değişiklik geçmişi
+## 18. Değişiklik geçmişi
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
 | 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.4 | 2026-12-08 | Hafta 4: kiosk, çalışan devamı, izin talepleri, bildirimler (Bölüm 9–12), yeni hata kodları, K8–K11 önerileri, `ALLOWED_ORIGINS` (#86). Eski 9–14 bölümleri 13–18 oldu |
 | 0.3 | 2026-12-08 | Belge çalışan koda göre yeniden yazıldı (#67): gerçek uç noktalar ve gövdeler, `{ message, code }` hata biçimi, hata kodu tablosu, CSRF/`Origin` kuralı, ziyaret/davet/resepsiyon, K1–K7. Uygulanmayan uç noktalar ayrı bölüme alındı |

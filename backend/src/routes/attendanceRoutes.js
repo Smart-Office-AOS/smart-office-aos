@@ -1,5 +1,6 @@
 // Çalışan devamı (Hafta 4, ATT-01…06)
 const express = require('express');
+const QRCode = require('qrcode');
 const { z } = require('zod');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 const { requireKioskDevice, createKioskRateLimiter } = require('../middleware/kioskMiddleware');
@@ -45,7 +46,10 @@ router.get(
   createKioskRateLimiter(),
   handle(async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ success: true, data: attendanceQrService.issue(req.kiosk.id) });
+    const issued = attendanceQrService.issue(req.kiosk.id);
+    // Ekran QR'ı çizmek için ayrı kütüphane gerektirmesin diye SVG de gönderilir
+    const svg = await QRCode.toString(issued.qr, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
+    res.json({ success: true, data: { ...issued, svg } });
   })
 );
 

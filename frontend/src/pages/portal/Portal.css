@@ -1,0 +1,204 @@
+/* Kişisel portal: Devamım, İzin taleplerim, Bildirimler, Onay bekleyenler (Hafta 4) */
+
+.card + .card,
+.attendance-scan + .card {
+  margin-top: 20px;
+}
+
+.card__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.card__header p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Devam QR okutma alanı */
+.attendance-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.attendance-scan__hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.scan-result {
+  display: flex;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.scan-result p {
+  margin: 0;
+}
+
+.scan-result__title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.scan-result__muted {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.scan-result--success {
+  background: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+
+.scan-result--warning {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  color: var(--color-warning);
+}
+
+/* Talep listeleri (düzeltme, izin, onay) */
+.request-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-list > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.request-list > li:last-child {
+  border-bottom: 0;
+}
+
+.request-list p {
+  margin: 0 0 2px;
+}
+
+.request-list .cell-muted,
+.card__header .cell-muted {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.request-list__title {
+  font-weight: 600;
+}
+
+.request-list__side {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.request-list__actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .request-list > li {
+    flex-direction: column;
+  }
+
+  .request-list__side {
+    align-items: flex-start;
+  }
+}
+
+/* Bildirimler */
+.notification-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 20px;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notification-list li:last-child .notification {
+  border-bottom: 0;
+}
+
+.notification:hover,
+.notification:focus-visible {
+  background: var(--color-surface-muted, rgba(0, 0, 0, 0.03));
+}
+
+.notification__dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.notification--unread .notification__dot {
+  background: var(--color-primary);
+}
+
+.notification__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notification__title {
+  font-weight: 500;
+}
+
+.notification--unread .notification__title {
+  font-weight: 700;
+}
+
+.notification__text {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.notification__time {
+  flex-shrink: 0;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}

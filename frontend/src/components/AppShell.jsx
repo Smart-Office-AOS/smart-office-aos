@@ -9,6 +9,7 @@ import { useAuth } from '../auth/AuthContext'
 import { ALL_ROLES, ROLE_LABELS, homePathFor } from '../auth/roles'
 import { bottomTabsForRoles, findPage, sectionsForRoles } from '../navigation'
 import { displayName, initials } from '../utils/person'
+import { useUnreadNotifications } from '../hooks/useUnreadNotifications'
 import './AppShell.css'
 
 // Sağ üstte adın altında gösterilecek rol: en yetkili rol (ALL_ROLES sırası).
@@ -116,6 +117,7 @@ function UserMenu({ user, onSignOut }) {
 
 export default function AppShell() {
   const { user, roles, signOut } = useAuth()
+  const unread = useUnreadNotifications(Boolean(user))
   const location = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const closeButtonRef = useRef(null)
@@ -167,9 +169,13 @@ export default function AppShell() {
         </div>
 
         <div className="topbar__actions">
-          {/* Okunmamış sayısı, bildirim API'si gelince (Hafta 4-5) eklenecek. */}
-          <Link to="/portal/notifications" className="icon-button" aria-label="Bildirimler">
+          <Link
+            to="/portal/notifications"
+            className="icon-button"
+            aria-label={unread > 0 ? `Bildirimler, ${unread} okunmamış` : 'Bildirimler'}
+          >
             <Bell size={20} aria-hidden="true" />
+            {unread > 0 && <span className="icon-button__badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
           </Link>
           <span className="topbar__divider" aria-hidden="true" />
           <UserMenu user={user} onSignOut={signOut} />

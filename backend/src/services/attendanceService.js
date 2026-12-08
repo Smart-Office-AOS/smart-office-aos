@@ -89,6 +89,7 @@ function serialize(record, isLate = () => false) {
     checkOutAt: record.checkOutAt,
     checkInMethod: record.checkInMethod,
     checkOutMethod: record.checkOutMethod,
+    checkInAccuracyM: record.checkInAccuracyM ?? null,
     reviewStatus: record.reviewStatus,
     reviewNote: record.reviewNote,
     workMinutes: workMinutes(record),
