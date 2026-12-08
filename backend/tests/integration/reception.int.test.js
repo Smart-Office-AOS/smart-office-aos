@@ -155,6 +155,26 @@ describe('Resepsiyon API, gerçek veritabanı', () => {
       visitor: { fullName: 'Resepsiyon Ziyaretçi' },
       host: { id: host.id },
     });
+
+    // QR ile giriş ve çıkış audit'e işlemi yapan resepsiyonistle yazılır (demo adım 8).
+    expect((await scan(qr.checkOut.qr, 'CHECK_OUT')).status).toBe(200);
+    const audits = await prisma.auditLog.findMany({
+      where: { entityId: visit.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(audits.map((entry) => [entry.action, entry.actorId])).toEqual([
+      ['CHECK_IN', receptionist.id],
+      ['CHECK_OUT', receptionist.id],
+    ]);
+    expect(JSON.stringify(audits)).not.toContain(qr.checkIn.qr);
+  });
+
+  test('Reddedilen tarama audit kaydı bırakmaz', async () => {
+    const { visit, qr } = await createVisit();
+
+    expect((await scan(qr.checkOut.qr, 'CHECK_OUT')).status).toBe(409);
+
+    expect(await prisma.auditLog.count({ where: { entityId: visit.id } })).toBe(0);
   });
 
   describe('Manuel işlem', () => {
