@@ -47,6 +47,16 @@ function smtpError() {
   return error;
 }
 
+// PNG kodlaması Jest ortamında yavaş (~0,6 sn/görsel) ve tüm testler birlikte koşarken
+// 5 sn sınırını aşabiliyor (#87). Görsel yalnızca "gerçek QR görseli" testinde üretilir;
+// diğer testlerde sahte PNG kullanılır (imza + QR değeri, iki görsel birbirinden farklı olsun).
+function useFakeQrImages() {
+  return jest.spyOn(QRCode, 'toBuffer').mockImplementation(async (value) => {
+    if (!value) throw new Error('No input text');
+    return Buffer.concat([PNG_SIGNATURE, Buffer.from(value)]);
+  });
+}
+
 function silentLogger() {
   return { warn: jest.fn(), error: jest.fn(), info: jest.fn() };
 }
@@ -58,6 +68,14 @@ describe('mailService (#62)', () => {
   });
 
   describe('buildInvitationEmail', () => {
+    beforeEach(() => {
+      useFakeQrImages();
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
     test('Zaman, ev sahibi, amaç ve iki QR görseli içermeli', async () => {
       const message = await buildInvitationEmail(details);
 
@@ -78,6 +96,8 @@ describe('mailService (#62)', () => {
 
       expect(message.html).toContain('cid:qr-giris');
       expect(message.html).toContain('cid:qr-cikis');
+      expect(QRCode.toBuffer).toHaveBeenCalledWith(CHECK_IN_QR, expect.any(Object));
+      expect(QRCode.toBuffer).toHaveBeenCalledWith(CHECK_OUT_QR, expect.any(Object));
     });
 
     test('Türkçe karakterler bozulmadan yazılmalı', async () => {
@@ -112,6 +132,21 @@ describe('mailService (#62)', () => {
     });
   });
 
+  // Tek gerçek üretim: kütüphane ve seçenekler gerçekten geçerli bir PNG çıkarıyor mu?
+  test(
+    'Gerçek QR görseli geçerli ve birbirinden farklı PNG olmalı',
+    async () => {
+      const message = await buildInvitationEmail(details);
+      const [checkIn, checkOut] = message.attachments;
+
+      expect(checkIn.content.subarray(0, 4)).toEqual(PNG_SIGNATURE);
+      expect(checkOut.content.subarray(0, 4)).toEqual(PNG_SIGNATURE);
+      expect(checkIn.content.length).toBeGreaterThan(100);
+      expect(checkIn.content.equals(checkOut.content)).toBe(false);
+    },
+    15000
+  );
+
   test('formatVisitTime İstanbul saatine göre biçimlendirmeli', () => {
     // 21:30 UTC, İstanbul'da ertesi gün 00:30
     const text = formatVisitTime(new Date('2026-12-04T21:30:00Z'), new Date('2026-12-04T22:00:00Z'));
@@ -129,13 +164,8 @@ describe('mailService (#62)', () => {
   });
 
   describe('deliverInvitation', () => {
-    // PNG kodlaması Jest ortamında yavaş (~0,6 sn/görsel); gönderim mantığı testlerinde
-    // görsel sahte üretilir. Gerçek görsel buildInvitationEmail testlerinde doğrulanıyor.
     beforeEach(() => {
-      jest.spyOn(QRCode, 'toBuffer').mockImplementation(async (value) => {
-        if (!value) throw new Error('No input text');
-        return Buffer.concat([PNG_SIGNATURE, Buffer.from(value)]);
-      });
+      useFakeQrImages();
     });
 
     afterEach(() => {
