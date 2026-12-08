@@ -53,6 +53,14 @@ async function createUser({ roles = ['EMPLOYEE'], status = 'ACTIVE', departmentI
   });
 }
 
+// Test kiosku: anahtarı döner. Ad "int-" ile başlar, resetTransactionalData siler.
+async function createKiosk({ isActive = true } = {}) {
+  const { createDevice } = require('../../src/services/kioskDeviceService');
+  const { device, key } = await createDevice(`${TEST_EMAIL_PREFIX}kiosk-${crypto.randomUUID()}`);
+  if (!isActive) await prisma.kioskDevice.update({ where: { id: device.id }, data: { isActive: false } });
+  return { device, key };
+}
+
 function countActiveAdmins() {
   return prisma.user.count({
     where: { status: 'ACTIVE', roles: { some: { role: { name: 'ADMIN' } } } },
@@ -73,6 +81,7 @@ module.exports = {
   TEST_PASSWORD,
   resetTransactionalData,
   createUser,
+  createKiosk,
   countActiveAdmins,
   tally,
 };
