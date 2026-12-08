@@ -178,11 +178,14 @@ async function verifyAndConsume({
     }
 
     const parsed = parseQr(qr);
-    tokenId = parsed.tokenId;
 
     const token = await db.qrToken.findUnique({
-      where: { id: tokenId },
+      where: { id: parsed.tokenId },
     });
+
+    // Log yalnızca var olan token'a bağlanır. Uydurma bir kimlik yazılırsa yabancı
+    // anahtar hatası log kaydını düşürür ve sahte QR denemesi iz bırakmaz.
+    tokenId = token ? token.id : null;
 
     if (!token || !safeHashEqual(parsed.secret, token.tokenHash)) {
       throw httpError('QR_INVALID', 'QR kodu geçersiz.');

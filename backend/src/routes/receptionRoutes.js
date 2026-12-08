@@ -24,7 +24,7 @@ const scanSchema = z.object({
 
 // Manual override validation
 const manualSchema = z.object({
-  visitId: z.string().trim().min(1, 'Visit ID is required'),
+  visitId: z.string().trim().uuid('Visit ID must be a valid UUID'),
   action: z.enum(['CHECK_IN', 'CHECK_OUT']),
   reason: z
     .string()
@@ -38,7 +38,7 @@ const walkInSchema = z.object({
   visitorEmail: z.string().trim().email().optional(),
   visitorPhone: z.string().trim().optional(),
   visitorCompany: z.string().trim().optional(),
-  hostId: z.string().trim().min(1, 'Host ID is required'),
+  hostId: z.string().trim().uuid('Host ID must be a valid UUID'),
   purpose: z.string().trim().min(1, 'Purpose is required'),
   immediateCheckIn: z.boolean().optional().default(false),
 });
