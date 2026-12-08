@@ -333,7 +333,34 @@ async function revokeForVisit(visitId, db = prisma) {
   });
 }
 
+// QR'ı TÜKETMEDEN ve tarama kaydı yazmadan çözer (kiosk davet sorgusu, KSK-03 / K4).
+// Geçersiz, sahte ya da değiştirilmiş QR için null döner; ayrıntı vermez.
+async function peek(qr, db = prisma) {
+  let parsed;
+  try {
+    parsed = parseQr(qr);
+  } catch {
+    return null;
+  }
+
+  const token = await db.qrToken.findUnique({
+    where: { id: parsed.tokenId },
+    include: {
+      visit: {
+        include: {
+          visitor: { select: { fullName: true } },
+          host: { select: { firstName: true, lastName: true } },
+        },
+      },
+    },
+  });
+
+  if (!token || !safeHashEqual(parsed.secret, token.tokenHash)) return null;
+  return token;
+}
+
 module.exports = {
+  peek,
   generateForVisit,
   validityWindows,
   verifyAndConsume,
