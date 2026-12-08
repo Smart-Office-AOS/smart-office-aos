@@ -5,13 +5,13 @@
 export const REJECTIONS = {
   QR_EXPIRED: {
     title: 'QR kodunun süresi dolmuş',
-    description: 'Bu kod yalnızca ziyaret saatleri içinde geçerliydi.',
+    description: 'Giriş kodu bitişten 30 dakika, çıkış kodu 4 saat sonra kapanır.',
     advice: 'Ev sahibinden daveti yeniden göndermesini isteyin ya da kimlik kontrolüyle manuel işlem yapın.',
   },
   QR_NOT_YET_VALID: {
     title: 'QR kodu henüz geçerli değil',
-    description: 'Ziyaretin başlangıç saati henüz gelmedi.',
-    advice: 'Ziyaretçiden başlangıç saatini beklemesini isteyin. Erken kabul gerekiyorsa manuel işlem yapın.',
+    description: 'Kodlar ziyaretin başlangıcından 30 dakika önce açılır.',
+    advice: 'Ziyaretçi çok erken geldi. Beklemesini isteyin ya da kimlik kontrolüyle manuel işlem yapın.',
   },
   QR_REVOKED: {
     title: 'QR kodu iptal edilmiş',

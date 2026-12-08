@@ -94,9 +94,12 @@ async function createToken({
 
 // K2 (Hafta 3 ekip kararı): QR geçerlilik pencereleri ziyaret saatlerinden türetilir.
 // Giriş: başlangıçtan 30 dk önce … bitişten 30 dk sonra (erken/geç gelen ziyaretçi).
-// Çıkış: başlangıç … bitişten 4 sa sonra (uzayan toplantıda çıkış QR'ı çalışmaya devam eder).
+// Çıkış: başlangıçtan 30 dk önce … bitişten 4 sa sonra (uzayan toplantıda çalışmaya devam eder).
+// Çıkış da giriş kadar erken açılır (#85): erken girip başlangıçtan önce ayrılan ziyaretçi
+// QR ile çıkabilsin. Girişsiz çıkışı durum makinesi engellediği için erken açılması
+// güvenliği değiştirmez.
 const MINUTE_MS = 60 * 1000;
-const CHECK_IN_EARLY_MS = 30 * MINUTE_MS;
+const EARLY_OPEN_MS = 30 * MINUTE_MS;
 const CHECK_IN_LATE_MS = 30 * MINUTE_MS;
 const CHECK_OUT_LATE_MS = 4 * 60 * MINUTE_MS;
 
@@ -106,11 +109,11 @@ function validityWindows(scheduledStart, scheduledEnd) {
 
   return {
     CHECK_IN: {
-      validFrom: new Date(start - CHECK_IN_EARLY_MS),
+      validFrom: new Date(start - EARLY_OPEN_MS),
       validUntil: new Date(end + CHECK_IN_LATE_MS),
     },
     CHECK_OUT: {
-      validFrom: new Date(start),
+      validFrom: new Date(start - EARLY_OPEN_MS),
       validUntil: new Date(end + CHECK_OUT_LATE_MS),
     },
   };

@@ -357,9 +357,9 @@ Her ziyarete tek kullanımlık iki QR üretilir: **giriş** (`CHECK_IN`) ve **ç
 | QR | Geçerli olduğu aralık |
 |---|---|
 | Giriş | Başlangıçtan **30 dk önce** … bitişten **30 dk sonra** |
-| Çıkış | Başlangıç … bitişten **4 saat sonra** |
+| Çıkış | Başlangıçtan **30 dk önce** … bitişten **4 saat sonra** |
 
-Örnek: 10:00–12:00 ziyaret → giriş QR'ı 09:30–12:30, çıkış QR'ı 10:00–16:00 arasında geçerli. Pencere dışında `QR_NOT_YET_VALID` ya da `QR_EXPIRED` döner; resepsiyon gerekirse gerekçeli manuel işlem yapar.
+Örnek: 10:00–12:00 ziyaret → giriş QR'ı 09:30–12:30, çıkış QR'ı 09:30–16:00 arasında geçerli. Çıkış da giriş kadar erken açılır: erken girip başlangıçtan önce ayrılan ziyaretçi QR ile çıkabilir; girişsiz çıkışı durum makinesi engeller (#85). Pencere dışında `QR_NOT_YET_VALID` ya da `QR_EXPIRED` döner; resepsiyon gerekirse gerekçeli manuel işlem yapar.
 
 ### 7.4 Tek kullanım
 
@@ -487,7 +487,7 @@ Hafta 3 ekip kararları (milestone açıklamasında):
 | No | Karar | Belgedeki yeri |
 |---|---|---|
 | K1 | Ziyaret başına iki tek kullanımlık QR (giriş, çıkış); sırayı durum makinesi zorlar | [7.2](#72-ziyaret-başına-iki-qr-k1) |
-| K2 | Giriş penceresi başlangıç−30 dk … bitiş+30 dk; çıkış başlangıç … bitiş+4 sa | [7.3](#73-geçerlilik-pencereleri-k2) |
+| K2 | Giriş penceresi başlangıç−30 dk … bitiş+30 dk; çıkış başlangıç−30 dk … bitiş+4 sa (#85 ile güncellendi) | [7.3](#73-geçerlilik-pencereleri-k2) |
 | K3 | QR biçimi `aos1.<tokenId>.<secret>`, veritabanında yalnızca `SHA-256(secret)` | [7.1](#71-biçim-k3) |
 | K4 | Kiosk giriş yapmaz (Hafta 4) | [13](#13-henüz-uygulanmayanlar) |
 | K5 | Hata gövdesi `{ message, code }` | [2.1](#21-biçim-k5) |
