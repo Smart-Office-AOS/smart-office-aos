@@ -51,6 +51,23 @@ describe('QR geçerlilik pencereleri (K2), gerçek veritabanı', () => {
     expect(checkedIn.status).toBe('CHECKED_IN');
   });
 
+  test('Erken giren ziyaretçi başlangıçtan önce QR ile çıkabilmeli (#85)', async () => {
+    const visit = await invite(20);
+    await visitService.checkIn({ qr: visit.qrCodes.checkIn, scannedById: receptionist.id });
+
+    const checkedOut = await visitService.checkOut({ qr: visit.qrCodes.checkOut, scannedById: receptionist.id });
+
+    expect(checkedOut.status).toBe('CHECKED_OUT');
+  });
+
+  test('Erken açılan çıkış QR\'ı girişsiz kullanılamamalı', async () => {
+    const visit = await invite(20);
+
+    await expect(
+      visitService.checkOut({ qr: visit.qrCodes.checkOut, scannedById: receptionist.id })
+    ).rejects.toMatchObject({ code: 'INVALID_STATE' });
+  });
+
   test('Başlangıçtan 40 dk önce giriş QR\'ı henüz geçerli olmamalı', async () => {
     const visit = await invite(40);
 
@@ -69,7 +86,7 @@ describe('QR geçerlilik pencereleri (K2), gerçek veritabanı', () => {
 
     expect(byType.CHECK_IN.validFrom.getTime()).toBe(start - 30 * MINUTE);
     expect(byType.CHECK_IN.validUntil.getTime()).toBe(end + 30 * MINUTE);
-    expect(byType.CHECK_OUT.validFrom.getTime()).toBe(start);
+    expect(byType.CHECK_OUT.validFrom.getTime()).toBe(start - 30 * MINUTE);
     expect(byType.CHECK_OUT.validUntil.getTime()).toBe(end + 240 * MINUTE);
   });
 });

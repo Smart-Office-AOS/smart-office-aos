@@ -298,12 +298,12 @@ describe('QR Token Service', () => {
     const start = new Date('2026-12-10T07:00:00.000Z');
     const end = new Date('2026-12-10T09:00:00.000Z');
 
-    test('Giriş başlangıç-30 dk … bitiş+30 dk, çıkış başlangıç … bitiş+4 sa', () => {
+    test('Giriş başlangıç-30 dk … bitiş+30 dk, çıkış başlangıç-30 dk … bitiş+4 sa (#85)', () => {
       const windows = validityWindows(start, end);
 
       expect(windows.CHECK_IN.validFrom.toISOString()).toBe('2026-12-10T06:30:00.000Z');
       expect(windows.CHECK_IN.validUntil.toISOString()).toBe('2026-12-10T09:30:00.000Z');
-      expect(windows.CHECK_OUT.validFrom.toISOString()).toBe('2026-12-10T07:00:00.000Z');
+      expect(windows.CHECK_OUT.validFrom.toISOString()).toBe('2026-12-10T06:30:00.000Z');
       expect(windows.CHECK_OUT.validUntil.toISOString()).toBe('2026-12-10T13:00:00.000Z');
     });
 
