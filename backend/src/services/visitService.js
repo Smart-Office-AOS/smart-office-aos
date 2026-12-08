@@ -231,8 +231,8 @@ async function createVisit(input, actor) {
 
     const qrTokens = await qrTokenService.generateForVisit({
       visitId: visit.id,
-      validFrom: start,
-      validUntil: end,
+      scheduledStart: start,
+      scheduledEnd: end,
       db: tx,
     });
 
@@ -914,8 +914,8 @@ async function resendInvitation(
 
     const qrTokens = await qrTokenService.generateForVisit({
       visitId,
-      validFrom: visit.scheduledStart,
-      validUntil: visit.scheduledEnd,
+      scheduledStart: visit.scheduledStart,
+      scheduledEnd: visit.scheduledEnd,
       db: tx,
     });
 

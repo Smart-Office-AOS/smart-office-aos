@@ -15,6 +15,7 @@ const prisma = require('../src/config/prisma');
 
 const {
   generateForVisit,
+  validityWindows,
   verifyAndConsume,
   revokeForVisit,
 } = require('../src/services/qrTokenService');
@@ -291,5 +292,37 @@ describe('QR Token Service', () => {
       statusCode: 422,
     });
     expect(prisma.qrToken.updateMany).not.toHaveBeenCalled();
+  });
+
+  describe('K2 geçerlilik pencereleri', () => {
+    const start = new Date('2026-12-10T07:00:00.000Z');
+    const end = new Date('2026-12-10T09:00:00.000Z');
+
+    test('Giriş başlangıç-30 dk … bitiş+30 dk, çıkış başlangıç … bitiş+4 sa', () => {
+      const windows = validityWindows(start, end);
+
+      expect(windows.CHECK_IN.validFrom.toISOString()).toBe('2026-12-10T06:30:00.000Z');
+      expect(windows.CHECK_IN.validUntil.toISOString()).toBe('2026-12-10T09:30:00.000Z');
+      expect(windows.CHECK_OUT.validFrom.toISOString()).toBe('2026-12-10T07:00:00.000Z');
+      expect(windows.CHECK_OUT.validUntil.toISOString()).toBe('2026-12-10T13:00:00.000Z');
+    });
+
+    test('Ziyaret saatleri verilince tokenlar K2 pencereleriyle oluşturulmalı', async () => {
+      prisma.qrToken.create.mockImplementation(({ data }) =>
+        Promise.resolve({ id: `token-${data.type}`, ...data })
+      );
+
+      const result = await generateForVisit({ visitId, scheduledStart: start, scheduledEnd: end });
+
+      expect(result.checkIn.validFrom.toISOString()).toBe('2026-12-10T06:30:00.000Z');
+      expect(result.checkOut.validUntil.toISOString()).toBe('2026-12-10T13:00:00.000Z');
+    });
+
+    test('Bitişi başlangıçtan önce olan ziyaret reddedilmeli', async () => {
+      await expect(
+        generateForVisit({ visitId, scheduledStart: end, scheduledEnd: start })
+      ).rejects.toMatchObject({ code: 'QR_INVALID' });
+      expect(prisma.qrToken.create).not.toHaveBeenCalled();
+    });
   });
 });

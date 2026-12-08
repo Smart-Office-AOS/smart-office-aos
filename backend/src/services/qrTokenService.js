@@ -92,39 +92,78 @@ async function createToken({
   };
 }
 
+// K2 (Hafta 3 ekip kararı): QR geçerlilik pencereleri ziyaret saatlerinden türetilir.
+// Giriş: başlangıçtan 30 dk önce … bitişten 30 dk sonra (erken/geç gelen ziyaretçi).
+// Çıkış: başlangıç … bitişten 4 sa sonra (uzayan toplantıda çıkış QR'ı çalışmaya devam eder).
+const MINUTE_MS = 60 * 1000;
+const CHECK_IN_EARLY_MS = 30 * MINUTE_MS;
+const CHECK_IN_LATE_MS = 30 * MINUTE_MS;
+const CHECK_OUT_LATE_MS = 4 * 60 * MINUTE_MS;
+
+function validityWindows(scheduledStart, scheduledEnd) {
+  const start = new Date(scheduledStart).getTime();
+  const end = new Date(scheduledEnd).getTime();
+
+  return {
+    CHECK_IN: {
+      validFrom: new Date(start - CHECK_IN_EARLY_MS),
+      validUntil: new Date(end + CHECK_IN_LATE_MS),
+    },
+    CHECK_OUT: {
+      validFrom: new Date(start),
+      validUntil: new Date(end + CHECK_OUT_LATE_MS),
+    },
+  };
+}
+
+function isValidWindow({ validFrom, validUntil } = {}) {
+  return (
+    validFrom instanceof Date &&
+    validUntil instanceof Date &&
+    !Number.isNaN(validFrom.getTime()) &&
+    !Number.isNaN(validUntil.getTime()) &&
+    validUntil > validFrom
+  );
+}
+
+// İki token üretir. Ziyaret akışı scheduledStart/scheduledEnd verir ve K2 pencereleri
+// uygulanır; validFrom/validUntil verilirse iki token da tam o aralıkta geçerli olur
+// (testlerde belirli bir zaman durumunu kurmak için).
 async function generateForVisit({
   visitId,
+  scheduledStart,
+  scheduledEnd,
   validFrom,
   validUntil,
   db = prisma,
 }) {
+  const fromSchedule = scheduledStart !== undefined || scheduledEnd !== undefined;
+
+  const windows = fromSchedule
+    ? validityWindows(scheduledStart, scheduledEnd)
+    : {
+        CHECK_IN: { validFrom, validUntil },
+        CHECK_OUT: { validFrom, validUntil },
+      };
+
+  const scheduleOk =
+    !fromSchedule ||
+    isValidWindow({ validFrom: new Date(scheduledStart), validUntil: new Date(scheduledEnd) });
+
   if (
     !visitId ||
-    !(validFrom instanceof Date) ||
-    !(validUntil instanceof Date) ||
-    Number.isNaN(validFrom.getTime()) ||
-    Number.isNaN(validUntil.getTime()) ||
-    validUntil <= validFrom
+    !scheduleOk ||
+    !isValidWindow(windows.CHECK_IN) ||
+    !isValidWindow(windows.CHECK_OUT)
   ) {
     throw httpError('QR_INVALID', 'QR geçerlilik bilgileri hatalı.');
   }
 
-  const [checkIn, checkOut] = await Promise.all([
-    createToken({
-      visitId,
-      type: 'CHECK_IN',
-      validFrom,
-      validUntil,
-      db,
-    }),
-    createToken({
-      visitId,
-      type: 'CHECK_OUT',
-      validFrom,
-      validUntil,
-      db,
-    }),
-  ]);
+  const [checkIn, checkOut] = await Promise.all(
+    ['CHECK_IN', 'CHECK_OUT'].map((type) =>
+      createToken({ visitId, type, ...windows[type], db })
+    )
+  );
 
   return { checkIn, checkOut };
 }
@@ -293,6 +332,7 @@ async function revokeForVisit(visitId, db = prisma) {
 
 module.exports = {
   generateForVisit,
+  validityWindows,
   verifyAndConsume,
   revokeForVisit,
 };
