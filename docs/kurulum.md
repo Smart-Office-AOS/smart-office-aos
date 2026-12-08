@@ -16,7 +16,7 @@ Windows'ta komutları **Git Bash**'te çalıştırın. Satır başındaki `$` i�
 
 ### 2.1 Repoyu indirin
 ```bash
-git clone https://github.com/omersaydamoglu/smart-office-aos.git
+git clone https://github.com/Smart-Office-AOS/smart-office-aos.git
 cd smart-office-aos
 ```
 
