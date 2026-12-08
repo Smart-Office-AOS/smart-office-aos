@@ -8,6 +8,7 @@ import PersonCell from '../../components/PersonCell'
 import StatusBadge from '../../components/StatusBadge'
 import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
+import { useAuth } from '../../auth/AuthContext'
 import { decideLeaveRequest, listLeaveRequests } from '../../api/leave'
 import { decideCorrection, listCorrections } from '../../api/attendance'
 import { announceNotificationsChanged } from '../../hooks/useUnreadNotifications'
@@ -41,6 +42,11 @@ function RequestList({ resource, emptyTitle, renderItem }) {
   return <ul className="request-list">{list.map(renderItem)}</ul>
 }
 
+// "14:40 – 18:05" ya da çıkış yoksa "14:40 giriş, çıkış yok"
+function timeRange(start, end) {
+  return end ? `${formatTime(start)} – ${formatTime(end)}` : `${formatTime(start)} giriş, çıkış yok`
+}
+
 function Person({ user }) {
   return (
     <PersonCell
@@ -52,6 +58,7 @@ function Person({ user }) {
 
 export default function ApprovalsPage() {
   const toast = useToast()
+  const { roles = [] } = useAuth()
   const [tab, setTab] = useState('leave')
   const [status, setStatus] = useState('PENDING')
   const [deciding, setDeciding] = useState(null)
@@ -100,11 +107,11 @@ export default function ApprovalsPage() {
         <Person user={item.requester} />
         <p className="request-list__title">Devam düzeltmesi · {formatDateTime(item.previousCheckInAt)}</p>
         <p>
-          Kayıt: {formatTime(item.previousCheckInAt)} – {item.previousCheckOutAt ? formatTime(item.previousCheckOutAt) : '—'}
-          {'  →  '}
-          İstenen: {formatTime(item.requestedCheckInAt)} – {item.requestedCheckOutAt ? formatTime(item.requestedCheckOutAt) : '—'}
+          Kayıtlı: {timeRange(item.previousCheckInAt, item.previousCheckOutAt)} → İstenen:{' '}
+          <strong>{timeRange(item.requestedCheckInAt, item.requestedCheckOutAt)}</strong>
         </p>
         <p className="cell-muted">{item.reason}</p>
+        {item.decisionNote && <p className="cell-muted">Not: {item.decisionNote}</p>}
         <p className="cell-muted">Gönderildi: {formatDateTime(item.createdAt)}</p>
       </div>
       <div className="request-list__side">
@@ -123,7 +130,11 @@ export default function ApprovalsPage() {
     <>
       <PageHeader
         title="Onay bekleyenler"
-        description="Departmanınızdaki izin ve devam düzeltme talepleri."
+        description={
+          roles.includes('ADMIN')
+            ? 'Tüm departmanların izin ve devam düzeltme talepleri. Yöneticilerin taleplerini yalnızca siz onaylayabilirsiniz.'
+            : 'Departmanınızdaki izin ve devam düzeltme talepleri.'
+        }
       />
       <div className="tabs" role="tablist" aria-label="Talep türü">
         {tabs.map((item) => (

@@ -42,7 +42,7 @@ function InfoStep({ form, setForm, onNext }) {
 
   return (
     <form className="kiosk-form" onSubmit={next} noValidate>
-      {field('k-name', 'Ad soyad *', <input id="k-name" value={form.visitorName} onChange={set('visitorName')} autoComplete="off" />, errors.visitorName)}
+      {field('k-name', 'Ad soyad *', <input id="k-name" autoFocus value={form.visitorName} onChange={set('visitorName')} autoComplete="off" />, errors.visitorName)}
       {field('k-company', 'Firma', <input id="k-company" value={form.visitorCompany} onChange={set('visitorCompany')} autoComplete="off" />)}
       {field('k-phone', 'Telefon', <input id="k-phone" inputMode="tel" value={form.visitorPhone} onChange={set('visitorPhone')} autoComplete="off" />, errors.visitorPhone)}
       {field('k-purpose', 'Ziyaret amacı *', <input id="k-purpose" value={form.purpose} onChange={set('purpose')} autoComplete="off" />, errors.purpose)}
@@ -84,7 +84,7 @@ function HostStep({ host, onSelect, onBack }) {
     <div className="kiosk-form">
       <div className="kiosk-field">
         <label htmlFor="k-host">Ziyaret ettiğiniz kişinin adı</label>
-        <input id="k-host" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" placeholder="En az 2 harf yazın" />
+        <input id="k-host" autoFocus value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" placeholder="En az 2 harf yazın" />
       </div>
       {error && <p className="kiosk-error" role="alert">{error}</p>}
       <ul className="kiosk-hosts" aria-label="Kişiler">

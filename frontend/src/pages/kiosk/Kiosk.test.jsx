@@ -1,6 +1,6 @@
 // #104 — Kiosk: anahtar kurulumu, davet sorgusu ve davetsiz kayıt (KVKK + İSG onayları)
-import { afterEach, describe, expect, it } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { json, mockApi, sessionResponse } from '../../test/api'
 import { renderApp } from '../../test/render'
 
@@ -119,5 +119,27 @@ describe('Kiosk', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('güncellendi')
     await waitFor(() => screen.getAllByRole('checkbox').forEach((box) => expect(box).not.toBeChecked()))
+  })
+
+  it('60 sn dokunulmazsa geri sayım gösterir ve başa döner; girilen bilgi silinir', async () => {
+    localStorage.setItem('aos.kioskKey', KEY)
+    kioskApi()
+    // Saat taklidi en baştan: boşta kalma sayacı Date.now ve setInterval kullanır.
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      renderApp('/kiosk')
+      fireEvent.click(await screen.findByRole('button', { name: /Davetim yok/ }))
+      fireEvent.change(screen.getByLabelText('Ad soyad *'), { target: { value: 'Ayşe Demir' } })
+
+      await act(async () => vi.advanceTimersByTime(50000))
+      expect(screen.getByText(/saniye içinde başa dönülecek/)).toBeInTheDocument()
+      await act(async () => vi.advanceTimersByTime(11000))
+      expect(screen.getByRole('heading', { name: 'Hoş geldiniz' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: /Davetim yok/ }))
+      expect(screen.getByLabelText('Ad soyad *')).toHaveValue('')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
