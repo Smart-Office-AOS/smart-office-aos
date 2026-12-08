@@ -51,6 +51,9 @@ describe('Visit Service - State Machine', () => {
       qrScanLog: {
         create: jest.fn(),
       },
+      auditLog: {
+        create: jest.fn().mockResolvedValue({}),
+      },
     };
 
     prisma.$transaction.mockImplementation(async (work) => work(tx));
@@ -92,6 +95,12 @@ describe('Visit Service - State Machine', () => {
       });
 
       expect(result.status).toBe('CHECKED_IN');
+
+      // QR ile giriş aynı transaction içinde audit'e yazılır; QR değeri yazılmaz.
+      expect(tx.auditLog.create).toHaveBeenCalledTimes(1);
+      const auditData = tx.auditLog.create.mock.calls[0][0].data;
+      expect(auditData).toMatchObject({ action: 'CHECK_IN', entityId: visitId, actorId: hostId });
+      expect(JSON.stringify(auditData)).not.toContain('valid-check-in-qr');
 
       expect(qrTokenService.verifyAndConsume).toHaveBeenCalledWith(
         expect.objectContaining({

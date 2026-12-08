@@ -599,6 +599,20 @@ async function processQrTransition({
         throw invalidState();
       }
 
+      // QR ile giriş/çıkış da audit'e düşer (AUD-01); geçiş geri alınırsa kayıt da kalmaz.
+      // QR değeri yazılmaz, yalnızca token kimliği.
+      await audit(
+        tx,
+        scannedById ? { id: scannedById, ipAddress } : null,
+        scanType,
+        visit.id,
+        {
+          qrTokenId: qrResult.tokenId,
+          previousStatus: transition.from,
+          newStatus: transition.to,
+        }
+      );
+
       return tx.visit.findUnique({
         where: { id: visit.id },
         include: VISIT_INCLUDE,
