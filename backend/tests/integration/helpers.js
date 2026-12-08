@@ -53,6 +53,18 @@ async function createUser({ roles = ['EMPLOYEE'], status = 'ACTIVE', departmentI
   });
 }
 
+// Gerçek JWT ile Authorization başlığı
+function authHeaders(user, roles = user.roles?.map((item) => item.role.name) ?? ['EMPLOYEE']) {
+  const { jwt, JWT_SECRET } = require('../../src/config/jwt');
+  const token = jwt.sign({ sub: user.id, email: user.email, roles }, JWT_SECRET, { expiresIn: '15m' });
+  return { Authorization: `Bearer ${token}` };
+}
+
+// Arka plan işlerinin (notifyLater, setImmediate) bitmesini bekler
+function flushBackground(ms = 50) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 // Test kiosku: anahtarı döner. Ad "int-" ile başlar, resetTransactionalData siler.
 async function createKiosk({ isActive = true } = {}) {
   const { createDevice } = require('../../src/services/kioskDeviceService');
@@ -82,6 +94,8 @@ module.exports = {
   resetTransactionalData,
   createUser,
   createKiosk,
+  authHeaders,
+  flushBackground,
   countActiveAdmins,
   tally,
 };

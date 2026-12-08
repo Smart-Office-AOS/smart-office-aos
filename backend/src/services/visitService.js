@@ -4,6 +4,7 @@ const prisma = require('../config/prisma');
 const qrTokenService = require('./qrTokenService');
 const auditService = require('./auditService');
 const mailService = require('./mailService');
+const notificationService = require('./notificationService');
 
 const MAX_TX_RETRIES = 3;
 
@@ -121,6 +122,40 @@ async function visitScope(viewer, db = prisma) {
     'FORBIDDEN',
     'Bu işlem için yetkiniz bulunmuyor.'
   );
+}
+
+// Bildirim, iş işlemi tamamlandıktan sonra gönderilir; burada oluşan hiçbir hata
+// işlemin sonucunu değiştirmez (NTF-04).
+function safeNotify(send) {
+  try {
+    send();
+  } catch (error) {
+    console.error('Bildirim kuyruğa alınamadı:', error.message);
+  }
+}
+
+// Ev sahibine bildirim (iş işleminden sonra, arka planda; NTF-04)
+function notifyHostCheckedIn(visit) {
+  if (!visit?.hostId) return;
+  safeNotify(() => notificationService.notifyLater(visit.hostId, {
+    type: notificationService.NOTIFICATION_TYPES.VISITOR_CHECKED_IN,
+    title: 'Ziyaretçiniz geldi',
+    body: `${visit.visitor?.fullName ?? 'Ziyaretçiniz'} giriş yaptı.`,
+    link: '/portal/invitations',
+  }));
+}
+
+function notifyHostWalkIn(visit) {
+  if (!visit?.hostId) return;
+  safeNotify(() => notificationService.notifyLater(visit.hostId, {
+    type: notificationService.NOTIFICATION_TYPES.WALK_IN_ARRIVED,
+    title: 'Davetsiz ziyaretçiniz var',
+    body:
+      visit.status === 'CHECKED_IN'
+        ? `${visit.visitor?.fullName ?? 'Bir ziyaretçi'} sizi ziyarete geldi ve içeri alındı.`
+        : `${visit.visitor?.fullName ?? 'Bir ziyaretçi'} sizi ziyarete geldi, resepsiyonda bekliyor.`,
+    link: '/portal/invitations',
+  }));
 }
 
 function hostFullName(host) {
@@ -312,7 +347,7 @@ async function createWalkIn(input, actor) {
     );
   }
 
-  return runSerializable(async (tx) => {
+  const created = await runSerializable(async (tx) => {
     const host = await tx.user.findUnique({
       where: { id: hostId },
       select: {
@@ -377,6 +412,9 @@ async function createWalkIn(input, actor) {
       include: VISIT_INCLUDE,
     });
   });
+
+  notifyHostWalkIn(created);
+  return created;
 }
 
 async function listVisits(
@@ -637,12 +675,14 @@ async function checkIn({
   scannedById = null,
   ipAddress = null,
 }) {
-  return processQrTransition({
+  const visit = await processQrTransition({
     qr,
     scanType: 'CHECK_IN',
     scannedById,
     ipAddress,
   });
+  notifyHostCheckedIn(visit);
+  return visit;
 }
 
 async function checkOut({
@@ -690,7 +730,7 @@ async function manualOverride({
     );
   }
 
-  return runSerializable(async (tx) => {
+  const result = await runSerializable(async (tx) => {
     const visit = await tx.visit.findUnique({
       where: { id: visitId },
     });
@@ -762,6 +802,9 @@ async function manualOverride({
       include: VISIT_INCLUDE,
     });
   });
+
+  if (scanType === 'CHECK_IN') notifyHostCheckedIn(result);
+  return result;
 }
 
 async function cancelVisit(

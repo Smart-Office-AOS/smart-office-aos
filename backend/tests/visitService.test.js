@@ -16,6 +16,11 @@ jest.mock('../src/config/prisma', () => ({
   },
 }));
 
+jest.mock('../src/services/notificationService', () => ({
+  NOTIFICATION_TYPES: { VISITOR_CHECKED_IN: 'VISITOR_CHECKED_IN', WALK_IN_ARRIVED: 'WALK_IN_ARRIVED' },
+  notifyLater: jest.fn(),
+}));
+
 jest.mock('../src/services/qrTokenService', () => ({
   verifyAndConsume: jest.fn(),
 }));
