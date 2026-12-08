@@ -24,6 +24,14 @@ async function resetTransactionalData() {
     data: { managerId: null },
   });
   await prisma.user.deleteMany({ where: testUsers });
+  await prisma.department.deleteMany({ where: { name: { startsWith: TEST_EMAIL_PREFIX } } });
+}
+
+// Test departmanı; isteğe bağlı yöneticiyle. Adı "int-" ile başlar, temizlenir.
+async function createDepartment({ managerId = null } = {}) {
+  return prisma.department.create({
+    data: { name: `${TEST_EMAIL_PREFIX}dep-${crypto.randomUUID()}`, managerId },
+  });
 }
 
 let passwordHashCache;
@@ -94,6 +102,7 @@ module.exports = {
   resetTransactionalData,
   createUser,
   createKiosk,
+  createDepartment,
   authHeaders,
   flushBackground,
   countActiveAdmins,
