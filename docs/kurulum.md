@@ -41,12 +41,16 @@ npm run dev
 ```
 Beklenen çıktılar:
 
-- `npm run db:seed`: `Roller hazir: ADMIN, RECEPTION, DEPT_MANAGER, EMPLOYEE`, `Departmanlar hazir: Genel, Bilgi Teknolojileri, Muhasebe` ve `Test kullanicilari hazir: admin@smartoffice.test, resepsiyon@smartoffice.test, yonetici@smartoffice.test, calisan@smartoffice.test`
+- `npm run db:seed`: `Kiosk hazir: Gelistirme kiosku, KVKK ve ISG metinleri (2026-12)`, `Roller hazir: ADMIN, RECEPTION, DEPT_MANAGER, EMPLOYEE`, `Departmanlar hazir: Genel, Bilgi Teknolojileri, Muhasebe` ve `Test kullanicilari hazir: admin@smartoffice.test, resepsiyon@smartoffice.test, yonetici@smartoffice.test, calisan@smartoffice.test`
 - `npm run dev`: `API 3000 portunda calisiyor`
 
 Tarayıcıda http://localhost:3000/api/health adresi `{"status":"ok"}` döndürmelidir.
 
 > `.env.example` geliştirme için hazır değerler içerir (gerçek parola değildir). Üretimde bu değerler **kullanılmaz**.
+
+> **Windows PowerShell:** `npm` komutu "running scripts is disabled on this system" hatası verirse `npm` yerine `npm.cmd` yazın (ör. `npm.cmd run dev`). Yürütme ilkesini değiştirmeniz gerekmez.
+
+`backend/.env` dosyanız Hafta 4'ten önce oluşturulduysa `.env.example`'daki "Hafta 4" bloğunu (`OFFICE_LAT`, `OFFICE_LNG`, `OFFICE_RADIUS_M`, `LOCATION_MAX_ACCURACY_M`, `ATTENDANCE_QR_TTL_S`, `ATTENDANCE_LATE_AFTER`, `KIOSK_RATE_LIMIT_PER_MINUTE`, `SEED_KIOSK_KEY`) ekleyin. Ofis koordinatı yoksa devam kayıtları açılır ama hepsi resepsiyon incelemesine düşer.
 
 ### 2.4 Frontend
 Yeni bir terminalde:
@@ -66,6 +70,24 @@ http://localhost:5173 adresinde sayfa açılmalıdır.
 | `EMPLOYEE` | `calisan@smartoffice.test` | `Test123!dev` | Bilgi Teknolojileri |
 
 Muhasebe departmanı boştur.
+
+### 2.6 Kiosk (giriş tableti)
+
+Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
+
+| Adres | Ne için |
+|---|---|
+| http://localhost:5173/kiosk | Ziyaretçi ekranı: "Davetim var" (QR sorgusu) / "Davetim yok" (KVKK + İSG onaylı kayıt) |
+| http://localhost:5173/kiosk/devam | Çalışan devam QR'ı (30 sn'de bir yenilenir); çalışan **Kişisel › Devamım**'dan okutur |
+
+İlk açılışta ekran cihaz anahtarı ister; anahtar o tarayıcıda saklanır.
+
+- **Geliştirme:** seed bir kiosk oluşturur. Anahtarı `gelistirme-kiosk-anahtari-yalnizca-yerel-0001` (ya da `SEED_KIOSK_KEY`). İsterseniz `frontend/.env.local` içine `VITE_KIOSK_KEY=...` yazarak sormasını engelleyebilirsiniz.
+- **Yeni cihaz:** backend klasöründe
+  ```bash
+  npm run kiosk:create -- "Lobi kiosku"
+  ```
+  Anahtar **yalnızca bir kez** ekrana yazılır (veritabanında özeti tutulur); kaybolursa yeni cihaz oluşturun ve eskisini veritabanında pasife alın (`kiosk_devices."isActive" = false`); pasif cihazın anahtarı hemen reddedilir.
 
 ## 3. Günlük kullanım
 
