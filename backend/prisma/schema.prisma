@@ -1,4 +1,5 @@
-// Smart Office (AOS) - Prisma şeması (Hafta 1-2: P0 çekirdeği)
+// Smart Office (AOS) - Prisma şeması
+// Hafta 1-2: kimlik ve organizasyon · Hafta 3: ziyaretçi ve QR · Hafta 4: kiosk, devam, izin, bildirim
 // Kargo, rezervasyon, acil durum, KVKK talepleri ilgili haftalarda eklenecek.
 // Zaman alanları UTC saklanır; Türkiye saati (Europe/Istanbul) yalnızca gösterimde dönüştürülür.
 
@@ -66,6 +67,59 @@ enum ScanResult {
   MANUAL_OVERRIDE // resepsiyonun gerekçeli manuel işlemi
 }
 
+// Hafta 4 ---------------------------------------------------------------------
+
+// Kiosk'ta gösterilen bilgilendirme metinleri
+enum NoticeType {
+  KVKK // kişisel verilerin işlenmesine ilişkin aydınlatma metni
+  ISG // iş sağlığı ve güvenliği bilgilendirmesi
+}
+
+enum ConsentSource {
+  KIOSK
+  RECEPTION
+}
+
+// Devam kaydının nasıl doğrulandığı (ATT-02, ATT-06)
+enum AttendanceMethod {
+  QR_LOCATION // QR geçerli ve konum ofis yarıçapında
+  QR_ONLY // QR geçerli, konum yok ya da belirsiz -> resepsiyon incelemesi
+  RECEPTION_REVIEW // resepsiyonun elle girdiği / onayladığı kayıt
+}
+
+enum ReviewStatus {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// İzin ve düzeltme talepleri: PENDING -> APPROVED | REJECTED | CANCELLED
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveType {
+  ANNUAL // yıllık izin
+  SICK // hastalık
+  EXCUSE // mazeret
+  UNPAID // ücretsiz
+  OTHER
+}
+
+enum NotificationType {
+  WALK_IN_ARRIVED // davetsiz ziyaretçi ev sahibini seçti
+  VISITOR_CHECKED_IN // ziyaretçi giriş yaptı
+  LEAVE_REQUESTED // yöneticiye yeni izin talebi
+  LEAVE_DECIDED // talep sahibine karar
+  CORRECTION_REQUESTED
+  CORRECTION_DECIDED
+  ATTENDANCE_REVIEW_DECIDED
+}
+
 // ---------------------------------------------------------------------------
 // Kullanıcı ve yetki
 // ---------------------------------------------------------------------------
@@ -100,6 +154,14 @@ model User {
   hostedVisits      Visit[]        @relation("VisitHost")
   scanLogs          QrScanLog[]
   auditLogs         AuditLog[]
+
+  attendanceRecords   AttendanceRecord[]     @relation("AttendanceOwner")
+  attendanceReviews   AttendanceRecord[]     @relation("AttendanceReviewer")
+  correctionRequests  AttendanceCorrection[] @relation("CorrectionRequester")
+  correctionDecisions AttendanceCorrection[] @relation("CorrectionDecider")
+  leaveRequests       LeaveRequest[]         @relation("LeaveRequester")
+  leaveDecisions      LeaveRequest[]         @relation("LeaveDecider")
+  notifications       Notification[]
 
   @@index([departmentId])
   @@map("users")
@@ -181,7 +243,8 @@ model Visitor {
   company   String?
   createdAt DateTime @default(now())
 
-  visits Visit[]
+  visits   Visit[]
+  consents VisitorConsent[]
 
   @@index([email])
   @@map("visitors")
@@ -201,10 +264,11 @@ model Visit {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  visitor    Visitor     @relation(fields: [visitorId], references: [id], onDelete: Restrict)
-  host       User        @relation("VisitHost", fields: [hostId], references: [id], onDelete: Restrict)
+  visitor    Visitor          @relation(fields: [visitorId], references: [id], onDelete: Restrict)
+  host       User             @relation("VisitHost", fields: [hostId], references: [id], onDelete: Restrict)
   invitation Invitation?
   qrTokens   QrToken[]
+  consents   VisitorConsent[]
 
   @@index([hostId, scheduledStart])
   @@index([status, scheduledStart])
@@ -290,4 +354,167 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Kiosk (Hafta 4, KSK)
+// ---------------------------------------------------------------------------
+
+// Kiosk tableti. Anahtarın kendisi değil yalnızca SHA-256 özeti saklanır (K8).
+model KioskDevice {
+  id         String    @id @default(uuid())
+  name       String
+  keyHash    String    @unique
+  isActive   Boolean   @default(true)
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  consents VisitorConsent[]
+
+  @@map("kiosk_devices")
+}
+
+// KVKK ve İSG metinlerinin sürümleri. Metin değişince yeni satır eklenir, eskisi silinmez:
+// verilen onay hangi sürüme verildiğini her zaman gösterir (PRV-01).
+model NoticeVersion {
+  id          String     @id @default(uuid())
+  type        NoticeType
+  version     String // ör. "2026-12"
+  title       String
+  body        String
+  publishedAt DateTime   @default(now())
+
+  consents VisitorConsent[]
+
+  @@unique([type, version])
+  @@index([type, publishedAt])
+  @@map("notice_versions")
+}
+
+// Ziyaretçinin bir metin sürümüne verdiği onay (KSK-02, PRV-01)
+model VisitorConsent {
+  id              String        @id @default(uuid())
+  visitorId       String
+  visitId         String?
+  noticeVersionId String
+  source          ConsentSource
+  kioskDeviceId   String?
+  acceptedAt      DateTime      @default(now())
+
+  visitor       Visitor       @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  visit         Visit?        @relation(fields: [visitId], references: [id], onDelete: SetNull)
+  noticeVersion NoticeVersion @relation(fields: [noticeVersionId], references: [id], onDelete: Restrict)
+  kioskDevice   KioskDevice?  @relation(fields: [kioskDeviceId], references: [id], onDelete: SetNull)
+
+  @@index([visitorId])
+  @@index([visitId])
+  @@map("visitor_consents")
+}
+
+// ---------------------------------------------------------------------------
+// Çalışan devamı (Hafta 4, ATT)
+// ---------------------------------------------------------------------------
+
+// Bir giriş-çıkış çifti. Çıkışı olmayan (açık) kayıt kişi başına en fazla bir tanedir:
+// migration'daki kısmi benzersiz indeks bunu veritabanında zorlar (eşzamanlı iki tarama).
+// Konum koordinatı SAKLANMAZ; yalnızca doğrulama sonucu ve doğruluk (KVKK, veri en aza indirme).
+model AttendanceRecord {
+  id                String            @id @default(uuid())
+  userId            String
+  workDate          DateTime          @db.Date // İstanbul takvim günü
+  checkInAt         DateTime
+  checkOutAt        DateTime?
+  checkInMethod     AttendanceMethod
+  checkOutMethod    AttendanceMethod?
+  checkInAccuracyM  Int? // konum doğruluğu (metre), konum yoksa boş
+  checkOutAccuracyM Int?
+  reviewStatus      ReviewStatus      @default(NOT_REQUIRED)
+  reviewedById      String?
+  reviewedAt        DateTime?
+  reviewNote        String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  user        User                   @relation("AttendanceOwner", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy  User?                  @relation("AttendanceReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  corrections AttendanceCorrection[]
+
+  @@index([userId, workDate])
+  @@index([workDate])
+  @@index([reviewStatus])
+  @@map("attendance_records")
+}
+
+// Çalışanın hatalı kayıt için düzeltme talebi (ATT-05). Kimse kendi talebini onaylayamaz (LEA-03).
+model AttendanceCorrection {
+  id                  String        @id @default(uuid())
+  recordId            String
+  requesterId         String
+  previousCheckInAt   DateTime
+  previousCheckOutAt  DateTime?
+  requestedCheckInAt  DateTime
+  requestedCheckOutAt DateTime?
+  reason              String
+  status              RequestStatus @default(PENDING)
+  decidedById         String?
+  decidedAt           DateTime?
+  decisionNote        String?
+  createdAt           DateTime      @default(now())
+
+  record    AttendanceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  requester User             @relation("CorrectionRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  decidedBy User?            @relation("CorrectionDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([recordId])
+  @@index([requesterId, createdAt])
+  @@index([status])
+  @@map("attendance_corrections")
+}
+
+// ---------------------------------------------------------------------------
+// İzin (Hafta 4, LEA)
+// ---------------------------------------------------------------------------
+
+model LeaveRequest {
+  id           String        @id @default(uuid())
+  userId       String
+  type         LeaveType
+  startDate    DateTime      @db.Date
+  endDate      DateTime      @db.Date // dahil
+  description  String?
+  status       RequestStatus @default(PENDING)
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  user      User  @relation("LeaveRequester", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User? @relation("LeaveDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, startDate])
+  @@index([status, startDate])
+  @@map("leave_requests")
+}
+
+// ---------------------------------------------------------------------------
+// Bildirim (Hafta 4, NTF temel)
+// ---------------------------------------------------------------------------
+
+// Uygulama içi bildirim. İş kaydından bağımsız yazılır; yazılamazsa iş işlemi bozulmaz (NTF-04).
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  link      String? // uygulama içi yol, ör. /portal/leave
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
 }

@@ -1,4 +1,4 @@
-# Smart Office (AOS) – ER Diyagramı (P0 çekirdeği)
+# Smart Office (AOS) – ER Diyagramı
 
 > Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Kargo, rezervasyon, acil durum ve KVKK talep tabloları ilgili haftalarda eklenecektir.
 
@@ -107,6 +107,92 @@ erDiagram
         json metadata
     }
 ```
+
+## Hafta 4: kiosk, devam, izin, bildirim
+
+```mermaid
+erDiagram
+    VISITORS ||--o{ VISITOR_CONSENTS : "onay verir"
+    VISITS ||--o{ VISITOR_CONSENTS : "kaydında"
+    NOTICE_VERSIONS ||--o{ VISITOR_CONSENTS : "sürümüne"
+    KIOSK_DEVICES ||--o{ VISITOR_CONSENTS : "üzerinden"
+    USERS ||--o{ ATTENDANCE_RECORDS : "devamı"
+    USERS ||--o{ ATTENDANCE_RECORDS : "inceler"
+    ATTENDANCE_RECORDS ||--o{ ATTENDANCE_CORRECTIONS : "düzeltmeleri"
+    USERS ||--o{ ATTENDANCE_CORRECTIONS : "talep eder / karar verir"
+    USERS ||--o{ LEAVE_REQUESTS : "talep eder / karar verir"
+    USERS ||--o{ NOTIFICATIONS : "alır"
+
+    KIOSK_DEVICES {
+        uuid id PK
+        string name
+        string keyHash UK "SHA-256, anahtarın kendisi saklanmaz"
+        bool isActive
+        datetime lastSeenAt
+    }
+    NOTICE_VERSIONS {
+        uuid id PK
+        enum type "KVKK | ISG"
+        string version
+        string title
+        text body
+        datetime publishedAt
+    }
+    VISITOR_CONSENTS {
+        uuid id PK
+        uuid visitorId FK
+        uuid visitId FK
+        uuid noticeVersionId FK
+        enum source "KIOSK | RECEPTION"
+        uuid kioskDeviceId FK
+        datetime acceptedAt
+    }
+    ATTENDANCE_RECORDS {
+        uuid id PK
+        uuid userId FK
+        date workDate "İstanbul günü"
+        datetime checkInAt
+        datetime checkOutAt
+        enum checkInMethod
+        enum checkOutMethod
+        int checkInAccuracyM "koordinat saklanmaz"
+        enum reviewStatus
+        uuid reviewedById FK
+    }
+    ATTENDANCE_CORRECTIONS {
+        uuid id PK
+        uuid recordId FK
+        uuid requesterId FK
+        datetime requestedCheckInAt
+        datetime requestedCheckOutAt
+        string reason
+        enum status
+        uuid decidedById FK
+    }
+    LEAVE_REQUESTS {
+        uuid id PK
+        uuid userId FK
+        enum type
+        date startDate
+        date endDate
+        enum status
+        uuid decidedById FK
+    }
+    NOTIFICATIONS {
+        uuid id PK
+        uuid userId FK
+        enum type
+        string title
+        string body
+        string link
+        datetime readAt
+    }
+```
+
+Veritabanı kuralları:
+- `attendance_records`: kişi başına en fazla **bir açık kayıt** (`checkOutAt IS NULL`) — kısmi benzersiz indeks; eşzamanlı iki giriş taramasından yalnızca biri kayıt açar.
+- `leave_requests`: `endDate >= startDate` kontrolü.
+- Konum koordinatı hiçbir tabloda tutulmaz; yalnızca doğrulama yöntemi ve doğruluk (metre).
 
 ## Ziyaret durum makinesi
 
