@@ -442,7 +442,7 @@ Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `m
 | `USER_CREATED`, `USER_UPDATED`, `USER_STATUS_CHANGED`, `USER_ROLES_CHANGED` | Kullanıcı yönetimi |
 | `DEPARTMENT_CREATED`, `DEPARTMENT_UPDATED`, `DEPARTMENT_MANAGER_CHANGED` | Departman yönetimi |
 | `VISIT_CREATED`, `VISIT_CANCELLED`, `VISIT_RESENT` | Davet işlemleri |
-| `CHECK_IN`, `CHECK_OUT` | QR ile giriş/çıkış (#81 ile eklendi) |
+| `CHECK_IN`, `CHECK_OUT` | QR ile giriş/çıkış (#83 ile eklendi) |
 | `MANUAL_OVERRIDE` | Gerekçeli manuel işlem |
 | `WALK_IN_CREATED` | Davetsiz kayıt |
 
