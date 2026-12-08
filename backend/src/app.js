@@ -9,6 +9,7 @@ const departmentRoutes = require('./routes/departmentRoutes');
 const auditLogRoutes = require('./routes/auditLogRoutes');
 const visitRoutes = require('./routes/visitRoutes');
 const receptionRoutes = require('./routes/receptionRoutes');
+const kioskRoutes = require('./routes/kioskRoutes');
 
 const errorMiddleware = require('./middleware/errorMiddleware');
 const { isAllowedOrigin } = require('./config/origins');
@@ -50,6 +51,7 @@ app.use('/api/departments', departmentRoutes);
 app.use('/api/audit-logs', auditLogRoutes);
 app.use('/api/visits', visitRoutes);
 app.use('/api/reception', receptionRoutes);
+app.use('/api/kiosk', kioskRoutes);
 
 // Bulunamayan adresler için 404
 app.use((req, res, next) => {
