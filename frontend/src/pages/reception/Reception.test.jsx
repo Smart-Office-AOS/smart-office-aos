@@ -233,6 +233,26 @@ describe('Davetsiz kayıt', () => {
       { visitorName: 'Okan Demir', hostId: HOST.id, purpose: 'Teslimat', immediateCheckIn: true },
     ])
   })
+
+  it('"Doğrudan giriş" kaldırılınca 30 dakikalık süre uyarısı görünür (#88)', async () => {
+    const state = receptionApi()
+    const { user } = renderApp('/reception/walk-ins')
+
+    const checkbox = await screen.findByRole('checkbox', { name: 'Doğrudan giriş yap' })
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
+
+    await user.click(checkbox)
+    expect(screen.getByRole('note')).toHaveTextContent('30 dakika içinde manuel giriş yapılmazsa süresi dolar')
+
+    await user.type(screen.getByLabelText(/^Ad soyad/), 'Okan Demir')
+    await user.type(screen.getByLabelText(/^Ziyaret amacı/), 'Teslimat')
+    await user.type(screen.getByRole('searchbox', { name: /^Ev sahibi/ }), 'Ay')
+    await user.click(await screen.findByRole('button', { name: /Ayşe Yılmaz/ }))
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+
+    expect(await screen.findByText(/Okan Demir kaydedildi\. 30 dakika içinde giriş yapılmazsa/)).toBeInTheDocument()
+    expect(state.walkIns[0]).toMatchObject({ immediateCheckIn: false })
+  })
 })
 
 describe('Yetki', () => {

@@ -2,6 +2,8 @@
 // Ad soyad, şirket, telefon, e-posta, ev sahibi (aramalı seçim), amaç; "Doğrudan giriş yap".
 // Ziyaretçi zaten resepsiyonda olduğu için "Doğrudan giriş yap" varsayılan olarak işaretli;
 // işaretsizse kayıt "Planlandı" olarak açılır ve giriş daha sonra (manuel işlemle) yapılır.
+// Planlanan davetsiz kayıtta başlangıç = bitiş = kayıt anı olduğundan süre dolumu görevi
+// onu 30 dakika sonra "Süresi doldu" yapar; form bunu açıkça söyler (#88).
 
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -101,7 +103,7 @@ export default function WalkInPage() {
       toast.success(
         visit.status === 'CHECKED_IN'
           ? `${visit.visitor.fullName} kaydedildi ve girişi yapıldı.`
-          : `${visit.visitor.fullName} kaydedildi (giriş bekliyor).`,
+          : `${visit.visitor.fullName} kaydedildi. 30 dakika içinde giriş yapılmazsa kaydın süresi dolar.`,
       )
       setValues(EMPTY)
       setErrors({})
@@ -154,6 +156,12 @@ export default function WalkInPage() {
               />
               <span>Doğrudan giriş yap</span>
             </label>
+            {!values.immediateCheckIn && (
+              <p className="form-hint walkin-expiry-hint" role="note">
+                Kayıt "Planlandı" olarak açılır. 30 dakika içinde manuel giriş yapılmazsa süresi dolar
+                ve ziyaretçinin yeniden kaydedilmesi gerekir.
+              </p>
+            )}
           </div>
           <div className="form-field--full form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy}>
