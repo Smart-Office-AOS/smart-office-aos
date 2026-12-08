@@ -290,3 +290,46 @@ export async function setDepartmentManager(id, managerId) {
   department.updatedAt = now()
   return { data: toAdminDepartment(department) }
 }
+
+// --- Audit log ---------------------------------------------------------------
+
+function auditActor(id) {
+  const user = users.find((item) => item.id === id)
+  return user ? { id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email } : null
+}
+
+function minutesAgo(minutes) {
+  return new Date(Date.now() - minutes * 60 * 1000).toISOString()
+}
+
+const auditLogs = [
+  { action: 'MANUAL_OVERRIDE', entityType: 'VISIT', metadata: { scanType: 'CHECK_IN', reason: 'QR okunmadı, kimlik kontrol edildi', previousStatus: 'PLANNED', newStatus: 'CHECKED_IN' }, minutes: 15 },
+  { action: 'CHECK_OUT', entityType: 'VISIT', metadata: { previousStatus: 'CHECKED_IN', newStatus: 'CHECKED_OUT' }, minutes: 40 },
+  { action: 'CHECK_IN', entityType: 'VISIT', metadata: { previousStatus: 'PLANNED', newStatus: 'CHECKED_IN' }, minutes: 95 },
+  { action: 'VISIT_CREATED', entityType: 'VISIT', metadata: {}, minutes: 180 },
+  { action: 'USER_STATUS_CHANGED', entityType: 'USER', metadata: { from: 'ACTIVE', to: 'INACTIVE' }, minutes: 600 },
+  { action: 'USER_CREATED', entityType: 'USER', metadata: {}, minutes: 1440 },
+].map((entry, index) => ({
+  id: `audit-${index + 1}`,
+  action: entry.action,
+  entityType: entry.entityType,
+  entityId: `${entry.entityType.toLowerCase()}-${index + 1}`,
+  metadata: entry.metadata,
+  ipAddress: '127.0.0.1',
+  createdAt: minutesAgo(entry.minutes),
+  actorId: users[0]?.id,
+}))
+
+export async function listAuditLogs({ page = 1, limit = 20, actorId: actor, action, from, to } = {}) {
+  await wait()
+  let result = auditLogs
+  if (actor) result = result.filter((entry) => entry.actorId === actor)
+  if (action) result = result.filter((entry) => entry.action === action)
+  if (from) result = result.filter((entry) => entry.createdAt >= from)
+  if (to) result = result.filter((entry) => entry.createdAt <= to)
+  const paged = paginate(result, Number(page), Number(limit))
+  return {
+    ...paged,
+    data: paged.data.map(({ actorId: id, ...entry }) => ({ ...entry, actor: auditActor(id) })),
+  }
+}

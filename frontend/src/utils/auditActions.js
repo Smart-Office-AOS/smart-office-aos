@@ -1,0 +1,94 @@
+// Audit log eylemlerinin Türkçe etiketleri ve tablo için kısa açıklama.
+// Eylem listesi: backend/src/services/auditService.js (AUDIT_ACTIONS).
+
+export const AUDIT_ACTION_LABELS = {
+  USER_CREATED: 'Kullanıcı oluşturuldu',
+  USER_UPDATED: 'Kullanıcı güncellendi',
+  USER_STATUS_CHANGED: 'Kullanıcı durumu değişti',
+  USER_ROLES_CHANGED: 'Kullanıcı rolleri değişti',
+  DEPARTMENT_CREATED: 'Departman oluşturuldu',
+  DEPARTMENT_UPDATED: 'Departman güncellendi',
+  DEPARTMENT_MANAGER_CHANGED: 'Departman yöneticisi değişti',
+  VISIT_CREATED: 'Davet oluşturuldu',
+  VISIT_CANCELLED: 'Davet iptal edildi',
+  VISIT_RESENT: 'Davet yeniden gönderildi',
+  CHECK_IN: 'QR ile giriş',
+  CHECK_OUT: 'QR ile çıkış',
+  MANUAL_OVERRIDE: 'Manuel işlem',
+  WALK_IN_CREATED: 'Davetsiz kayıt',
+}
+
+export const ENTITY_TYPE_LABELS = {
+  USER: 'Kullanıcı',
+  DEPARTMENT: 'Departman',
+  VISIT: 'Ziyaret',
+  VISITOR: 'Ziyaretçi',
+  QR_TOKEN: 'QR kodu',
+}
+
+const STATUS_LABELS = {
+  ACTIVE: 'Aktif',
+  INACTIVE: 'Pasif',
+  PLANNED: 'Planlandı',
+  CHECKED_IN: 'İçeride',
+  CHECKED_OUT: 'Ayrıldı',
+  CANCELLED: 'İptal',
+  EXPIRED: 'Süresi doldu',
+}
+
+const SCAN_TYPE_LABELS = { CHECK_IN: 'Giriş', CHECK_OUT: 'Çıkış' }
+
+// Metadata alan adlarının ayrıntı panelindeki karşılıkları.
+export const METADATA_LABELS = {
+  reason: 'Gerekçe',
+  scanType: 'İşlem',
+  previousStatus: 'Önceki durum',
+  newStatus: 'Yeni durum',
+  status: 'Durum',
+  from: 'Önceki',
+  to: 'Yeni',
+  roles: 'Roller',
+  previousRoles: 'Önceki roller',
+  immediateCheckIn: 'Doğrudan giriş',
+  resendCount: 'Gönderim sayısı',
+  scheduledStart: 'Başlangıç',
+  scheduledEnd: 'Bitiş',
+  fields: 'Değişen alanlar',
+  qrTokenId: 'QR kodu',
+}
+
+export function actionLabel(action) {
+  return AUDIT_ACTION_LABELS[action] ?? action
+}
+
+export function entityTypeLabel(type) {
+  return ENTITY_TYPE_LABELS[type] ?? type
+}
+
+// Ayrıntı panelinde bir metadata değerini okunur metne çevirir.
+export function formatMetadataValue(key, value) {
+  if (value === null || value === undefined) return '—'
+  if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
+  if (key === 'scanType') return SCAN_TYPE_LABELS[value] ?? value
+  if (typeof value === 'string' && STATUS_LABELS[value]) return STATUS_LABELS[value]
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
+// Tablodaki "Ayrıntı" sütunu için tek satırlık özet.
+export function summarize(entry) {
+  const meta = entry.metadata ?? {}
+  if (entry.action === 'MANUAL_OVERRIDE') {
+    const type = SCAN_TYPE_LABELS[meta.scanType] ?? ''
+    return [type, meta.reason].filter(Boolean).join(' · ')
+  }
+  if (meta.previousStatus && meta.newStatus) {
+    return `${formatMetadataValue('', meta.previousStatus)} → ${formatMetadataValue('', meta.newStatus)}`
+  }
+  if (['USER_STATUS_CHANGED', 'USER_ROLES_CHANGED'].includes(entry.action) && meta.from && meta.to) {
+    return `${formatMetadataValue('', meta.from)} → ${formatMetadataValue('', meta.to)}`
+  }
+  if (entry.action === 'USER_UPDATED' && Array.isArray(meta.fields)) return meta.fields.join(', ')
+  return ''
+}

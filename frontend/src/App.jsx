@@ -10,6 +10,7 @@ import LoginPage from './pages/LoginPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import UsersPage from './pages/admin/UsersPage'
 import DepartmentsPage from './pages/admin/DepartmentsPage'
+import AuditLogPage from './pages/admin/AuditLogPage'
 import InvitationsPage from './pages/portal/InvitationsPage'
 import TodayVisitsPage from './pages/reception/TodayVisitsPage'
 import QrScanPage from './pages/reception/QrScanPage'
@@ -21,6 +22,7 @@ import ToastProvider from './components/ToastProvider'
 const PAGE_COMPONENTS = {
   '/admin/users': UsersPage,
   '/admin/departments': DepartmentsPage,
+  '/admin/audit-log': AuditLogPage,
   '/portal/invitations': InvitationsPage,
   '/reception': TodayVisitsPage,
   '/reception/scan': QrScanPage,

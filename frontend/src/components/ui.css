@@ -673,3 +673,72 @@
   padding: 0 12px;
   font-size: 14px;
 }
+
+/* --- Araç çubuğunda tarih alanı (audit log) --- */
+.toolbar__date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.toolbar__date input {
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.toolbar__date input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.toolbar__date input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+/* --- Ayrıntı listesi (etiket : değer) --- */
+.detail-list {
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.detail-list__row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 12px;
+}
+
+.detail-list dt {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-list__id {
+  display: block;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .detail-list__row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.cell-nowrap {
+  white-space: nowrap;
+}
