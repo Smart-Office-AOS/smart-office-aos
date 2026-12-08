@@ -11,19 +11,19 @@ const visitRoutes = require('./routes/visitRoutes');
 const receptionRoutes = require('./routes/receptionRoutes');
 
 const errorMiddleware = require('./middleware/errorMiddleware');
+const { isAllowedOrigin } = require('./config/origins');
 
 const app = express();
 
 // Security middleware
 app.use(helmet());
 
-// CORS configuration
-const allowedOrigins = ['http://localhost:5173'];
-
+// CORS: izinli adresler ALLOWED_ORIGINS ortam değişkeninden (src/config/origins.js).
+// Origin'siz istekler (curl, sunucudan sunucuya) CORS'un konusu değildir, geçer.
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || isAllowedOrigin(origin)) {
         callback(null, true);
       } else {
         callback(null, false);
