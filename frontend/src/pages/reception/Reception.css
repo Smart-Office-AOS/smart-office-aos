@@ -302,3 +302,9 @@
   font-size: 13px;
   color: var(--color-text-muted);
 }
+
+/* #88: "Doğrudan giriş" kaldırılınca gösterilen süre uyarısı */
+.walkin-expiry-hint {
+  margin-top: 6px;
+  color: var(--color-warning, #b45309);
+}
