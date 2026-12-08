@@ -66,6 +66,7 @@ describe('Devam API (#100, #101)', () => {
     test.each([
       ['konumsuz', null, 'MISSING'],
       ['uzakta', FAR_AWAY, 'OUTSIDE'],
+      ['kesinliği düşük', { ...IN_OFFICE, accuracy: 500 }, 'INACCURATE'],
     ])('%s tarama kaydı açar ama resepsiyon incelemesine düşer', async (_, location, status) => {
       const res = await scan(employee, location);
       expect(res.status).toBe(201);
@@ -78,6 +79,20 @@ describe('Devam API (#100, #101)', () => {
       expect((await scan(employee, IN_OFFICE, old)).body.code).toBe('ATTENDANCE_QR_EXPIRED');
       expect((await scan(employee, IN_OFFICE, 'att1.x.1765000000.sahte')).body.code).toBe('ATTENDANCE_QR_INVALID');
       expect(await prisma.attendanceRecord.count()).toBe(0);
+    });
+
+    test('tarama kullanıcı oturumu ister: kiosk anahtarı tek başına yetmez (401)', async () => {
+      const res = await request(app)
+        .post('/api/attendance/scan')
+        .set('X-Kiosk-Key', kiosk.key)
+        .send({ qr: freshQr(), location: IN_OFFICE });
+      expect(res.status).toBe(401);
+      expect(await prisma.attendanceRecord.count()).toBe(0);
+    });
+
+    test('kullanıcı oturumu (JWT) display-qr almaz (401)', async () => {
+      const res = await request(app).get('/api/attendance/display-qr').set(authHeaders(employee));
+      expect(res.status).toBe(401);
     });
 
     test('art arda ikinci tarama çıkış sayılmaz (409)', async () => {
