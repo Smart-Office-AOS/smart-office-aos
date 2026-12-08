@@ -1,796 +1,519 @@
 # Smart Office (AOS) – API Sözleşmesi
 
-**Belge türü:** Taslak  
-**Sürüm:** 0.1  
-**Proje:** Smart Office – Akıllı Ofis Yönetim Sistemi  
-**Kapsam:** Hafta 2 (kimlik doğrulama, kullanıcı, departman, izin) ve Hafta 3 (ziyaretçi, QR, kiosk)  
-**İlgili belge:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md)
+**Sürüm:** 0.3 (Hafta 3 sonu, koda göre güncellendi)  
+**Kapsam:** Kimlik doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR ve resepsiyon  
+**İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md)
 
-> **Önemli:** Bu belge geliştirme ve frontend mock verileri için başlangıç sözleşmesidir. Endpoint adları, alanlar ve durum geçişleri ekipçe onaylanmalıdır. Mevcut Prisma şemasıyla uyuşmayan alanlar uygulama öncesinde şemaya göre eşitlenmelidir. Bu taslak tek başına API'nin tamamının geliştirildiği anlamına gelmez.
+> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [13. bölümde](#13-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
 
 ---
 
 ## 1. Genel kurallar
 
-### 1.1 Temel URL ve sürümleme
+### 1.1 Temel adres
 
-Yerel geliştirme temel adresi:
+| Ortam | Adres |
+|---|---|
+| Frontend içinden (Vite proxy) | `/api` (`frontend/src/api/config.js` → `API_BASE`) |
+| Doğrudan backend | `http://localhost:3000/api` |
 
-```text
-http://localhost:3000/api
+Vite, `/api` ile başlayan istekleri `http://localhost:3000`'e iletir (`frontend/vite.config.js`). Frontend her zaman `API_BASE` kullanır, adres yazmaz.
+
+### 1.2 İstek ve yanıt
+
+- Gövdeler JSON: `Content-Type: application/json`.
+- Tarihler ISO 8601. Sunucu UTC saklar ve döner; arayüz `Europe/Istanbul` saatine çevirir.
+- Kimlikler UUID string'dir. **UUID biçiminde olmayan bir `:id` her zaman `404` döner** (kaydın varlığı tahmin edilemesin diye).
+- Çoğu gövde şeması **strict**'tir: bilinmeyen bir alan gönderilirse `400`.
+- İstemcinin gönderdiği rol, sahiplik ya da `hostId` yetki kanıtı sayılmaz. Örnek: davet oluştururken ev sahibi her zaman giriş yapan kullanıcıdır.
+
+### 1.3 Başarılı yanıt biçimi
+
+Tek kayıt:
+
+```json
+{ "data": { "id": "…" } }
 ```
 
-Bu taslakta sürüm yolu kullanılmamıştır. API kararlı hale geldiğinde `/api/v1` sürümlemesine geçilmesi değerlendirilebilir. Frontend, temel URL'yi ortam değişkeninden almalıdır.
+Bazı uç noktalar `data`'nın yanında kullanıcıya gösterilebilecek bir `message` da döner. Resepsiyon uç noktaları ayrıca `"success": true` ekler ve kaydı `data.visit` / `data.visits` / `data.hosts` altında verir.
 
-Örnek:
-
-```env
-VITE_API_BASE_URL=http://localhost:3000/api
-```
-
-### 1.2 İstek ve yanıt biçimi
-
-- İstek gövdeleri JSON olmalıdır: `Content-Type: application/json`.
-- Başarılı yanıtlar JSON döndürmelidir.
-- Tarih-saat alanları ISO 8601 ve UTC biçiminde taşınmalıdır; arayüz yerel saate dönüştürebilir.
-- Kimlik alanları string olarak taşınmalıdır.
-- İstemci tarafından gönderilen rol, sahiplik veya departman bilgileri yetki kanıtı kabul edilmemelidir.
-- Liste endpoint'leri sayfalama kullanmalıdır.
-
-### 1.3 Standart liste biçimi
+Liste (sayfalı):
 
 ```json
 {
   "data": [],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "total": 0,
-    "totalPages": 0
-  }
+  "pagination": { "page": 1, "limit": 20, "total": 0, "totalPages": 0 }
 }
 ```
 
-Sorgu parametreleri:
+`page` 1'den başlar. `limit` varsayılanı 20, üst sınırı 100'dür.
 
-| Parametre | Tür | Varsayılan | Açıklama |
-|---|---|---:|---|
-| `page` | integer | 1 | 1'den başlayan sayfa |
-| `limit` | integer | 20 | Sayfa boyutu; sunucu üst sınır uygular |
-| `search` | string | - | Desteklenen alanlarda arama |
-| `sortBy` | string | kaynağa göre | İzin verilen sıralama alanı |
-| `sortOrder` | `asc` / `desc` | `desc` | Sıralama yönü |
+### 1.4 Kimlik doğrulama başlığı
 
-Sunucu, izin verilmeyen `sortBy` alanlarını reddetmeli veya güvenli varsayılan kullanmalıdır.
+Korumalı her istekte:
+
+```http
+Authorization: Bearer <accessToken>
+```
 
 ---
 
-## 2. Kimlik doğrulama ve oturum
+## 2. Hata yanıtları
 
-### 2.1 Token yaklaşımı
+### 2.1 Biçim (K5)
 
-- Access token ömrü önerisi: **15 dakika**.
-- Access token istemci tarafında yalnızca bellekte tutulur; `localStorage` veya `sessionStorage` içine yazılmaz.
-- Refresh token `HttpOnly`, `Secure` (HTTPS ortamında) ve uygun `SameSite` ayarlı cookie içinde tutulur.
-- Frontend cookie kullanan isteklerde `credentials: "include"` ayarını kullanır.
-- Cookie tabanlı refresh/logout işlemleri CSRF ve origin kontrolleriyle korunmalıdır.
-- Access token doğrulaması sunucu tarafında yapılır. Rol ve departman bilgileri güncel yetki kontrolünün yerine geçmez.
+```json
+{ "success": false, "message": "QR kodunun süresi dolmuş.", "code": "QR_EXPIRED" }
+```
 
-### 2.2 `POST /auth/login`
+- **`message`** her zaman vardır, Türkçedir ve kullanıcıya gösterilebilir.
+- **`code`** yalnızca iş kuralı hatalarında gelir. **Ekranlar mesaj metnine değil `code`'a göre karar verir** (ör. `frontend/src/pages/reception/scanOutcomes.js`).
+- `500` yanıtlarında `code` ve iç hata ayrıntısı gönderilmez; mesaj her zaman "Sunucu hatası oluştu." olur.
+- Şema doğrulamasında kalan istekler yalnızca `{ "message": "Geçersiz istek." }` döner. Resepsiyon uç noktaları bunun yerine `{ "success": false, "code": "VALIDATION_ERROR", "message": "…", "errors": { … } }` döner; `errors` Zod'un alan bazlı çıktısıdır.
 
-Kullanıcı girişi.
+### 2.2 HTTP durumları
 
-**Erişim:** Herkese açık; hız sınırı uygulanır.
+| HTTP | Ne zaman |
+|---:|---|
+| 400 | Gövde ya da sorgu geçersiz; iş kuralına aykırı girdi (ör. geçmiş tarih) |
+| 401 | Token yok, geçersiz ya da süresi dolmuş; yanlış e-posta/parola |
+| 403 | Kimlik doğrulandı ama rol yetmiyor; CSRF kontrolünden geçmeyen istek |
+| 404 | Kayıt yok **ya da kullanıcının görme yetkisi yok** (başkasının ziyareti 403 değil 404 döner) |
+| 409 | Durum çakışması: geçersiz sıra, kullanılmış QR, yinelenen kayıt, son ADMIN koruması, eşzamanlı işlem çakışması |
+| 422 | QR doğrulanamadı (biçim, süre, iptal) |
+| 429 | Çok fazla giriş denemesi ya da hesap kilitli (`Retry-After` başlığı ile) |
+| 500 | Beklenmeyen sunucu hatası |
+
+### 2.3 Hata kodları
+
+**QR tarama ve ziyaret durumu** (resepsiyon ekranı bu 6 kodu ayrı ayrı gösterir):
+
+| `code` | HTTP | Anlamı | Tarama logu (`qr_scan_logs.result`) |
+|---|---:|---|---|
+| `QR_INVALID` | 422 | Biçim bozuk, sır yanlış, token yok ya da QR seçilen işlem türüyle (giriş/çıkış) eşleşmiyor | `REJECTED_INVALID` |
+| `QR_NOT_YET_VALID` | 422 | Geçerlilik penceresi henüz başlamadı | `REJECTED_NOT_YET_VALID` |
+| `QR_EXPIRED` | 422 | Geçerlilik penceresi bitti | `REJECTED_EXPIRED` |
+| `QR_REVOKED` | 422 | Ziyaret iptal edildi ya da davet yeniden gönderildi | `REJECTED_REVOKED` |
+| `QR_USED` | 409 | Bu QR daha önce okutuldu | `REJECTED_USED` |
+| `INVALID_STATE` | 409 | Ziyaretin durumu bu işleme izin vermiyor (ör. girişsiz çıkış, ikinci giriş, iptal edilmiş ziyarette işlem) | `REJECTED_INVALID_STATE` |
+
+Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış → henüz geçerli değil → süresi dolmuş → ziyaret durumu. Her red, ret nedeniyle birlikte tarama loguna yazılır; QR değeri ya da sırrı loglanmaz.
+
+**Ziyaret ve resepsiyon:**
+
+| `code` | HTTP | Anlamı |
+|---|---:|---|
+| `VISIT_NOT_FOUND` | 404 | Ziyaret yok ya da kullanıcının kapsamında değil |
+| `INVALID_SCHEDULE` | 400 | Başlangıç/bitiş geçmişte ya da bitiş başlangıçtan önce |
+| `INVALID_HOST` | 400 | Ev sahibi bulunamadı ya da aktif değil |
+| `INVALID_VISIT` | 400 | Zorunlu davet alanı eksik |
+| `VISITOR_NAME_REQUIRED`, `HOST_REQUIRED`, `PURPOSE_REQUIRED` | 400 | Davetsiz kayıtta zorunlu alan eksik |
+| `MANUAL_REASON_REQUIRED` | 400 | Manuel işlem gerekçesi 10 karakterden kısa |
+| `TRANSACTION_CONFLICT` | 409 | Eşzamanlı işlem 3 denemede sonuçlanmadı; istemci tekrar deneyebilir |
+| `VALIDATION_ERROR` | 400 | Resepsiyon uç noktasında şema hatası |
+
+Kullanıcı, departman ve kimlik doğrulama hataları şimdilik yalnızca `message` döner (`code` yok); ekranlar HTTP durumuna göre davranır.
+
+---
+
+## 3. Kimlik doğrulama ve oturum
+
+### 3.1 Token yaklaşımı
+
+- **Access token:** JWT, ömrü 15 dakika. Frontend yalnızca bellekte tutar; `localStorage`/`sessionStorage`'a yazmaz.
+- **Refresh token:** `refreshToken` adlı cookie. `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, üretimde `Secure`. Ömrü 7 gün; her yenilemede değişir (rotation).
+- Rol değişikliği access token'a ancak bir sonraki yenilemede yansır (en geç 15 dakika).
+
+### 3.2 CSRF ve `Origin` başlığı
+
+Cookie kullanan iki uç nokta — `POST /auth/refresh` ve `POST /auth/logout` — **`Origin` başlığını zorunlu tutar**.
+
+- İzinli adres listesi: yalnızca `http://localhost:5173` (`backend/src/middleware/csrfMiddleware.js`).
+- `Origin` yoksa ya da listede değilse: `403 { "message": "CSRF koruması: Bu isteğe izin verilmiyor." }`.
+- Tarayıcı bu başlığı kendisi ekler; frontend'in yapması gereken tek şey `credentials: 'include'` kullanmaktır.
+- **Dikkat:** Uygulamayı `http://127.0.0.1:5173` adresinden açarsanız yenileme ve çıkış 403 alır. Her zaman `localhost` kullanın.
+- CORS da aynı listeyi kullanır (`backend/src/app.js`). Postman/curl ile denerken `Origin: http://localhost:5173` başlığını elle ekleyin.
+- Üretim adresi henüz listede yoktur; yayına çıkmadan önce iki listeye ortam değişkeninden eklenmelidir.
+
+### 3.3 `POST /auth/login`
+
+**Erişim:** Herkese açık. IP başına 15 dakikada 20 başarısız deneme sınırı; ayrıca hesap kilidi.
 
 İstek:
 
 ```json
-{
-  "email": "admin@smartoffice.test",
-  "password": "example-password"
-}
+{ "email": "calisan@smartoffice.test", "password": "…" }
 ```
 
-Başarılı yanıt (`200`):
+Yanıt `200` (refresh token cookie olarak ayarlanır, gövdede yoktur):
 
 ```json
 {
+  "message": "Giriş başarılı.",
   "data": {
-    "accessToken": "<access-token>",
-    "tokenType": "Bearer",
-    "expiresIn": 900,
+    "accessToken": "<jwt>",
     "user": {
-      "id": "user-id",
-      "email": "admin@smartoffice.test",
-      "fullName": "System Admin",
-      "roles": ["ADMIN"],
-      "departmentId": null
-    }
-  }
-}
-```
-
-Refresh token response JSON içinde dönmez; HttpOnly cookie olarak ayarlanır. Gerçek parola veya token loglara yazılmaz.
-
-### 2.3 `POST /auth/refresh`
-
-Refresh cookie kullanılarak yeni access token üretir. Refresh token rotation uygulanması önerilir.
-
-**Erişim:** Geçerli refresh cookie; CSRF/origin kontrolleri.
-
-Başarılı yanıt (`200`):
-
-```json
-{
-  "data": {
-    "accessToken": "<new-access-token>",
-    "tokenType": "Bearer",
-    "expiresIn": 900
-  }
-}
-```
-
-Refresh cookie yenilenir. Geçersiz, süresi dolmuş veya tekrar kullanılmış refresh token için `401` döner ve oturum sonlandırılır.
-
-### 2.4 `POST /auth/logout`
-
-Refresh oturumunu iptal eder ve refresh cookie'yi temizler.
-
-**Erişim:** Oturum gerektirir.
-
-Başarılı yanıt (`200`):
-
-```json
-{
-  "data": {
-    "message": "Oturum kapatıldı."
-  }
-}
-```
-
-### 2.5 `GET /auth/me`
-
-Giriş yapan kullanıcının güncel profilini ve rollerini döndürür.
-
-**Erişim:** Giriş yapmış kullanıcı.
-
-Yanıt (`200`):
-
-```json
-{
-  "data": {
-    "id": "user-id",
-    "email": "employee@smartoffice.test",
-    "fullName": "Example Employee",
-    "roles": ["EMPLOYEE"],
-    "department": {
-      "id": "department-id",
-      "name": "Human Resources"
-    }
-  }
-}
-```
-
----
-
-## 3. Kullanıcı yönetimi
-
-### 3.1 `GET /users`
-
-Kullanıcıları sayfalı listeler.
-
-**Erişim:** `ADMIN`; `DEPT_MANAGER` yalnızca kendi departmanındaki kullanıcılar için. Resepsiyonun erişimi matriste belirtilen sınırlı operasyonel alanlarla kısıtlıdır.
-
-Örnek yanıt (`200`):
-
-```json
-{
-  "data": [
-    {
-      "id": "user-id",
-      "fullName": "Example Employee",
-      "email": "employee@smartoffice.test",
-      "isActive": true,
+      "id": "…",
+      "email": "calisan@smartoffice.test",
+      "firstName": "Ayşe",
+      "lastName": "Çalışan",
       "roles": ["EMPLOYEE"],
-      "department": {
-        "id": "department-id",
-        "name": "Human Resources"
-      }
+      "department": "Bilgi Teknolojileri"
     }
-  ],
-  "pagination": {
-    "page": 1,
-    "limit": 20,
-    "total": 1,
-    "totalPages": 1
   }
 }
 ```
 
-### 3.2 `GET /users/:id`
+Hatalar:
 
-Kullanıcı detayını döndürür.
+| HTTP | Gövde | Ne zaman |
+|---:|---|---|
+| 400 | `{ "message": "Geçersiz e-posta veya şifre formatı." }` | Biçim hatalı |
+| 401 | `{ "message": "E-posta veya şifre hatalı." }` | Yanlış bilgi (hangi alanın yanlış olduğu söylenmez) |
+| 429 | `{ "message": "…", "retryAfterSeconds": 840 }` + `Retry-After` | Hesap kilitli: 15 dakika içinde 5 hatalı deneme → 15 dakika kilit. Kilitliyken denemeler sayılmaz |
+| 429 | `{ "message": "Çok fazla giriş denemesi yaptınız. …" }` | IP sınırı aşıldı |
 
-**Erişim:** `ADMIN`; departman yöneticisi kendi departmanında; çalışan yalnızca kendi kaydında. Resepsiyon yalnızca görev için gereken alanları görür.
+### 3.4 `POST /auth/refresh`
 
-### 3.3 `POST /users`
+**Erişim:** Geçerli `refreshToken` cookie'si + izinli `Origin`.
 
-Kullanıcı oluşturur.
+Yanıt `200`: `{ "message": "Token yenilendi.", "data": { "accessToken": "<jwt>" } }` (cookie yenilenir).  
+Geçersiz ya da süresi dolmuş oturum: `401`, cookie temizlenir.
 
-**Erişim:** İlk sürüm önerisi `ADMIN` בלבד.
+### 3.5 `POST /auth/logout`
 
-İstek:
+**Erişim:** İzinli `Origin`. Oturum varsa iptal edilir, cookie temizlenir.  
+Yanıt `200`: `{ "message": "Çıkış başarılı." }`.
 
-```json
-{
-  "fullName": "Example Employee",
-  "email": "employee@smartoffice.test",
-  "password": "temporary-password",
-  "departmentId": "department-id",
-  "roles": ["EMPLOYEE"]
-}
-```
+### 3.6 `GET /users/me`
 
-Yanıt (`201`):
+Giriş yapan kullanıcının güncel bilgisi (rol ve departman veritabanından okunur).
 
-```json
-{
-  "data": {
-    "id": "new-user-id",
-    "fullName": "Example Employee",
-    "email": "employee@smartoffice.test",
-    "isActive": true,
-    "roles": ["EMPLOYEE"],
-    "departmentId": "department-id"
-  }
-}
-```
-
-Parola yanıt içinde hiçbir zaman dönmez. Parola saklama ve ilk girişte değiştirme politikası backend tarafından uygulanmalıdır.
-
-### 3.4 `PATCH /users/:id`
-
-Kullanıcının izin verilen profil alanlarını günceller.
-
-**Erişim:** `ADMIN`; kullanıcı kendi izin verilen profil alanlarını; departman yöneticisi yalnızca ekipçe onaylanmış alanları kendi departmanında güncelleyebilir.
-
-Örnek istek:
-
-```json
-{
-  "fullName": "Updated Name"
-}
-```
-
-İstemci bu endpoint üzerinden rol veya ayrıcalık yükseltemez.
-
-### 3.5 `PATCH /users/:id/status`
-
-Kullanıcıyı aktif/pasif yapar.
-
-**Erişim:** `ADMIN`.
-
-İstek:
-
-```json
-{
-  "isActive": false
-}
-```
-
-Son aktif `ADMIN` hesabı pasifleştirilemez. Kontrol eşzamanlı isteklerde de atomik olmalıdır.
-
-### 3.6 `PUT /users/:id/roles`
-
-Kullanıcının rollerini değiştirir.
-
-**Erişim:** `ADMIN`.
-
-İstek:
-
-```json
-{
-  "roles": ["EMPLOYEE", "RECEPTION"]
-}
-```
-
-Rol değişikliği audit log'a yazılır. Son aktif `ADMIN` rolünün kaldırılması engellenir.
+Yanıt `200`: `{ "message": "…", "data": { "id", "email", "firstName", "lastName", "roles": [], "department": "Departman adı" | null } }`  
+Kullanıcı pasife alınmışsa `401`.
 
 ---
 
-## 4. Departman yönetimi
+## 4. Kullanıcı yönetimi
 
-### 4.1 `GET /departments`
+**Erişim:** `/users/me` dışındaki bütün uç noktalar yalnızca `ADMIN`.
 
-Departmanları listeler.
-
-**Erişim:** `ADMIN`; diğer roller yalnızca işlerini yapmak için gereken departman bilgilerini görür.
-
-### 4.2 `GET /departments/:id`
-
-Departman detayını döndürür.
-
-**Erişim:** `ADMIN`; departman yöneticisi kendi departmanında; diğer kullanıcılar yalnızca açıkça izin verilen sınırlı alanlarda.
-
-### 4.3 `POST /departments`
-
-Departman oluşturur.
-
-**Erişim:** `ADMIN`.
-
-İstek:
+Kullanıcı nesnesi (parola özeti hiçbir yanıtta dönmez):
 
 ```json
 {
-  "name": "Human Resources",
-  "description": "Human resources department"
+  "id": "…",
+  "email": "calisan@smartoffice.test",
+  "firstName": "Ayşe",
+  "lastName": "Çalışan",
+  "phone": null,
+  "status": "ACTIVE",
+  "roles": ["EMPLOYEE"],
+  "department": { "id": "…", "name": "Bilgi Teknolojileri" },
+  "createdAt": "…",
+  "updatedAt": "…"
 }
 ```
 
-### 4.4 `PATCH /departments/:id`
+Roller: `ADMIN`, `RECEPTION`, `DEPT_MANAGER`, `EMPLOYEE`. Durumlar: `ACTIVE`, `INACTIVE`.
 
-Departman bilgilerini günceller.
+| Uç nokta | Gövde / sorgu | Başarı | Notlar |
+|---|---|---|---|
+| `GET /users` | `page`, `limit`, `search`, `status` | `200` liste | `search` ad, soyad ve e-postada arar |
+| `GET /users/:id` | – | `200 { data }` | |
+| `POST /users` | `email`, `password` (8–128), `firstName`, `lastName`, `roles` (en az 1), isteğe bağlı `phone`, `departmentId` | `201 { data }` | Aynı e-posta: `409` |
+| `PATCH /users/:id` | `email`, `firstName`, `lastName`, `phone`, `departmentId` (en az biri) | `200 { data }` | Rol, durum ve parola buradan değişmez; gönderilirse `400` |
+| `PATCH /users/:id/status` | `{ "status": "INACTIVE" }` | `200 { data }` | Kendini pasife alma ve son aktif ADMIN'i pasife alma: `409` |
+| `PUT /users/:id/roles` | `{ "roles": ["EMPLOYEE", "RECEPTION"] }` | `200 { data }` | Rol listesini tümüyle değiştirir. Kendi ADMIN rolünü kaldırma ve son ADMIN rolünü kaldırma: `409` |
 
-**Erişim:** `ADMIN`.
-
-### 4.5 `GET /departments/:id/users`
-
-Departman çalışanlarını sayfalı listeler.
-
-**Erişim:** `ADMIN`; ilgili departmanın `DEPT_MANAGER` rolü.
+Son ADMIN kuralı eşzamanlı isteklerde de korunur (Serializable transaction). Çakışan istekler 3 denemeden sonra `409 "İşlem çakıştı, lütfen tekrar deneyin."` alır. Bütün değişiklikler audit log'a yazılır.
 
 ---
 
-## 5. İzin talepleri
+## 5. Departman yönetimi
 
-> Bu bölüm, rol-yetki matrisindeki izin onayı kurallarıyla birlikte uygulanmalıdır. Mevcut veri modelindeki izin türü, tarih ve durum alanları Prisma şemasıyla eşitlenmelidir.
+| Uç nokta | Erişim | Gövde / sorgu | Başarı |
+|---|---|---|---|
+| `GET /departments` | Giriş yapmış herkes | `page`, `limit`, `search`, `isActive` (`true`/`false`) | `200` liste |
+| `GET /departments/:id` | `ADMIN`; `DEPT_MANAGER` yalnızca yöneticisi olduğu departman | – | `200 { data }` |
+| `POST /departments` | `ADMIN` | `{ "name": "…" }` | `201 { data }` |
+| `PATCH /departments/:id` | `ADMIN` | `name`, `isActive` (en az biri) | `200 { data }` |
+| `PUT /departments/:id/manager` | `ADMIN` | `{ "managerId": "<uuid>" \| null }` | `200 { data }` |
 
-### 5.1 `POST /leave-requests`
-
-Giriş yapan kullanıcı kendi adına izin talebi oluşturur.
-
-**Erişim:** `ADMIN`, `DEPT_MANAGER`, `EMPLOYEE`, `RECEPTION`.
-
-İstek:
-
-```json
-{
-  "startDate": "2026-11-10",
-  "endDate": "2026-11-12",
-  "type": "ANNUAL",
-  "reason": "Personal leave"
-}
-```
-
-Yanıt (`201`):
-
-```json
-{
-  "data": {
-    "id": "leave-request-id",
-    "status": "PENDING",
-    "startDate": "2026-11-10",
-    "endDate": "2026-11-12",
-    "type": "ANNUAL",
-    "reason": "Personal leave"
-  }
-}
-```
-
-Talep sahibi kullanıcı kimliği token'dan alınır; body içindeki `userId` dikkate alınmaz.
-
-### 5.2 `GET /leave-requests`
-
-İzin taleplerini listeler.
-
-**Erişim:** Kullanıcı kendi taleplerini; departman yöneticisi kendi departmanındaki talepleri; `ADMIN` tüm talepleri görür.
-
-### 5.3 `GET /leave-requests/:id`
-
-Tek bir izin talebini görüntüler. Kaynak sahipliği ve departman kapsamı kontrol edilir.
-
-### 5.4 `POST /leave-requests/:id/approve`
-
-İzin talebini onaylar.
-
-**Erişim:** `ADMIN` veya kendi departmanındaki uygun talepler için `DEPT_MANAGER`.
-
-İstek:
-
-```json
-{
-  "comment": "Approved"
-}
-```
-
-Talep sahibi kendi talebini onaylayamaz. Departman yöneticisi kendi talebini yalnızca `ADMIN` onaylayabilir.
-
-### 5.5 `POST /leave-requests/:id/reject`
-
-İzin talebini reddeder. Onay endpoint'iyle aynı rol, kapsam ve kendi talebini değerlendirememe kuralları uygulanır.
-
-İstek:
-
-```json
-{
-  "comment": "Insufficient information"
-}
-```
-
-### 5.6 `POST /leave-requests/:id/cancel`
-
-Kullanıcı kendi talebini, yalnızca iş akışının izin verdiği durumlarda iptal edebilir. İptal edilmiş veya sonuçlanmış talepler için durum geçişi kuralları uygulanır.
+- `GET /departments` ADMIN'e tam bilgiyi (`isActive`, `manager`, `memberCount`, tarihler), diğer rollere yalnızca aktif departmanların `{ id, name }` bilgisini döner.
+- Aynı isimde departman: `409`.
+- Yönetici; aktif olmalı, `DEPT_MANAGER` rolüne sahip olmalı ve o departmanın üyesi olmalı. Aksi halde `400`.
 
 ---
 
-## 6. Ziyaretçi yönetimi
+## 6. Ziyaret ve davet
 
-### 6.1 `POST /visitors`
+### 6.1 Ziyaret durumları
 
-Ziyaretçi kaydı oluşturur.
+```text
+PLANNED ──QR/manuel giriş──▶ CHECKED_IN ──QR/manuel çıkış──▶ CHECKED_OUT
+   │
+   ├── iptal ─────────────▶ CANCELLED
+   └── süre dolumu ───────▶ EXPIRED   (bitişten 30 dk sonra hâlâ PLANNED ise)
+```
 
-**Erişim:** `ADMIN`, `RECEPTION`.
+Başka geçiş yoktur; denenirse `409 INVALID_STATE`. Süre dolumu görevi 5 dakikada bir çalışır, ziyareti `EXPIRED`, davetini `EXPIRED` ve aktif QR'larını geçersiz yapar.
+
+### 6.2 Görme kapsamı
+
+| Rol | Gördüğü ziyaretler |
+|---|---|
+| `ADMIN`, `RECEPTION` | Hepsi |
+| `DEPT_MANAGER` | Yöneticisi olduğu departmanların çalışanlarının ziyaretleri |
+| `EMPLOYEE` | Yalnızca ev sahibi olduğu ziyaretler |
+
+Kapsam dışındaki bir ziyaretin okunması, iptali ve yeniden gönderilmesi **`404 VISIT_NOT_FOUND`** döner. Liste kapsam dışını göstermez.
+
+### 6.3 Ziyaret nesnesi
+
+```json
+{
+  "id": "…",
+  "status": "PLANNED",
+  "source": "INVITED",
+  "purpose": "Proje toplantısı",
+  "scheduledStart": "2026-12-10T07:00:00.000Z",
+  "scheduledEnd": "2026-12-10T09:00:00.000Z",
+  "checkedInAt": null,
+  "checkedOutAt": null,
+  "visitor": { "id": "…", "fullName": "…", "email": "…", "phone": null, "company": null },
+  "host": { "id": "…", "firstName": "…", "lastName": "…", "email": "…", "departmentId": "…" },
+  "invitation": { "id": "…", "status": "SENT", "sentAt": "…", "resendCount": 0 }
+}
+```
+
+`source`: `INVITED` (davetle) ya da `WALK_IN` (resepsiyonda davetsiz kayıt; `invitation` yok).  
+Davet durumları: `PENDING` (e-posta kuyrukta), `SENT`, `CANCELLED`, `EXPIRED`.
+
+### 6.4 `POST /visits` — davet oluştur
+
+**Erişim:** Giriş yapmış herkes. **Ev sahibi her zaman giriş yapan kullanıcıdır**; gövdedeki `hostId` dikkate alınmaz ama şema gereği UUID olarak gönderilmelidir.
 
 İstek:
 
 ```json
 {
-  "fullName": "Example Visitor",
-  "company": "Example Company",
-  "hostUserId": "host-user-id",
-  "departmentId": "department-id",
-  "visitPurpose": "Meeting",
-  "scheduledAt": "2026-11-05T10:00:00Z"
+  "visitorName": "Mehmet Ziyaretçi",
+  "visitorEmail": "mehmet@example.com",
+  "visitorPhone": null,
+  "visitorCompany": "Örnek A.Ş.",
+  "hostId": "<giriş yapan kullanıcının id'si>",
+  "purpose": "Proje toplantısı",
+  "scheduledStart": "2026-12-10T10:00:00+03:00",
+  "scheduledEnd": "2026-12-10T12:00:00+03:00"
 }
 ```
 
-Yanıt (`201`):
+- Tarihler saat dilimi içermelidir (`Z` ya da `+03:00`). İki tarih de gelecekte olmalı, bitiş başlangıçtan sonra olmalı; aksi halde `400 INVALID_SCHEDULE`.
+- Her davet yeni bir ziyaretçi kaydı oluşturur; e-posta zorunludur (K7).
 
-```json
-{
-  "data": {
-    "id": "visitor-record-id",
-    "fullName": "Example Visitor",
-    "status": "SCHEDULED",
-    "scheduledAt": "2026-11-05T10:00:00Z"
-  }
-}
-```
+Yanıt `201`: `{ "message": "Ziyaret daveti başarıyla oluşturuldu.", "data": { …ziyaret, "qrCodes": { "checkIn": "aos1.…", "checkOut": "aos1.…" } } }`
 
-Ziyaretçi için uygulama kullanıcı hesabı oluşturulmaz. Kişisel veriler yalnızca ziyaretçi yönetimi için gerekli ölçüde işlenir.
+- **`qrCodes` yalnızca bu yanıtta ve yeniden gönderme yanıtında bir kez döner**; sunucu QR sırrının yalnızca özetini saklar, sonradan tekrar üretemez.
+- Davet e-postası yanıttan sonra arka planda gönderilir (3 deneme). Gönderilince davet `SENT` olur. E-posta hatası davet oluşturmayı bozmaz.
 
-### 6.2 `GET /visitors`
+### 6.5 `GET /visits` — liste
 
-Ziyaretçi kayıtlarını listeler.
+Sorgu: `page`, `limit`, `search` (ziyaretçi adı, ziyaretçi e-postası, amaç), `status`, `from`, `to` (`scheduledStart` aralığı, saat dilimli ISO).  
+Yanıt `200`: sayfalı liste, `scheduledStart`'a göre yeniden eskiye.
 
-**Erişim:** `ADMIN`; resepsiyon operasyonel kapsamda; departman yöneticisi yalnızca kendi departmanıyla ilgili kayıtları görür.
+### 6.6 `GET /visits/:id` — detay
 
-### 6.3 `GET /visitors/:id`
+Yanıt `200 { "data": … }`. Ziyaret nesnesine ek olarak `qrTokens[]` döner: her token için `type`, `status` (`ACTIVE`, `USED`, `REVOKED`, `EXPIRED`), `validFrom`, `validUntil`, `usedAt`, `revokedAt` ve `scanLogs[]` (tarama geçmişi: `scanType`, `result`, `reason`, `scannedById`, `createdAt`). QR değeri ya da sırrı dönmez.
 
-Ziyaretçi kaydını görüntüler. Kapsam kontrolü uygulanır.
+### 6.7 `POST /visits/:id/cancel`
 
-### 6.4 `PATCH /visitors/:id`
+Yalnızca `PLANNED` ziyaret iptal edilir (aksi halde `409 INVALID_STATE`). Ziyaret ve davet `CANCELLED` olur, aktif QR'lar `REVOKED` olur ve okutulunca `QR_REVOKED` verir.  
+Yanıt `200`: `{ "message": "Ziyaret başarıyla iptal edildi.", "data": …ziyaret }`
 
-Ziyaretçi kaydının izin verilen alanlarını günceller.
+### 6.8 `POST /visits/:id/resend`
 
-**Erişim:** `ADMIN`, `RECEPTION`; diğer roller için ekipçe onaylanmış dar kapsam.
-
-### 6.5 `POST /visitors/:id/check-in`
-
-Resepsiyon kimlik kontrolünden sonra ziyaretçinin girişini kaydeder.
-
-**Erişim:** `ADMIN`, `RECEPTION`.
-
-İstek:
-
-```json
-{
-  "note": "Identity checked at reception"
-}
-```
-
-### 6.6 `POST /visitors/:id/check-out`
-
-Ziyaretçinin çıkışını kaydeder.
-
-**Erişim:** `ADMIN`, `RECEPTION`.
-
-Giriş/çıkış işlemleri zaman damgası ve işlemi yapan kullanıcıyla audit log'a yazılır.
+Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir.  
+Yanıt `200`: `{ "message": "…", "data": { "visitId", "invitation", "qrCodes": { "checkIn", "checkOut" } } }`
 
 ---
 
-## 7. QR işlemleri
+## 7. QR kuralları
 
-### 7.1 QR biçimi
-
-Önerilen biçim:
+### 7.1 Biçim (K3)
 
 ```text
 aos1.<tokenId>.<secret>
 ```
 
-QR içinde kişisel veri bulunmaz. Sunucuda secret'ın güvenli özeti saklanır; ham secret loglara yazılmaz.
+`secret` 32 rastgele bayttır (base64url). Veritabanında yalnızca `SHA-256(secret)` saklanır. QR kişisel veri içermez. QR değeri hiçbir log, audit kaydı ya da analitik olayına yazılmaz.
 
-### 7.2 `POST /qr-tokens`
+### 7.2 Ziyaret başına iki QR (K1)
 
-Yetkili ziyaretçi/işlem için tek kullanımlık QR token üretir.
+Her ziyarete tek kullanımlık iki QR üretilir: **giriş** (`CHECK_IN`) ve **çıkış** (`CHECK_OUT`). Sırayı durum makinesi zorlar: girişsiz çıkış `INVALID_STATE` verir. Bir QR yalnızca kendi türünde okutulabilir; çıkış QR'ı "Giriş" seçiliyken okutulursa `QR_INVALID` döner.
 
-**Erişim:** `ADMIN`, `RECEPTION`; diğer roller için yalnızca matriste açıkça izin verilmiş senaryolar.
+### 7.3 Geçerlilik pencereleri (K2)
 
-İstek:
-
-```json
-{
-  "visitorId": "visitor-record-id",
-  "expiresAt": "2026-11-05T12:00:00Z"
-}
-```
-
-Yanıt (`201`):
-
-```json
-{
-  "data": {
-    "qrPayload": "aos1.<tokenId>.<secret>",
-    "expiresAt": "2026-11-05T12:00:00Z"
-  }
-}
-```
-
-`qrPayload` yalnızca oluşturma yanıtında bir kez gösterilmelidir. Uygulama, QR içeriğini analytics veya uygulama loglarına göndermemelidir.
-
-### 7.3 `POST /qr-tokens/validate`
-
-QR içeriğini doğrular; tek başına ziyaretçi check-in işlemi yapmaz.
-
-**Erişim:** Kimliği doğrulanmış ve ilgili akış için yetkili kullanıcı; kiosk akışı ayrıca cihaz anahtarıyla korunur.
-
-İstek:
-
-```json
-{
-  "qrPayload": "aos1.<tokenId>.<secret>"
-}
-```
-
-Başarılı yanıt (`200`):
-
-```json
-{
-  "data": {
-    "valid": true,
-    "visitor": {
-      "id": "visitor-record-id",
-      "displayName": "Example Visitor"
-    },
-    "expiresAt": "2026-11-05T12:00:00Z"
-  }
-}
-```
-
-Bu endpoint'in doğrulama yapması token'ı tüketmez. Kullanımın tek seferlik ve atomik olması gereken işlem ayrı bir consume/check-in akışında gerçekleştirilir.
-
-### 7.4 `POST /qr-tokens/:id/revoke`
-
-QR token'ı iptal eder.
-
-**Erişim:** Token üzerinde kapsam yetkisi olan `ADMIN`, `RECEPTION` veya ekipçe onaylanmış sahibi.
-
-### 7.5 QR hata kodları
-
-| Kod | Açıklama |
+| QR | Geçerli olduğu aralık |
 |---|---|
-| `QR_INVALID` | QR biçimi veya secret geçersiz |
-| `QR_EXPIRED` | QR süresi dolmuş |
-| `QR_USED` | QR daha önce kullanılmış |
-| `QR_REVOKED` | QR iptal edilmiş |
-| `QR_NOT_FOUND` | Token bulunamadı |
-| `QR_DEVICE_UNAUTHORIZED` | Kiosk cihazı yetkisiz |
+| Giriş | Başlangıçtan **30 dk önce** … bitişten **30 dk sonra** |
+| Çıkış | Başlangıç … bitişten **4 saat sonra** |
 
-QR'nin tüketilmesi gereken işlem veritabanında atomik olmalıdır; aynı token ile eşzamanlı iki isteğin ikisi birden başarılı olmamalıdır.
+Örnek: 10:00–12:00 ziyaret → giriş QR'ı 09:30–12:30, çıkış QR'ı 10:00–16:00 arasında geçerli. Pencere dışında `QR_NOT_YET_VALID` ya da `QR_EXPIRED` döner; resepsiyon gerekirse gerekçeli manuel işlem yapar.
+
+### 7.4 Tek kullanım
+
+QR tüketimi atomiktir: aynı QR aynı anda 10 kez okutulsa da yalnızca biri kabul edilir, diğerleri `QR_USED` alır (gerçek veritabanı testiyle doğrulanır).
 
 ---
 
-## 8. Kiosk API
+## 8. Resepsiyon
 
-Kiosk, ziyaretçi hesabı veya normal kullanıcı oturumu açmaz. Kiosk endpoint'leri yalnızca dar kapsamlı doğrulama/sorgu işlevleri sunar.
+**Erişim:** Bütün uç noktalar yalnızca `RECEPTION` ve `ADMIN`. Diğer roller `403` alır.
 
-### 8.1 `POST /kiosk/qr/validate`
+### 8.1 `POST /reception/scan`
 
-QR'yi doğrular ve yalnızca gerekli asgari sonucu döndürür.
+İstek: `{ "qr": "aos1.…", "scanType": "CHECK_IN" }` (`CHECK_IN` | `CHECK_OUT`)
 
-**Erişim:** Cihaz anahtarı, hız sınırı ve girdi doğrulaması zorunlu.
+Yanıt `200`: `{ "success": true, "data": { "visit": …ziyaret (visitor ve host özetiyle) } }`  
+Red: [2.3'teki](#23-hata-kodları) altı koddan biri.
+
+### 8.2 `POST /reception/manual`
+
+QR'sız ya da QR'ı reddedilen ziyaretçi için gerekçeli giriş/çıkış.
+
+İstek: `{ "visitId": "<uuid>", "action": "CHECK_IN", "reason": "Telefonu kapalı, kimlik kontrol edildi" }`
+
+- `reason` en az 10 karakter (boşluklar sayılmaz); yoksa `400`.
+- Ziyaret aynı durum makinesine uyar (`409 INVALID_STATE`). Olmayan ziyaret: `404 VISIT_NOT_FOUND`.
+- İşlem, gerekçe ve işlemi yapanla birlikte **audit log'a (`MANUAL_OVERRIDE`) ve tarama geçmişine** (`result: MANUAL_OVERRIDE`) yazılır.
+- Resepsiyon, ziyaretçinin kimliğini kontrol ettikten sonra bu işlemi yapar; ekran bunu hatırlatır.
+
+Yanıt `200`: `{ "success": true, "data": { "visit": … } }`
+
+### 8.3 `POST /reception/walk-ins`
+
+Davetsiz ziyaretçi kaydı.
 
 İstek:
 
 ```json
 {
-  "qrPayload": "aos1.<tokenId>.<secret>"
+  "visitorName": "Kargo Görevlisi",
+  "visitorEmail": "isteğe bağlı",
+  "visitorPhone": "isteğe bağlı",
+  "visitorCompany": "isteğe bağlı",
+  "hostId": "<uuid>",
+  "purpose": "Teslimat",
+  "immediateCheckIn": true
 }
 ```
 
-Örnek yanıt:
+`hostId`, `GET /reception/hosts` ile seçilir. `immediateCheckIn: true` ise ziyaret doğrudan `CHECKED_IN` oluşur. Davetsiz kayıtta QR ve e-posta yoktur; çıkış manuel işlemle yapılır.  
+Yanıt `201`: `{ "success": true, "data": { "visit": … } }`
 
-```json
-{
-  "data": {
-    "valid": true,
-    "message": "Please proceed to reception."
-  }
-}
-```
+### 8.4 `GET /reception/today`
 
-Kiosk bu endpoint üzerinden doğrudan giriş kaydı oluşturmaz. Ziyaretçinin girişi resepsiyonda kimlik kontrolüyle tamamlanır. Bu akış ekip tarafından değiştirilecekse risk analizi ve ek doğrulama gerekir.
+Bugünün ziyaretleri. **Gün sınırı `Europe/Istanbul`'a göre hesaplanır** (İstanbul'da 00:00–24:00), sorgu UTC aralığına çevrilir.  
+Sorgu: `search` (ziyaretçi adı, e-posta, şirket, ev sahibi adı/soyadı), `status`.  
+Yanıt `200`: `{ "success": true, "data": { "visits": [] } }` (sayfalama yok, başlangıç saatine göre sıralı).
 
-### 8.2 Cihaz anahtarı
+### 8.5 `GET /reception/hosts`
 
-- Anahtar sunucu ortam değişkeni veya güvenli secret yönetiminde tutulur.
-- Anahtar frontend bundle'ına, mobil uygulama paketine veya herkese açık kaynak koda gömülmemelidir.
-- Kiosk kimlik bilgileri için rotasyon ve iptal süreci tanımlanmalıdır.
-- Üretimde tek bir ortak ve kalıcı anahtar yerine cihaz bazlı kimlik doğrulama tercih edilmelidir.
-- Anahtar URL veya log içinde taşınmamalıdır.
+Davetsiz kayıtta ev sahibi seçimi için aktif çalışanlar. Sorgu: `search` (ad, soyad).  
+Yanıt `200`: `{ "success": true, "data": { "hosts": [{ "id", "firstName", "lastName", "departmentName" }] } }` (en fazla 20 kayıt; e-posta ve telefon dönmez).
 
 ---
 
 ## 9. Audit log
 
-Aşağıdaki olaylar sunucu tarafından audit log'a yazılmalıdır:
+### 9.1 `GET /audit-logs`
 
-- Başarılı/başarısız giriş ve oturum kapatma (parola/token olmadan).
-- Kullanıcı rolü değişikliği ve hesap pasifleştirme.
-- İzin onaylama, reddetme ve iptal.
-- Ziyaretçi check-in/check-out.
-- QR oluşturma, iptal, doğrulama ve tüketme.
-- Hassas yönetim işlemleri.
+**Erişim:** Yalnızca `ADMIN`.
 
-Audit kaydı için önerilen alanlar:
+Sorgu: `page`, `limit`, `actorId` (uuid), `action`, `entityType`, `entityId`, `from`, `to` (`from` ≤ `to`).
 
-```json
-{
-  "actorUserId": "user-id",
-  "action": "VISITOR_CHECK_IN",
-  "resourceType": "VISITOR",
-  "resourceId": "visitor-record-id",
-  "createdAt": "2026-11-05T10:05:00Z",
-  "metadata": {
-    "source": "RECEPTION"
-  }
-}
-```
+Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `metadata`, `ipAddress`, `createdAt` ve `actor { id, firstName, lastName, email }` içerir.
 
-Parola, access token, refresh token, QR secret veya gereksiz kişisel veri audit metadata'sına eklenmemelidir. Audit log kayıtları normal kullanıcılar tarafından değiştirilememelidir.
+### 9.2 Olaylar
+
+| `action` | Ne zaman |
+|---|---|
+| `USER_CREATED`, `USER_UPDATED`, `USER_STATUS_CHANGED`, `USER_ROLES_CHANGED` | Kullanıcı yönetimi |
+| `DEPARTMENT_CREATED`, `DEPARTMENT_UPDATED`, `DEPARTMENT_MANAGER_CHANGED` | Departman yönetimi |
+| `VISIT_CREATED`, `VISIT_CANCELLED`, `VISIT_RESENT` | Davet işlemleri |
+| `CHECK_IN`, `CHECK_OUT` | QR ile giriş/çıkış (#81 ile eklendi) |
+| `MANUAL_OVERRIDE` | Gerekçeli manuel işlem |
+| `WALK_IN_CREATED` | Davetsiz kayıt |
+
+`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`.
+
+Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alınırsa audit kaydı da kalmaz. Metadata'ya parola, token ve QR değeri yazılmaz; yazılmaya çalışılırsa maskelenir.
 
 ---
 
-## 10. Ortak hata yanıtları
+## 10. Yetki özeti
 
-Hata yanıtları tutarlı bir biçimde dönmelidir.
+| Uç nokta grubu | ADMIN | RECEPTION | DEPT_MANAGER | EMPLOYEE |
+|---|:---:|:---:|:---:|:---:|
+| `/auth/*`, `GET /users/me` | ✓ | ✓ | ✓ | ✓ |
+| `/users` (yönetim) | ✓ | – | – | – |
+| `GET /departments` | tam | sınırlı | sınırlı | sınırlı |
+| `GET /departments/:id` | ✓ | – | kendi departmanı | – |
+| `/departments` (yazma) | ✓ | – | – | – |
+| `/visits` | hepsi | hepsi | departmanı | kendi |
+| `/reception/*` | ✓ | ✓ | – | – |
+| `/audit-logs` | ✓ | – | – | – |
 
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "İstek doğrulanamadı.",
-    "details": [
-      {
-        "field": "email",
-        "message": "Geçerli bir e-posta adresi girilmelidir."
-      }
-    ]
-  }
-}
-```
-
-| HTTP | Kod örneği | Kullanım |
-|---:|---|---|
-| 400 | `VALIDATION_ERROR` | Geçersiz gövde veya parametre |
-| 401 | `UNAUTHENTICATED` | Oturum/token yok veya geçersiz |
-| 403 | `FORBIDDEN` | Rol/işlem yetkisi yok |
-| 404 | `NOT_FOUND` | Kaynak yok veya varlığı gizleniyor |
-| 409 | `CONFLICT` | Durum çakışması veya yinelenen kayıt |
-| 429 | `RATE_LIMITED` | Hız sınırı aşıldı |
-| 500 | `INTERNAL_ERROR` | Beklenmeyen sunucu hatası |
-
-Kaynak varlığını gizlemek gereken durumlarda `404` kullanılabilir. Bu davranış endpoint bazında tutarlı olmalıdır. Genel kimlik doğrulama hataları `401`, doğrulanmış ancak yetkisiz istekler `403` olmalıdır.
+Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları herkese açıktır ama her istek [6.2'deki](#62-görme-kapsamı) kapsamla süzülür. Arayüzde bir butonu gizlemek güvenlik kontrolü değildir; sunucu her istekte yetkiyi yeniden doğrular.
 
 ---
 
-## 11. Yetkilendirme özeti
+## 11. Frontend entegrasyonu
 
-Her korumalı endpoint aşağıdaki kontrolleri uygulamalıdır:
-
-1. Kimlik doğrulama: access token geçerli mi?
-2. Rol: rol-yetki matrisinde bu işlem için izin var mı?
-3. Kapsam: kaynak kullanıcının kendisine, departmanına veya izin verilen operasyon alanına mı ait?
-4. İş kuralı: durum geçişi ve özel kısıtlar sağlanıyor mu?
-5. Audit: işlem kaydedilmesi gereken hassas bir işlem mi?
-
-`requireRole` yalnızca rol kontrolüdür; kaynak sahipliği/kapsam kontrolünün yerine geçmez. İstemcinin gönderdiği kaynak sahibi veya departman kimliği yetki kanıtı değildir.
+- Bütün istekler `frontend/src/api/client.js` üzerinden gider. İstemci `401` alınca bir kez `POST /auth/refresh` dener ve isteği tekrarlar; yine olmazsa giriş ekranına döner.
+- Hatalar `ApiError` olarak fırlatılır: `status`, `message` ve varsa `code`. Ekranlar `code`'a göre mesaj seçer; `code` yoksa HTTP durumuna göre genel mesaj gösterir (`403`, `404`, `429`, ağ hatası).
+- `qrCodes` yalnızca oluşturma ve yeniden gönderme yanıtında gelir; ekranda bir kez gösterilir, saklanmaz.
+- Tarihler arayüzde `Europe/Istanbul` saatine çevrilerek gösterilir; sunucuya saat dilimiyle gönderilir.
+- Uygulama `http://localhost:5173` adresinden açılmalıdır (bkz. [3.2](#32-csrf-ve-origin-başlığı)).
+- Backend kapalıyken `frontend/.env.local` içine `VITE_USE_MOCK=true` yazılarak sahte verilerle çalışılabilir (`frontend/src/api/mock*.js`).
 
 ---
 
-## 12. Frontend entegrasyon kuralları
+## 12. Kararlar
 
-- API temel URL'si ortam değişkeninden okunmalıdır.
-- Access token uygulama belleğinde tutulmalıdır.
-- Refresh cookie gerektiren isteklerde `credentials: "include"` kullanılmalıdır.
-- `401` alındığında kontrollü refresh akışı denenmeli; başarısızsa kullanıcı giriş ekranına yönlendirilmelidir.
-- `403` kullanıcıya yetki yetersizliği olarak gösterilmelidir.
-- `404` için kaydın bulunamadığı şeklinde genel mesaj kullanılmalıdır.
-- Form doğrulama hatalarında `details[].field` alanları ilgili input'lara bağlanabilir.
-- UI'da buton gizlemek güvenlik kontrolü değildir; sunucu her istekte yetkiyi doğrulamalıdır.
-- Mock veriler bu sözleşmedeki JSON örnekleriyle uyumlu tutulmalıdır.
+Hafta 3 ekip kararları (milestone açıklamasında):
 
-Örnek fetch:
-
-```js
-const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
-  method: "POST",
-  credentials: "include",
-  headers: {
-    "Content-Type": "application/json"
-  }
-});
-```
-
-Korumalı endpoint örneği:
-
-```js
-const response = await fetch(`${API_BASE_URL}/auth/me`, {
-  headers: {
-    Authorization: `Bearer ${accessToken}`
-  }
-});
-```
+| No | Karar | Belgedeki yeri |
+|---|---|---|
+| K1 | Ziyaret başına iki tek kullanımlık QR (giriş, çıkış); sırayı durum makinesi zorlar | [7.2](#72-ziyaret-başına-iki-qr-k1) |
+| K2 | Giriş penceresi başlangıç−30 dk … bitiş+30 dk; çıkış başlangıç … bitiş+4 sa | [7.3](#73-geçerlilik-pencereleri-k2) |
+| K3 | QR biçimi `aos1.<tokenId>.<secret>`, veritabanında yalnızca `SHA-256(secret)` | [7.1](#71-biçim-k3) |
+| K4 | Kiosk giriş yapmaz (Hafta 4) | [13](#13-henüz-uygulanmayanlar) |
+| K5 | Hata gövdesi `{ message, code }` | [2.1](#21-biçim-k5) |
+| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [9.2](#92-olaylar) |
+| K7 | Her davet yeni ziyaretçi kaydı, e-posta zorunlu | [6.4](#64-post-visits--davet-oluştur) |
 
 ---
 
-## 13. Açık kararlar ve ekip onayı
+## 13. Henüz uygulanmayanlar
 
-| No | Karar | Öneri | Etki |
-|---:|---|---|---|
-| 1 | API yolu sürümlemeli mi? | İlk geliştirmede `/api`; kararlı sürüm öncesi `/api/v1` değerlendirmesi | Routing, frontend config |
-| 2 | Refresh token politikası | HttpOnly cookie, rotation, reuse tespiti | Auth, cookie, CSRF |
-| 3 | Kiosk QR doğrulaması check-in yapacak mı? | Hayır; resepsiyon kimlik kontrolü sonrası check-in yapar | Kiosk ve ziyaretçi akışı |
-| 4 | Kiosk cihaz anahtarı | Sunucu tarafında secret; üretimde cihaz bazlı kimlik | Kiosk middleware, deployment |
-| 5 | ADMIN QR tarayabilir mi? | Evet; audit log zorunlu | QR endpoint yetkisi |
-| 6 | Departman yöneticisi kullanıcı oluşturabilir mi? | İlk sürümde hayır; ADMIN ile sınırlı | Kullanıcı endpoint'leri |
-| 7 | Ziyaretçi kaydını kim oluşturabilir? | ADMIN ve RECEPTION | Ziyaretçi endpoint'leri |
-| 8 | İzin türleri ve durumları | Prisma şeması ve iş kurallarıyla birlikte kesinleştirilmeli | Leave request modeli |
+Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmamalı; uygulandıklarında bu belgeye taşınacaklar.
 
----
-
-## 14. Geliştirme ve test kabul kriterleri
-
-### Hafta 2 – Auth, kullanıcı ve departman
-
-- Login geçerli kullanıcıda access token üretir ve refresh cookie ayarlar.
-- Yanlış parola genel bir kimlik doğrulama hatası döndürür.
-- Refresh token rotation ve logout davranışı test edilir.
-- `/auth/me` yalnızca geçerli access token ile çalışır.
-- Kullanıcı listesi ve detayları rol/kapsam kurallarına uyar.
-- Kullanıcı rolü değiştirme yalnızca ADMIN tarafından yapılır.
-- Son aktif ADMIN koruması test edilir.
-- Departman yöneticisi başka departmanın kullanıcılarını yönetemez.
-
-### Hafta 3 – Ziyaretçi, QR ve kiosk
-
-- Ziyaretçi hesabı oluşturulmadan ziyaretçi kaydı oluşturulabilir.
-- Check-in/check-out yalnızca yetkili resepsiyon/ADMIN işlemiyle yapılır.
-- QR kişisel veri içermez ve secret özeti saklanır.
-- Süresi dolmuş, iptal edilmiş veya kullanılmış QR reddedilir.
-- Tek kullanımlık QR tüketimi atomik olarak doğrulanır.
-- Kiosk geçerli cihaz kimliği olmadan kullanılamaz.
-- Kiosk yanıtı gereksiz kişisel veri döndürmez.
-- Hız sınırı ve audit log testleri geçer.
+- **İzin talepleri** (`/leave-requests`): Hafta 3 kapsamı dışında.
+- **Kiosk** (`/kiosk/*`, cihaz anahtarı): Hafta 4 (K4). Kiosk QR'ı yalnızca doğrulayacak, giriş kaydı oluşturmayacak.
+- **Ayrı ziyaretçi ve QR uç noktaları** (`/visitors`, `/qr-tokens`): Gerek kalmadı. Ziyaretçi davetle, QR'lar davet ve yeniden göndermeyle oluşur; doğrulama ve tüketme resepsiyon taramasındadır.
+- **`GET /departments/:id/users`**: Yok. Departmandaki kullanıcılar `GET /users` ile listelenir (yalnızca ADMIN).
+- **Liste sıralama parametreleri** (`sortBy`, `sortOrder`): Yok; her liste sabit sırada döner.
+- **Kullanıcı ve departman hatalarında `code`**: Şimdilik yalnızca `message` dönüyor.
+- **Üretim adresi** CSRF/CORS izin listesinde yok (bkz. [3.2](#32-csrf-ve-origin-başlığı)).
 
 ---
 
-## 15. Değişiklik geçmişi
+## 14. Değişiklik geçmişi
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
-| 0.1 | 2026-10-31 | İlk API sözleşmesi taslağı |
+| 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
-
-**Onay notu:** Endpoint'ler ve alanlar Prisma şeması, rol-yetki matrisi ve ekip kararlarıyla eşleştirildikten sonra sözleşme 1.0 sürümüne yükseltilmelidir.
+| 0.3 | 2026-12-08 | Belge çalışan koda göre yeniden yazıldı (#67): gerçek uç noktalar ve gövdeler, `{ message, code }` hata biçimi, hata kodu tablosu, CSRF/`Origin` kuralı, ziyaret/davet/resepsiyon, K1–K7. Uygulanmayan uç noktalar ayrı bölüme alındı |
