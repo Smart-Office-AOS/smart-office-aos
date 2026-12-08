@@ -35,7 +35,7 @@ smart-office-aos/
 Gereksinimler: Node.js 20 LTS, Docker, Git.
 
 ```bash
-git clone https://github.com/omersaydamoglu/smart-office-aos.git
+git clone https://github.com/Smart-Office-AOS/smart-office-aos.git
 cd smart-office-aos
 
 # Veritabanı
