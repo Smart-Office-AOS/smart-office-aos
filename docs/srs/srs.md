@@ -343,6 +343,6 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 | 2 | QR geçerlilik penceresi | Karara bağlandı (K2): giriş başlangıç−30 dk … bitiş+30 dk, çıkış başlangıç−30 dk … bitiş+4 sa |
 | 3 | Çıkış QR'sinin dağıtımı | Karara bağlandı (K1): davet e-postasında giriş ve çıkış için iki ayrı tek kullanımlık QR |
 | 4 | Konum doğrulama eşiği ve yarıçap | Uygulandı (K10, ekip onayı bekliyor): ofis koordinatından 150 m yarıçap (`OFFICE_RADIUS_M`); kesinlik 100 m'den kötüyse (`LOCATION_MAX_ACCURACY_M`) ya da konum yoksa kayıt açılır ama resepsiyon incelemesine düşer; koordinat saklanmaz. Gerçek ofis koordinatı kurulumda `OFFICE_LAT` / `OFFICE_LNG` ile girilir |
-| 5 | Otomatik rezervasyon iptal kuralı süresi | Hafta 5'te belirlenecek |
+| 5 | Otomatik rezervasyon iptal kuralı süresi | Uygulandı (K14, ekip onayı bekliyor): başlangıçtan 15 dk sonra kullanım onayı (`checkedInAt`) yoksa `AUTO_CANCELLED`, sahibine bildirim; süre `RESERVATION_NO_SHOW_MINUTES`. Kullanım onayı başlangıçtan 15 dk önce açılır. `docs/api/api-sozlesmesi.md` 13.5 |
 | 6 | Saklama süreleri | KVKK danışmanı onayıyla Hafta 7'de netleşecek |
 | 7 | Performans hedefleri | Test ortamı kurulunca danışmanla kararlaştırılacak |
