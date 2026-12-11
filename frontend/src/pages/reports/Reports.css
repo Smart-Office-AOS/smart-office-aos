@@ -1,0 +1,136 @@
+/* Raporlar ve genel bakış (Hafta 6) */
+
+.report-filters {
+  align-items: center;
+}
+
+.report-filters .toolbar__date select {
+  min-width: 160px;
+}
+
+.report-range {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.report-section {
+  display: grid;
+  gap: 24px;
+}
+
+.report-charts {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 960px) {
+  .report-charts--two {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+.report-rows-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--color-border);
+}
+
+.report-rows-head h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.report-export {
+  display: flex;
+  gap: 8px;
+}
+
+.report-note {
+  margin: 0;
+  padding: 8px 24px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.report-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.is-refreshing {
+  opacity: 0.7;
+}
+
+/* Genel bakış */
+.dashboard {
+  display: grid;
+  gap: 24px;
+}
+
+.dashboard__updated {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard__grid {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 1100px) {
+  .dashboard__grid {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+.card__title {
+  margin: 0;
+  font-size: 16px;
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Resepsiyon doluluk kartı */
+.occupancy-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+  padding: 12px 20px;
+}
+
+.occupancy-card__item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.occupancy-card__item strong {
+  font-size: 22px;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.occupancy-card__updated {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,191 @@
+/* Sütun grafiği ve sayı kartları (Hafta 6). Veri tek renk (birincil mavi); eksen ve ızgara
+   geri planda kalır, metinler metin renklerini kullanır. */
+
+.column-chart {
+  margin: 0;
+  min-width: 0;
+}
+
+.column-chart__title {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.column-chart__body {
+  display: flex;
+  gap: 8px;
+}
+
+.column-chart__axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 24px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--color-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.column-chart__axis span:first-child {
+  transform: translateY(-50%);
+}
+
+.column-chart__axis span:last-child {
+  transform: translateY(50%);
+}
+
+.column-chart__plot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.column-chart__grid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.column-chart__grid span {
+  height: 1px;
+  background: var(--color-divider);
+}
+
+.column-chart__grid .column-chart__baseline {
+  background: var(--color-border-strong);
+}
+
+.column-chart__slot {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  min-width: 0;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  cursor: default;
+}
+
+.column-chart__slot:hover,
+.column-chart__slot:focus-visible {
+  background: rgb(37 99 235 / 0.06);
+  outline: none;
+}
+
+.column-chart__bar {
+  width: min(24px, 70%);
+  border-radius: 4px 4px 0 0;
+  background: var(--color-primary);
+}
+
+.column-chart__bar.is-zero {
+  height: 0;
+}
+
+.column-chart__peak {
+  position: absolute;
+  left: 50%;
+  margin-bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.column-chart__tooltip {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--color-text);
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+}
+
+.column-chart__labels {
+  display: flex;
+  margin: 6px 0 0 32px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.column-chart__labels span {
+  flex: 1;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.column-chart__table {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.column-chart__table summary {
+  width: fit-content;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.column-chart__table table {
+  margin-top: 8px;
+  max-width: 360px;
+}
+
+/* --- Sayı kartları --- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.stat-tile__label {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.stat-tile__value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile__hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}

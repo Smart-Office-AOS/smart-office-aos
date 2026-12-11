@@ -112,3 +112,73 @@ describe('Audit log sayfası', () => {
     expect(dialog).toHaveTextContent('visit-1')
   })
 })
+
+describe('Audit log: kaynak filtresi ve adres satırı (#135)', () => {
+  const EXPORT_ENTRY = {
+    id: 'log-3',
+    action: 'REPORT_EXPORTED',
+    entityType: 'REPORT',
+    entityId: null,
+    metadata: { type: 'visits', format: 'xlsx', from: '2026-11-02', to: '2026-11-08', departmentId: null, rows: 12 },
+    ipAddress: '10.0.0.7',
+    createdAt: '2026-12-09T08:00:00.000Z',
+    actor: { id: USERS.ADMIN.id, firstName: USERS.ADMIN.firstName, lastName: USERS.ADMIN.lastName, email: USERS.ADMIN.email },
+  }
+
+  function reportAuditApi() {
+    const state = { queries: [] }
+    mockApi((request) => {
+      if (request.method === 'GET' && request.path.startsWith('/audit-logs')) {
+        const params = new URLSearchParams(request.path.split('?')[1] ?? '')
+        state.queries.push(Object.fromEntries(params))
+        const entityType = params.get('entityType')
+        const all = [...ENTRIES, EXPORT_ENTRY]
+        const data = entityType ? all.filter((entry) => entry.entityType === entityType) : all
+        return json(200, { data, pagination: { page: 1, limit: 20, total: data.length, totalPages: 1 } })
+      }
+      if (request.method === 'GET' && request.path.startsWith('/users?')) {
+        return json(200, { data: [USERS.ADMIN], pagination: { page: 1, limit: 100, total: 1, totalPages: 1 } })
+      }
+      return sessionResponse(request, USERS.ADMIN)
+    })
+    return state
+  }
+
+  it('rapor dışa aktarma kaydını özetler ve ayrıntıda aralığı doğru adlandırır', async () => {
+    reportAuditApi()
+    const { user } = renderApp('/admin/audit-log')
+
+    const row = await rowOf('Rapor dışa aktarıldı')
+    expect(row).toHaveTextContent('Rapor')
+    expect(row).toHaveTextContent('Ziyaret · Excel · 2026-11-02 – 2026-11-08 · 12 satır')
+
+    await user.click(within(row).getByRole('button', { name: 'Ayrıntı' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Rapor dışa aktarıldı' })
+    expect(dialog).toHaveTextContent('Aralık başlangıcı')
+    expect(dialog).toHaveTextContent('Satır sayısı')
+    expect(dialog).not.toHaveTextContent('Önceki')
+  })
+
+  it('kaynak filtresi isteğe ve adres satırına yazılır; adresteki filtre açılışta uygulanır', async () => {
+    const state = reportAuditApi()
+    const { user } = renderApp('/admin/audit-log')
+    await rowOf('Manuel işlem')
+
+    await user.selectOptions(screen.getByLabelText('Kaynak türü'), 'REPORT')
+    await waitFor(() => expect(state.queries.at(-1)).toMatchObject({ entityType: 'REPORT' }))
+    expect(window.location.search).toContain('entityType=REPORT')
+    await waitFor(() => expect(screen.getByRole('table')).not.toHaveTextContent('Manuel işlem'))
+
+    await user.click(screen.getByRole('button', { name: 'Filtreleri temizle' }))
+    await waitFor(() => expect(window.location.search).toBe(''))
+  })
+
+  it('adresteki filtreler ilk istekte kullanılır, bilinmeyen değerler yok sayılır', async () => {
+    const state = reportAuditApi()
+    renderApp('/admin/audit-log?entityType=REPORT&action=BOGUS&page=abc')
+    await rowOf('Rapor dışa aktarıldı')
+    expect(screen.getByLabelText('Kaynak türü')).toHaveValue('REPORT')
+    expect(state.queries[0]).toMatchObject({ entityType: 'REPORT', page: '1' })
+    expect(state.queries[0]).not.toHaveProperty('action')
+  })
+})
