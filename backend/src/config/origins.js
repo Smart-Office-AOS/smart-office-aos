@@ -25,3 +25,9 @@ module.exports = {
   parseAllowedOrigins,
   isAllowedOrigin,
 };
+
+// E-postalardaki bağlantıların (parola sıfırlama, e-posta doğrulama) açılacağı frontend adresi.
+// APP_URL boşsa ALLOWED_ORIGINS listesindeki ilk adres kullanılır.
+const APP_URL = String(process.env.APP_URL || ALLOWED_ORIGINS[0]).trim().replace(/\/+$/, '');
+
+module.exports.APP_URL = APP_URL;
