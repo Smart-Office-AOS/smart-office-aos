@@ -170,19 +170,21 @@
   gap: 4px;
   padding: 14px 16px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
 }
 
 .stat-tile__label {
   font-size: 13px;
-  color: var(--color-text-muted);
+  font-weight: 500;
+  color: var(--color-text-secondary);
 }
 
 .stat-tile__value {
-  font-size: 26px;
-  font-weight: 600;
+  font-size: 28px;
+  font-weight: 650;
   line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }

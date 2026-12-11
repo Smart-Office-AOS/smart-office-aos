@@ -104,6 +104,19 @@
   font: inherit;
   cursor: pointer;
   justify-content: center;
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease),
+    transform var(--duration) var(--ease);
+}
+
+/* Simge açık mavi bir daire içinde: dokunulacak yer daha belirgin (#149) */
+.kiosk-choice svg {
+  box-sizing: content-box;
+  padding: 18px;
+  border-radius: 50%;
+  background: var(--color-primary-bg);
 }
 
 .kiosk-choice strong {
@@ -118,6 +131,12 @@
 .kiosk-choice:hover,
 .kiosk-choice:focus-visible {
   border-color: var(--color-primary);
+  box-shadow: var(--shadow-raised);
+  transform: translateY(-2px);
+}
+
+.kiosk-choice:active {
+  transform: translateY(0);
 }
 
 /* Formlar */

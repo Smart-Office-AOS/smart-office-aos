@@ -339,10 +339,24 @@
   color: var(--color-text);
 }
 
-/* Seçili sayfa: dolu mavi */
+/* Seçili sayfa: açık mavi zemin, mavi yazı ve solda ince işaret (#149).
+   Dolu mavi uzun menüde göze fazla ağır geliyordu. */
 .sidenav__link.active {
+  position: relative;
+  background: var(--color-primary-bg);
+  color: var(--color-primary-hover);
+  font-weight: 600;
+}
+
+.sidenav__link.active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
   background: var(--color-primary);
-  color: #fff;
 }
 
 /* Sayfa alanı */

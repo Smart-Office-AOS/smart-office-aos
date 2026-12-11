@@ -4,7 +4,11 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--color-bg);
+  /* Hafif mavi ışık: düz griden daha sıcak, yazının arkasında değil (#149) */
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, rgb(37 99 235 / 0.1), transparent 70%),
+    radial-gradient(50rem 28rem at 110% 110%, rgb(37 99 235 / 0.07), transparent 70%),
+    var(--color-bg);
 }
 
 .login-main {
@@ -20,8 +24,8 @@
   padding: 32px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-overlay);
 }
 
 .login-brand {
