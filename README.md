@@ -112,7 +112,7 @@ npm run dev
 - [ ] Yetkisiz kullanıcı başka rolün/kullanıcının verisine API'den erişemez
 - [x] Devam, kargo ve rezervasyon akışları uçtan uca çalışır
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir
-- [ ] Dashboard verileri veritabanıyla tutarlıdır
+- [x] Dashboard verileri veritabanıyla tutarlıdır
 - [ ] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder
 - [ ] Audit log, bildirim ve yedek geri yükleme test edilmiştir
 - [ ] Kurulum ve demo başka bir bilgisayarda tekrarlanabilir

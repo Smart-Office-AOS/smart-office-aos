@@ -67,6 +67,8 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 - “Son işlemler” kısa listesi (audit log'dan 5 satır)
 - Tarih aralığı seçici
 
+*Uygulanan (Hafta 6, #133):* "Şu an binada" kartı (içerideki çalışan, ziyaretçi, toplam ve departman tablosu); "Bugün" kartı (bugünkü ziyaret ve giriş yapan, bekleyen kargo, bugünkü rezervasyon, oda kullanımı); son 7 günün günlük ziyaret grafiği (tek seri, sütun) ve **Raporlara git** bağlantısı. Ekran 30 saniyede bir tazelenir, sekme gizliyken durur; sağ üstte "Son güncelleme". Saatlik yoğunluk grafiği Raporlar › Ziyaret'e taşındı; "Son işlemler" listesi ve tarih seçici genel bakışta yok (tarih aralığı Raporlar'da).
+
 **b) Kullanıcılar** — tablo (ad, e-posta, departman, roller, durum) + arama + filtre (departman, durum) + sayfalama; **Yeni kullanıcı** butonu; satır eylemleri: düzenle, rolleri düzenle, pasife al.
 - *Kullanıcı formu (panel/modal):* e-posta, ad, soyad, telefon, departman, rol(ler) (çoklu seçim), geçici parola.
 - *Onay penceresi:* “Pasife al” (açıklamalı); kendi `ADMIN` rolünü kaldırma denemesinde **uyarı durumu**.
@@ -76,24 +78,27 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 **c2) Oda ve masalar** (Hafta 5) — tablo (ad, tür, kapasite, konum, ekipman, durum) + tür / durum filtresi; ekle/düzenle modalı; bakıma alınınca ileri tarihli rezervasyon sayısı uyarısı.
 
 **d) Raporlar** — rapor türü seçimi (ziyaretçi, devam, kargo, rezervasyon), tarih aralığı, departman filtresi, **önizleme tablosu**, **Excel / PDF indir** butonları.
+*Uygulanan (Hafta 6, #134):* aralık seçici (Bugün, Son 7 gün, Son 30 gün, Bu ay, Tarih aralığı) ve departman seçimi (yalnızca ADMIN); rapor türleri sekme olarak, rolün kapsamındakiler görünür (`/admin/reports`, `/manager/reports`, `/reception/reports` aynı ekran). Her sekmede sayı kartları, günlük grafik (Ziyaret'te ayrıca yoğun saatler), sayfalı kayıt tablosu ve **Excel** / **PDF** düğmeleri. Grafiklerde "Tablo olarak göster" seçeneği var.
 
 **e) Audit log** — tablo (zaman, kullanıcı, eylem, kaynak, IP) + filtre (kullanıcı, eylem türü, tarih aralığı) + satır detayı paneli (gerekçe, ek bilgi).
+*Hafta 6 (#135):* kaynak türü filtresi eklendi; filtreler ve sayfa adres satırında tutulur (bağlantı paylaşılabilir). "Rapor dışa aktarıldı" kaydı tür, biçim, aralık ve satır sayısıyla özetlenir.
 
 **f) Acil durum (P1)** — görünür **sorumluluk reddi bandı** (“Bu modül fiziksel alarm/sensör/turnikeye bağlı değildir…”), **Acil durum başlat** (tehlikeli buton + onay), durum: içeride görünen kişi listesi (ad, tür, durum: kontrol edildi / tahliye edildi / henüz doğrulanmadı), **Olayı sonlandır**, olay raporu.
 
-**API:** `GET/POST/PATCH /users`, `PUT /users/:id/roles`, `GET/POST/PATCH /departments`, `PUT /departments/:id/manager`, rapor ve audit uç noktaları (Hafta 6).
+**API:** `GET/POST/PATCH /users`, `PUT /users/:id/roles`, `GET/POST/PATCH /departments`, `PUT /departments/:id/manager`, `GET /reports/occupancy|summary`, `GET /reports/:type`, `GET /reports/:type/export`, `GET /audit-logs` (Hafta 6).
 
 ---
 
 ### 3.3 Resepsiyon (issue #15)
 **Rol:** RECEPTION (+ ADMIN) · **Çerçeve:** tablet yatay ve masaüstü
 
-**Menü:** Bugünkü ziyaretler · QR tarama · Davetsiz kayıt · Kargo
+**Menü:** Bugünkü ziyaretler · QR tarama · Davetsiz kayıt · Devam incelemesi · Kargo · Raporlar
 
 **a) Bugünkü ziyaretler**
 - Tablo/kart listesi: ziyaretçi adı, şirket, ev sahibi, planlanan saat, **durum rozeti**, hızlı eylem (**Giriş**, **Çıkış**)
 - Üstte arama + durum sekmeleri (Tümü / Bekleyenler / İçeridekiler / Ayrılanlar)
 - Satıra tıklayınca **ziyaret detayı:** bilgiler, zaman çizelgesi (davet, giriş, çıkış), tarama kayıtları
+- Tablonun üstünde **anlık doluluk kartı** (Hafta 6): içerideki çalışan, içerideki ziyaretçi, toplam, son güncelleme; 30 saniyede bir tazelenir
 
 **b) QR tarama**
 - Büyük kamera alanı + **elle QR kodu girme** alanı (kamera çalışmazsa)
@@ -114,7 +119,7 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 - *Yeni kargo formu:* alıcı (çalışan seçimi), açıklama, geliş zamanı
 - *Teslim modalı:* teslim alan kişi adı, zaman, **Teslim et**; ayrıca iade/iptal eylemi
 
-**API:** `GET /reception/today`, `POST /reception/scan`, `POST /reception/manual`, `POST /reception/walk-ins`, `POST/GET /parcels`, `POST /parcels/:id/deliver|return|cancel` (Hafta 5).
+**API:** `GET /reception/today`, `POST /reception/scan`, `POST /reception/manual`, `POST /reception/walk-ins`, `POST/GET /parcels`, `POST /parcels/:id/deliver|return|cancel` (Hafta 5), `GET /reports/occupancy`, ziyaret ve kargo raporları (Hafta 6).
 
 ---
 
@@ -171,7 +176,7 @@ Büyük yazı, büyük dokunmatik butonlar, **her ekranda tek ana eylem**, **60 
 
 - **Ekibim:** departman üyeleri tablosu (ad, durum); ziyaretçi bilgisinde yalnızca ad/şirket
 - **Onay bekleyenler:** izin ve düzeltme talepleri listesi, her satırda **Onayla / Reddet** (red için gerekçe alanı); kendi talebinde onay butonu **yok**
-- **Departman raporları:** devam ve ziyaretçi özeti, tarih aralığı, Excel/PDF
+- **Departman raporları:** devam ve ziyaretçi özeti, tarih aralığı, Excel/PDF (Hafta 6: Raporlar ekranı, yalnızca yönettiği departman, departman seçimi yok)
 
 ## 4. Çizim sırası ve süre
 

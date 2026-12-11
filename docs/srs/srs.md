@@ -329,7 +329,7 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 - [ ] Yetkisiz kullanıcı API üzerinden başka rolün/kullanıcının verisine erişemiyor (SEC-01)
 - [x] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES) ([Hafta 4](../demo/hafta4/README.md), [Hafta 5](../demo/hafta5/README.md) demoları)
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03)
-- [ ] Dashboard verileri gerçek veritabanı kayıtlarıyla tutarlı (RPT-06)
+- [x] Dashboard verileri gerçek veritabanı kayıtlarıyla tutarlı (RPT-06) (`reports.int.test.js` elle hesaplanan değerlerle; [Hafta 6 demosunda](../demo/hafta6/README.md) SQL karşılaştırması)
 - [ ] Acil durum ekranı içerideki kişileri listeliyor ve tahliye durumlarını kaydediyor (EMG-02, EMG-04)
 - [ ] Bildirim, audit log, veri saklama ve yedekleme akışları test edilmiş (NTF, AUD, REL-03)
 - [ ] 30–40 eşzamanlı kullanıcı senaryosu çalıştırılmış ve sonuçları raporlanmış (PERF-01)
@@ -346,3 +346,4 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 | 5 | Otomatik rezervasyon iptal kuralı süresi | Uygulandı (K14, ekip onayı bekliyor): başlangıçtan 15 dk sonra kullanım onayı (`checkedInAt`) yoksa `AUTO_CANCELLED`, sahibine bildirim; süre `RESERVATION_NO_SHOW_MINUTES`. Kullanım onayı başlangıçtan 15 dk önce açılır. `docs/api/api-sozlesmesi.md` 15.4 |
 | 6 | Saklama süreleri | KVKK danışmanı onayıyla Hafta 7'de netleşecek |
 | 7 | Performans hedefleri | Test ortamı kurulunca danışmanla kararlaştırılacak |
+| 8 | Rapor kapsamı ve tanımları | Uygulandı (K16–K19, ekip onayı bekliyor): kapsam role göre (yönetici yalnızca departmanı, resepsiyon ziyaret ve kargo, çalışan yok); raporlarda yalnızca ad ve departman, en fazla 92 gün ve 5000 satır; "içeride" bugün açılmış kayıtlarla sayılır; oda kullanımı iş günleri 08:00–18:00. `docs/api/api-sozlesmesi.md` 16 |

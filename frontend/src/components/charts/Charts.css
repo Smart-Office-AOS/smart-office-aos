@@ -16,6 +16,8 @@
 .column-chart__body {
   display: flex;
   gap: 8px;
+  /* En yüksek sütunun etiketi başlığa binmesin */
+  padding-top: 18px;
 }
 
 .column-chart__axis {
@@ -158,7 +160,7 @@
 /* --- Sayı kartları --- */
 .stat-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
 }
 

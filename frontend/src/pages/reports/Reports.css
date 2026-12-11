@@ -74,6 +74,11 @@
   gap: 24px;
 }
 
+/* Aralığı grid gap verir; portaldeki ".card + .card" boşluğu burada uygulanmaz */
+.dashboard__grid > .card + .card {
+  margin-top: 0;
+}
+
 .dashboard__updated {
   font-size: 13px;
   color: var(--color-text-muted);
