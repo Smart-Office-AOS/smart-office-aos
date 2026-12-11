@@ -41,7 +41,7 @@ export default function VerifyEmailPage() {
               </div>
             </div>
           </div>
-          <Link to="/login" className="btn btn-primary login-submit">Giriş sayfasına git</Link>
+          <Link to="/login" className="btn btn-primary btn-link login-submit">Giriş sayfasına git</Link>
         </>
       )}
     </AccountCard>

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { addMinutesToInput, formatDateTime, formatRange, istanbulInputToIso, startOfTodayIso, toIstanbulInput } from './datetime'
+import { addMinutesToInput, formatDateTime, formatRange, istanbulDateKey, istanbulInputToIso, startOfTodayIso, toIstanbulInput } from './datetime'
 
 describe('tarih yardımcıları (UTC <-> Europe/Istanbul)', () => {
   it('form girişini İstanbul saati kabul edip UTC ISO\'ya çevirir', () => {
     expect(istanbulInputToIso('2030-03-10T14:00')).toBe('2030-03-10T11:00:00.000Z')
     expect(istanbulInputToIso('2030-01-01T01:30')).toBe('2029-12-31T22:30:00.000Z')
+  })
+
+  it('UTC anını İstanbul gününe çevirir (gece yarısından sonra ertesi gün)', () => {
+    expect(istanbulDateKey('2026-12-11T22:30:00.000Z')).toBe('2026-12-12')
+    expect(istanbulDateKey('2026-12-11T20:59:00.000Z')).toBe('2026-12-11')
   })
 
   it('geçersiz girişte null döner', () => {

@@ -132,11 +132,14 @@ describe('Acil durum', () => {
 
     const first = await api(reception, ['RECEPTION']).patch(path, { status: 'CHECKED' });
     expect(first.status).toBe(200);
-    expect(first.body.data).toMatchObject({ status: 'CHECKED', markedBy: `${reception.firstName} ${reception.lastName}`, changeCount: 1 });
+    // Yanıt güncel olaydır: ekran sayaçları ve liste bununla yenilenir.
+    expect(first.body.data).toMatchObject({ id: body.data.id, status: 'ACTIVE', counts: { CHECKED: 1, UNVERIFIED: 2 } });
+    const marked = (res) => res.body.data.people.find((item) => item.id === person.id);
+    expect(marked(first)).toMatchObject({ status: 'CHECKED', markedBy: `${reception.firstName} ${reception.lastName}`, changeCount: 1 });
 
     await api(admin, ['ADMIN']).patch(path, { status: 'EVACUATED' });
     const again = await api(admin, ['ADMIN']).patch(path, { status: 'EVACUATED' });
-    expect(again.body.data.changeCount).toBe(2);
+    expect(marked(again).changeCount).toBe(2);
 
     const changes = await prisma.emergencyStatusChange.findMany({ where: { personId: person.id }, orderBy: { changedAt: 'asc' } });
     expect(changes.map((change) => [change.fromStatus, change.toStatus])).toEqual([

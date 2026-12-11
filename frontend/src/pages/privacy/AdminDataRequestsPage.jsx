@@ -84,7 +84,7 @@ function DecisionModal({ request, onClose, onDecided }) {
         id="data-request-note"
         label="Not"
         error={error}
-        hint={request.type === 'RECTIFICATION' ? 'Onayda ve retde zorunlu. Talep sahibi bu notu görür.' : 'Retde zorunlu. Talep sahibi bu notu görür.'}
+        hint={request.type === 'RECTIFICATION' ? 'Onaylarken ve reddederken zorunlu. Talep sahibi bu notu görür.' : 'Reddederken zorunlu. Talep sahibi bu notu görür.'}
       >
         <textarea id="data-request-note" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </FormField>

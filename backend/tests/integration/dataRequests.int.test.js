@@ -108,7 +108,7 @@ test('Çalışan kendisi için erişim talebi açmalı; ADMIN onaylayınca JSON 
 
   const audits = await prisma.auditLog.findMany({ where: { entityId: req.id }, orderBy: { createdAt: 'asc' } });
   expect(audits.map((a) => a.action)).toEqual(['DATA_REQUEST_CREATED', 'DATA_REQUEST_DECIDED', 'REPORT_EXPORTED']);
-  expect(audits[1].metadata).toMatchObject({ type: 'ACCESS', decision: 'APPROVED', anonymized: false });
+  expect(audits[1].metadata).toMatchObject({ type: 'ACCESS', decision: 'APPROVED', anonymized: false, exported: true });
 });
 
 test('Resepsiyon ziyaretçi adına silme talebi açmalı; onayda ziyaretçi anonimleşmeli, ziyaret kalmalı', async () => {
@@ -148,7 +148,7 @@ test('Resepsiyon ziyaretçi adına silme talebi açmalı; onayda ziyaretçi anon
   expect(await prisma.visit.count({ where: { visitorId: visitor.id } })).toBe(1);
 
   const audit = await prisma.auditLog.findFirst({ where: { entityId: id, action: 'DATA_REQUEST_DECIDED' } });
-  expect(audit.metadata).toMatchObject({ subjectType: 'VISITOR', anonymized: true });
+  expect(audit.metadata).toMatchObject({ subjectType: 'VISITOR', anonymized: true, exported: false });
 
   // Anonim ziyaretçiye yeni talep açılamaz, aramada da görünmez.
   const after = await api(reception).post('/', {

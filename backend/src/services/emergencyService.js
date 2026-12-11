@@ -241,8 +241,8 @@ async function markPerson(actor, eventId, personId, { status }) {
     });
   });
 
-  const row = await prisma.emergencyPerson.findUnique({ where: { id: personId }, select: PERSON_SELECT });
-  return toPerson(row);
+  // Ekran sayaçları ve başka görevlilerin işaretlemeleriyle birlikte güncel olayı döner (API §17).
+  return loadEvent(eventId);
 }
 
 async function end(actor, eventId, { note } = {}) {

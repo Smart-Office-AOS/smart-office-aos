@@ -52,7 +52,7 @@ export default function ResetPasswordPage() {
             <p>Yeni parolanızla giriş yapabilirsiniz. Güvenliğiniz için tüm açık oturumlarınız kapatıldı.</p>
           </div>
         </div>
-        <Link to="/login" className="btn btn-primary login-submit">Giriş yap</Link>
+        <Link to="/login" className="btn btn-primary btn-link login-submit">Giriş yap</Link>
       </AccountCard>
     )
   }
@@ -68,7 +68,7 @@ export default function ResetPasswordPage() {
         </div>
       )}
       {invalidLink ? (
-        <Link to="/forgot-password" className="btn btn-primary login-submit">Yeni bağlantı iste</Link>
+        <Link to="/forgot-password" className="btn btn-primary btn-link login-submit">Yeni bağlantı iste</Link>
       ) : (
         <form className="login-form" onSubmit={submit} noValidate>
           <div className="form-field">

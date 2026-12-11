@@ -368,15 +368,17 @@ async function decide(actor, id, { decision, note }, now = new Date()) {
       throw httpError(409, 'DATA_REQUEST_ALREADY_DECIDED', 'Bu talep için zaten karar verilmiş.');
     }
 
+    // Erişim onayında döküm karar yanıtıyla verilir; bu da denetimde görünsün.
+    const withExport = decision === 'APPROVED' && row.type === 'ACCESS';
     await auditService.recordFor(tx, actor, {
       action: AUDIT_ACTIONS.DATA_REQUEST_DECIDED,
       entityType: ENTITY_TYPES.DATA_REQUEST,
       entityId: id,
-      metadata: { type: row.type, subjectType: row.subjectType, decision, anonymized },
+      metadata: { type: row.type, subjectType: row.subjectType, decision, anonymized, exported: withExport },
     });
 
     const updated = await tx.dataRequest.findUnique({ where: { id }, include: requestInclude });
-    const exported = decision === 'APPROVED' && row.type === 'ACCESS' ? await buildExport(tx, updated, now) : null;
+    const exported = withExport ? await buildExport(tx, updated, now) : null;
     return { updated, exported };
   });
 

@@ -29,6 +29,15 @@ export const AUDIT_ACTION_LABELS = {
   RESERVATION_CANCELLED: 'Rezervasyon iptal edildi',
   RESERVATION_AUTO_CANCELLED: 'Rezervasyon otomatik iptal edildi',
   REPORT_EXPORTED: 'Rapor dışa aktarıldı',
+  EMERGENCY_STARTED: 'Acil durum başlatıldı',
+  EMERGENCY_PERSON_MARKED: 'Tahliye durumu işaretlendi',
+  EMERGENCY_ENDED: 'Acil durum sonlandırıldı',
+  PASSWORD_RESET: 'Parola sıfırlandı',
+  EMAIL_VERIFIED: 'E-posta doğrulandı',
+  VERIFICATION_SENT: 'Doğrulama e-postası gönderildi',
+  DATA_REQUEST_CREATED: 'KVKK talebi oluşturuldu',
+  DATA_REQUEST_DECIDED: 'KVKK talebi karara bağlandı',
+  RETENTION_APPLIED: 'Saklama süresi uygulandı',
 }
 
 export const ENTITY_TYPE_LABELS = {
@@ -44,6 +53,9 @@ export const ENTITY_TYPE_LABELS = {
   RESOURCE: 'Oda/masa',
   RESERVATION: 'Rezervasyon',
   REPORT: 'Rapor',
+  EMERGENCY: 'Acil durum',
+  DATA_REQUEST: 'KVKK talebi',
+  RETENTION: 'Saklama',
 }
 
 const STATUS_LABELS = {
@@ -56,7 +68,15 @@ const STATUS_LABELS = {
   EXPIRED: 'Süresi doldu',
   APPROVED: 'Onaylandı',
   REJECTED: 'Reddedildi',
+  UNVERIFIED: 'Doğrulanmadı',
+  CHECKED: 'Kontrol edildi',
+  EVACUATED: 'Tahliye edildi',
 }
+
+// Hafta 7: doğrulama e-postası gerekçeleri ve KVKK talep türleri
+const VERIFICATION_REASON_LABELS = { USER_CREATED: 'Yeni hesap', EMAIL_CHANGED: 'E-posta değişti', RESENT: 'Yeniden gönderildi' }
+const DATA_REQUEST_TYPE_LABELS = { ACCESS: 'Erişim', RECTIFICATION: 'Düzeltme', ERASURE: 'Silme' }
+const SUBJECT_TYPE_LABELS = { EMPLOYEE: 'Çalışan', VISITOR: 'Ziyaretçi' }
 
 const SCAN_TYPE_LABELS = { CHECK_IN: 'Giriş', CHECK_OUT: 'Çıkış' }
 
@@ -94,12 +114,35 @@ export const METADATA_LABELS = {
   format: 'Biçim',
   departmentId: 'Departman',
   rows: 'Satır sayısı',
+  personId: 'Kişi kaydı',
+  subjectType: 'Talep sahibi',
+  anonymized: 'Anonimleştirildi',
+  exported: 'Döküm verildi',
+  revokedSessions: 'Kapatılan oturum',
+  employees: 'Çalışan',
+  visitors: 'Ziyaretçi',
+  total: 'Toplam',
+  UNVERIFIED: 'Doğrulanmadı',
+  CHECKED: 'Kontrol edildi',
+  EVACUATED: 'Tahliye edildi',
+  loginAttempts: 'Silinen giriş denemesi',
+  notifications: 'Silinen bildirim',
+  sessions: 'Silinen oturum',
+  accountTokens: 'Silinen hesap bağlantısı',
+  days: 'Saklama süreleri (gün)',
 }
 
 // Rapor dışa aktarma kaydında from/to "önceki/yeni" değil, rapor aralığıdır (Hafta 6).
 const REPORT_METADATA_LABELS = { type: 'Rapor', from: 'Aralık başlangıcı', to: 'Aralık bitişi' }
-const REPORT_TYPE_LABELS = { visits: 'Ziyaret', attendance: 'Devam', parcels: 'Kargo', reservations: 'Rezervasyon' }
-const REPORT_FORMAT_LABELS = { xlsx: 'Excel', pdf: 'PDF' }
+const REPORT_TYPE_LABELS = {
+  visits: 'Ziyaret',
+  attendance: 'Devam',
+  parcels: 'Kargo',
+  reservations: 'Rezervasyon',
+  emergency: 'Acil durum',
+  'data-access': 'KVKK veri dökümü',
+}
+const REPORT_FORMAT_LABELS = { xlsx: 'Excel', pdf: 'PDF', json: 'JSON' }
 
 export function metadataLabel(action, key) {
   if (action === 'REPORT_EXPORTED' && REPORT_METADATA_LABELS[key]) return REPORT_METADATA_LABELS[key]
@@ -121,6 +164,9 @@ export function formatMetadataValue(key, value, action) {
   if (action === 'REPORT_EXPORTED' && key === 'format') return REPORT_FORMAT_LABELS[value] ?? value
   if (typeof value === 'boolean') return value ? 'Evet' : 'Hayır'
   if (key === 'scanType') return SCAN_TYPE_LABELS[value] ?? value
+  if (action === 'VERIFICATION_SENT' && key === 'reason') return VERIFICATION_REASON_LABELS[value] ?? value
+  if (action?.startsWith('DATA_REQUEST_') && key === 'type') return DATA_REQUEST_TYPE_LABELS[value] ?? value
+  if (key === 'subjectType') return SUBJECT_TYPE_LABELS[value] ?? value
   if (typeof value === 'string' && STATUS_LABELS[value]) return STATUS_LABELS[value]
   if (Array.isArray(value)) return value.join(', ')
   if (typeof value === 'object') return JSON.stringify(value)
@@ -134,6 +180,26 @@ export function summarize(entry) {
     const rows = typeof meta.rows === 'number' ? `${meta.rows} satır` : null
     const range = meta.from && meta.to ? `${meta.from} – ${meta.to}` : null
     return [REPORT_TYPE_LABELS[meta.type], REPORT_FORMAT_LABELS[meta.format], range, rows].filter(Boolean).join(' · ')
+  }
+  if (entry.action.startsWith('DATA_REQUEST_')) {
+    const decision = meta.decision ? formatMetadataValue('', meta.decision) : null
+    return [DATA_REQUEST_TYPE_LABELS[meta.type], SUBJECT_TYPE_LABELS[meta.subjectType], decision].filter(Boolean).join(' · ')
+  }
+  if (['EMERGENCY_STARTED'].includes(entry.action) && typeof meta.employees === 'number') {
+    return `${meta.employees} çalışan · ${meta.visitors ?? 0} ziyaretçi`
+  }
+  if (entry.action === 'EMERGENCY_ENDED' && typeof meta.total === 'number') {
+    return `${meta.total} kişi · ${meta.UNVERIFIED ?? 0} doğrulanmadı`
+  }
+  if (entry.action === 'VERIFICATION_SENT' && meta.reason) return VERIFICATION_REASON_LABELS[meta.reason] ?? meta.reason
+  if (entry.action === 'RETENTION_APPLIED') {
+    return [
+      meta.visitors ? `${meta.visitors} ziyaretçi anonimleşti` : null,
+      meta.loginAttempts ? `${meta.loginAttempts} giriş denemesi` : null,
+      meta.notifications ? `${meta.notifications} bildirim` : null,
+      meta.sessions ? `${meta.sessions} oturum` : null,
+      meta.accountTokens ? `${meta.accountTokens} bağlantı silindi` : null,
+    ].filter(Boolean).join(' · ')
   }
   if (entry.action === 'MANUAL_OVERRIDE') {
     const type = SCAN_TYPE_LABELS[meta.scanType] ?? ''

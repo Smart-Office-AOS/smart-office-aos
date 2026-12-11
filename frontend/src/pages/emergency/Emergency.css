@@ -222,6 +222,20 @@
   cursor: pointer;
 }
 
+/* Dar telefonlarda üç düğme yan yana sığsın: "Doğrulanmadı" taşmasın */
+@media (max-width: 480px) {
+  .emergency-person__actions {
+    gap: 4px;
+  }
+
+  .emergency-mark {
+    padding: 6px 2px;
+    font-size: 13px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+}
+
 .emergency-mark:hover:not(:disabled) {
   background: var(--color-bg-subtle);
 }

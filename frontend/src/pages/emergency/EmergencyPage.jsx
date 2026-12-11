@@ -22,7 +22,7 @@ import {
 } from '../../api/emergencies'
 import { useApiResource } from '../../hooks/useApiResource'
 import { useAutoRefresh } from '../../hooks/useAutoRefresh'
-import { formatDateTime, formatTime } from '../../utils/datetime'
+import { formatDateTime, formatTime, istanbulDateKey } from '../../utils/datetime'
 import { saveBlob } from '../../utils/download'
 import { DISCLAIMER, EVACUATION_STATUS, STATUS_ORDER } from './emergencyLabels'
 import './Emergency.css'
@@ -200,7 +200,7 @@ function History({ refreshKey }) {
     setDownloading(item.id)
     try {
       const blob = await downloadEmergencyReport(item.id)
-      saveBlob(blob, `acil-durum-${item.startedAt.slice(0, 10)}.pdf`)
+      saveBlob(blob, `acil-durum-${istanbulDateKey(item.startedAt)}.pdf`)
     } catch (error) {
       toast.error(error.message)
     } finally {
