@@ -16,6 +16,8 @@ Bulut tabanlı ziyaretçi, çalışan devam, kargo ve ofis rezervasyon yönetim 
 
 React (Vite) · Node.js / Express · PostgreSQL · Prisma · Socket.IO · Firebase Cloud Messaging + SMTP · Jest · Supertest · Playwright · k6 · Docker · GitHub Actions
 
+> Hafta 7 durumu: bildirimler arayüzde periyodik sorguyla gelir (K11); Socket.IO ve Firebase Cloud Messaging bağlanmadı. Playwright ve k6 Hafta 8 testlerinde kullanılacak.
+
 Mimari: **modüler monolit** (tek backend, tek veritabanı). Mobil için PWA/responsive web; native uygulama yok.
 
 ## Klasör Yapısı
@@ -46,6 +48,7 @@ cd backend
 cp .env.example .env
 npm install
 npx prisma migrate dev
+npm run db:seed   # test kullanıcıları, departmanlar, kiosk, oda/masalar
 npm run dev
 
 # Frontend (yeni terminal)
@@ -109,11 +112,11 @@ npm run dev
 - [x] Davet oluşturulur, QR gönderilir, geçerli QR ile giriş/çıkış yapılır
 - [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş, değiştirilmiş QR reddedilir
 - [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı olur
-- [ ] Yetkisiz kullanıcı başka rolün/kullanıcının verisine API'den erişemez
+- [x] Yetkisiz kullanıcı başka rolün/kullanıcının verisine API'den erişemez ([rota erişim testi](backend/tests/integration/routeAccess.int.test.js) ve modül IDOR testleri, Hafta 7 genel kontrol)
 - [x] Devam, kargo ve rezervasyon akışları uçtan uca çalışır
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir
 - [x] Dashboard verileri veritabanıyla tutarlıdır
-- [ ] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder
+- [x] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder ([Hafta 7 demosu](docs/demo/hafta7/README.md))
 - [ ] Audit log, bildirim ve yedek geri yükleme test edilmiştir
 - [ ] Kurulum ve demo başka bir bilgisayarda tekrarlanabilir
 

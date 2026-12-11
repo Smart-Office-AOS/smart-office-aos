@@ -4,7 +4,11 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--color-bg);
+  /* Hafif mavi ışık: düz griden daha sıcak, yazının arkasında değil (#149) */
+  background:
+    radial-gradient(60rem 30rem at 15% -10%, rgb(37 99 235 / 0.1), transparent 70%),
+    radial-gradient(50rem 28rem at 110% 110%, rgb(37 99 235 / 0.07), transparent 70%),
+    var(--color-bg);
 }
 
 .login-main {
@@ -20,8 +24,8 @@
   padding: 32px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-overlay);
 }
 
 .login-brand {
@@ -145,8 +149,42 @@
   font-weight: 500;
   color: var(--color-primary);
   text-decoration: none;
-  cursor: not-allowed;
-  opacity: 0.7;
+}
+
+.login-forgot:hover {
+  text-decoration: underline;
+}
+
+/* Hesap ekranları (Hafta 7): başarı bildirimi ve girişe dönüş bağlantısı */
+.login-alert--success {
+  border-color: var(--color-success-border);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.login-alert--success p {
+  color: var(--color-text);
+}
+
+.login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.login-back:hover {
+  text-decoration: underline;
+}
+
+.login-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
 }
 
 /* Solda ikon olan giriş alanı */

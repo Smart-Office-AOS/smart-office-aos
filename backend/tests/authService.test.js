@@ -60,6 +60,7 @@ describe('Authentication Service Tests', () => {
       email: 'admin@smartoffice.test',
       passwordHash,
       status: 'ACTIVE',
+      emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
       firstName: 'Test',
       lastName: 'Admin',
       roles: [{ role: { name: 'ADMIN' } }],
@@ -93,6 +94,7 @@ describe('Authentication Service Tests', () => {
       id: 'user-123',
       passwordHash,
       status: 'ACTIVE',
+      emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
     });
 
     await expect(
@@ -158,6 +160,7 @@ describe('Authentication Service Tests', () => {
         id: 'user-123',
         email: 'admin@smartoffice.test',
         status: 'ACTIVE',
+        emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
         roles: [{ role: { name: 'ADMIN' } }],
       },
     });
@@ -210,6 +213,7 @@ describe('Authentication Service Tests', () => {
         id: 'user-123',
         email: 'admin@smartoffice.test',
         status: 'ACTIVE',
+        emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
         roles: [{ role: { name: 'ADMIN' } }],
       },
     });
@@ -242,6 +246,7 @@ describe('Authentication Service Tests', () => {
       expiresAt: new Date(Date.now() + 86400000),
       user: {
         status: 'ACTIVE',
+        emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
         roles: [],
       },
     });
@@ -271,6 +276,7 @@ describe('Authentication Service Tests', () => {
       expiresAt: new Date(Date.now() + 86400000),
       user: {
         status: 'ACTIVE',
+        emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
         roles: [],
       },
     });
@@ -291,6 +297,7 @@ describe('Authentication Service Tests', () => {
       expiresAt: new Date(Date.now() - 1000),
       user: {
         status: 'ACTIVE',
+        emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
         roles: [],
       },
     });
@@ -336,6 +343,7 @@ describe('Authentication Service Tests', () => {
         email: 'admin@smartoffice.test',
         passwordHash: await bcrypt.hash(password, 4),
         status: 'ACTIVE',
+        emailVerifiedAt: new Date('2026-01-01T00:00:00Z'),
         firstName: 'Test',
         lastName: 'Admin',
         roles: [{ role: { name: 'ADMIN' } }],

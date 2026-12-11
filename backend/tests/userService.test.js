@@ -12,10 +12,13 @@ jest.mock('../src/config/prisma', () => ({
   userRole: { deleteMany: jest.fn(), createMany: jest.fn() },
   session: { updateMany: jest.fn() },
   auditLog: { create: jest.fn() },
+  accountToken: { updateMany: jest.fn(), create: jest.fn() },
 }));
+jest.mock('../src/services/mailService', () => ({ queueAccountEmail: jest.fn() }));
 
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
+const mailService = require('../src/services/mailService');
 const {
   listUsers,
   getUser,
@@ -113,6 +116,24 @@ describe('Kullanıcı servisi (#38)', () => {
         data: expect.objectContaining({ actorId: ADMIN_ID, action: 'USER_CREATED' }),
       });
       expect(JSON.stringify(prisma.auditLog.create.mock.calls)).not.toContain('Gecici123!');
+    });
+
+    test('Doğrulama bağlantısı üretilmeli, denetime yazılmalı ve işlemden sonra e-postayla gitmeli (K22)', async () => {
+      prisma.user.create.mockImplementation(({ data }) => Promise.resolve({ ...dbUser(), ...data, roles: [] }));
+
+      const result = await createUser(input, actor);
+
+      expect(result.emailVerifiedAt).toBeNull();
+      const token = prisma.accountToken.create.mock.calls[0][0].data;
+      expect(token).toMatchObject({ purpose: 'EMAIL_VERIFICATION', email: 'yeni@smartoffice.test' });
+      expect(token.expiresAt - token.createdAt).toBe(24 * 60 * 60 * 1000);
+      expect(prisma.auditLog.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ action: 'VERIFICATION_SENT', metadata: { reason: 'USER_CREATED' } }),
+      });
+      const mail = mailService.queueAccountEmail.mock.calls[0][0];
+      expect(mail.purpose).toBe('EMAIL_VERIFICATION');
+      expect(mail.link).toMatch(/\/verify-email\?token=/);
+      expect(mail.link).not.toContain(token.tokenHash);
     });
 
     test('Kayıtlı e-posta 409', async () => {

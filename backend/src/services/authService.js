@@ -23,6 +23,17 @@ const LOCK_DURATION_MS = 15 * 60 * 1000;
 // Kayıtlı olmayan e-postada karşılaştırılacak sahte hash (kullanıcı parolalarıyla aynı maliyet).
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 12);
 
+// K22: e-postası doğrulanmamış hesap giriş yapamaz. Yalnızca parola doğruysa döner,
+// böylece yanıttan parolanın doğru olup olmadığı başkası tarafından öğrenilemez.
+class EmailNotVerifiedError extends Error {
+  constructor() {
+    super('E-posta adresiniz doğrulanmamış. Size gönderilen doğrulama bağlantısını açın ya da yöneticinizden yeni bağlantı isteyin.');
+    this.name = 'EmailNotVerifiedError';
+    this.statusCode = 403;
+    this.code = 'EMAIL_NOT_VERIFIED';
+  }
+}
+
 class AccountLockedError extends Error {
   constructor(retryAfterSeconds) {
     const minutes = Math.ceil(retryAfterSeconds / 60);
@@ -123,6 +134,11 @@ async function login({ email, password, ipAddress, userAgent }) {
   const success = Boolean(
     user && passwordMatches && user.status === 'ACTIVE'
   );
+
+  // Doğrulanmamış hesap: deneme hatalı sayılmaz (kilide eklenmez), oturum da açılmaz.
+  if (success && !user.emailVerifiedAt) {
+    throw new EmailNotVerifiedError();
+  }
 
   await prisma.loginAttempt.create({
     data: {
@@ -294,5 +310,6 @@ module.exports = {
   refreshSession,
   logout,
   AccountLockedError,
+  EmailNotVerifiedError,
   MAX_FAILED_ATTEMPTS,
 };

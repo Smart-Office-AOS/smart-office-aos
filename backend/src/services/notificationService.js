@@ -14,6 +14,10 @@ const NOTIFICATION_TYPES = Object.freeze({
   ATTENDANCE_REVIEW_DECIDED: 'ATTENDANCE_REVIEW_DECIDED',
   RESERVATION_CANCELLED: 'RESERVATION_CANCELLED',
   PARCEL_ARRIVED: 'PARCEL_ARRIVED',
+  EMERGENCY_STARTED: 'EMERGENCY_STARTED',
+  EMERGENCY_ENDED: 'EMERGENCY_ENDED',
+  DATA_REQUEST_CREATED: 'DATA_REQUEST_CREATED',
+  DATA_REQUEST_DECIDED: 'DATA_REQUEST_DECIDED',
 });
 
 const RETRY_DELAYS_MS = [200, 1000];
@@ -49,7 +53,7 @@ async function notify(userIds, notification, { db = prisma, logger = console, de
   try {
     rows = ids.map((id) => toRow(id, notification));
   } catch (error) {
-    logger.error('Bildirim oluşturulamadı:', error.message);
+    logger.error('Bildirim oluşturulamadı:', error.code || error.name);
     return 0;
   }
 
@@ -60,7 +64,8 @@ async function notify(userIds, notification, { db = prisma, logger = console, de
     } catch (error) {
       if (attempt >= delays.length) {
         // Kişisel veri yazmadan yalnızca tür ve hata
-        logger.error('Bildirim yazılamadı:', { type: notification.type, error: error.message });
+        // Prisma mesajı satır verisini (başlık, gövde) içerebilir; yalnızca kod yazılır (#150)
+        logger.error('Bildirim yazılamadı:', { type: notification.type, error: error.code || error.name });
         return 0;
       }
       await wait(delays[attempt]);

@@ -2,12 +2,15 @@
 // rolü olmayan bölüm 403, kapsam dışı departman 404.
 const express = require('express');
 const { z } = require('zod');
-const { authenticateToken } = require('../middleware/authMiddleware');
+const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 const reportService = require('../services/reportService');
 const reportExportService = require('../services/reportExportService');
 
 const router = express.Router();
 router.use(authenticateToken);
+// Rapor rolü olmayan (yalnızca EMPLOYEE) istek, sorgu doğrulamasından önce 403 alır (#150).
+// Hangi rolün hangi bölümü gördüğü serviste kalır.
+router.use(authorizeRoles('ADMIN', 'RECEPTION', 'DEPT_MANAGER'));
 
 const viewer = (req) => ({ id: req.user.id, roles: req.user.roles, ipAddress: req.ip });
 

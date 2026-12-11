@@ -329,3 +329,55 @@ describe('Kargo e-postası (#122)', () => {
     await expect(deliverParcelNotice(details, { transport: null })).resolves.toEqual({ sent: false, attempts: 0 });
   });
 });
+
+describe('Hesap e-postaları (#141, #142)', () => {
+  const { buildAccountEmail, deliverAccountEmail } = require('../src/services/mailService');
+  const LINK = 'http://localhost:5173/reset-password?token=abc_DEF-123';
+  const input = {
+    userId: 'u1',
+    purpose: 'PASSWORD_RESET',
+    recipientName: 'Ayşe <Deneme>',
+    recipientEmail: 'ayse@ornek.test',
+    link: LINK,
+  };
+
+  test('bağlantı, süre ve uyarı metni bulunmalı; HTML kaçışlı olmalı', () => {
+    const mail = buildAccountEmail(input);
+    expect(mail.to).toBe('ayse@ornek.test');
+    expect(mail.subject).toBe('Parola sıfırlama isteği');
+    expect(mail.text).toContain(LINK);
+    expect(mail.text).toContain('30 dakika');
+    expect(mail.html).toContain('Ayşe &lt;Deneme&gt;');
+
+    const verify = buildAccountEmail({ ...input, purpose: 'EMAIL_VERIFICATION' });
+    expect(verify.text).toContain('24 saat');
+    expect(() => buildAccountEmail({ ...input, purpose: 'BILINMEYEN' })).toThrow();
+  });
+
+  test('gönderim hatasında bağlantı ve adres loglanmamalı; hata fırlatmamalı', async () => {
+    const transport = { sendMail: jest.fn().mockRejectedValue(Object.assign(new Error(`ret ${input.recipientEmail}`), { code: 'EENVELOPE' })) };
+    const logger = { warn: jest.fn(), error: jest.fn() };
+    const result = await deliverAccountEmail(input, { transport, logger, sleep: async () => {} });
+
+    expect(result).toEqual({ sent: false, attempts: 3 });
+    const logged = logger.warn.mock.calls.flat().join(' ');
+    expect(logged).not.toContain('abc_DEF-123');
+    expect(logged).not.toContain('ayse@ornek.test');
+  });
+
+  test('SMTP yoksa bağlantı yalnızca geliştirme ortamında loglanmalı', async () => {
+    const logger = { warn: jest.fn() };
+    const previous = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'test';
+      await deliverAccountEmail(input, { transport: null, logger });
+      expect(logger.warn).not.toHaveBeenCalled();
+
+      process.env.NODE_ENV = 'development';
+      await deliverAccountEmail(input, { transport: null, logger });
+      expect(logger.warn.mock.calls[0][0]).toContain(LINK);
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
+});

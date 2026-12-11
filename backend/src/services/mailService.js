@@ -292,6 +292,108 @@ function queueParcelNotice(input, options) {
   });
 }
 
+// Hesap e-postaları (Hafta 7): parola sıfırlama ve e-posta doğrulama. Bağlantı yalnızca
+// e-postanın gövdesinde bulunur; gönderim hatasında da loglanmaz.
+const ACCOUNT_MAIL_TEXTS = {
+  PASSWORD_RESET: {
+    subject: 'Parola sıfırlama isteği',
+    intro: 'Hesabınız için parola sıfırlama isteği aldık.',
+    action: 'Yeni parola belirle',
+    validity: 'Bağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir.',
+    ignore: 'Bu isteği siz yapmadıysanız e-postayı yok sayabilirsiniz; parolanız değişmez.',
+  },
+  EMAIL_VERIFICATION: {
+    subject: 'E-posta adresinizi doğrulayın',
+    intro: 'Smart Office hesabınız oluşturuldu. Giriş yapabilmek için e-posta adresinizi doğrulayın.',
+    action: 'E-postamı doğrula',
+    validity: 'Bağlantı 24 saat geçerlidir ve yalnızca bir kez kullanılabilir.',
+    ignore: 'Bu hesabı siz beklemiyorsanız yöneticinize haber verin.',
+  },
+};
+
+function buildAccountEmail({ purpose, recipientName, recipientEmail, link }) {
+  const texts = ACCOUNT_MAIL_TEXTS[purpose];
+
+  if (!texts) {
+    throw new Error(`Bilinmeyen hesap e-postası türü: ${purpose}`);
+  }
+
+  const text = [
+    `Merhaba ${recipientName},`,
+    '',
+    texts.intro,
+    '',
+    `${texts.action}: ${link}`,
+    '',
+    texts.validity,
+    texts.ignore,
+    '',
+    'Bu e-posta otomatik gönderilmiştir.',
+  ].join('\n');
+
+  const html = `<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>${escapeHtml(texts.subject)}</title></head>
+<body style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.5">
+  <p>Merhaba ${escapeHtml(recipientName)},</p>
+  <p>${escapeHtml(texts.intro)}</p>
+  <p><a href="${escapeHtml(link)}" style="display:inline-block;padding:10px 18px;background:#1d4ed8;color:#fff;text-decoration:none;border-radius:6px">${escapeHtml(texts.action)}</a></p>
+  <p style="font-size:13px;color:#555">Düğme çalışmazsa bu adresi tarayıcınıza yapıştırın:<br>${escapeHtml(link)}</p>
+  <p>${escapeHtml(texts.validity)}<br>${escapeHtml(texts.ignore)}</p>
+  <p style="font-size:12px;color:#777">Bu e-posta otomatik gönderilmiştir.</p>
+</body>
+</html>`;
+
+  return {
+    from: process.env.MAIL_FROM || 'Smart Office <no-reply@smartoffice.test>',
+    to: recipientEmail,
+    subject: texts.subject,
+    text,
+    html,
+  };
+}
+
+// En fazla 3 deneme, artan bekleme. Hiçbir durumda hata fırlatmaz.
+// SMTP yoksa bağlantı yalnızca NODE_ENV=development iken loglanır (yerel deneme için);
+// test ve üretimde bağlantı hiçbir yere yazılmaz.
+async function deliverAccountEmail(
+  { userId, ...details },
+  {
+    transport = getDefaultTransport(),
+    maxAttempts = MAX_ATTEMPTS,
+    baseDelayMs = BASE_RETRY_DELAY_MS,
+    sleep = wait,
+    logger = console,
+  } = {}
+) {
+  if (!transport) {
+    if (process.env.NODE_ENV === 'development') {
+      logger.warn(`SMTP ayarlı değil. Geliştirme bağlantısı (${details.purpose}, kullanıcı ${userId}): ${details.link}`);
+    }
+    return { sent: false, attempts: 0 };
+  }
+
+  const message = buildAccountEmail(details);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await transport.sendMail(message);
+      return { sent: true, attempts: attempt };
+    } catch (error) {
+      logger.warn(
+        `Hesap e-postası gönderilemedi (${details.purpose}, kullanıcı ${userId}, deneme ${attempt}/${maxAttempts}): ${describeError(error)}`
+      );
+      if (attempt < maxAttempts) await sleep(baseDelayMs * 2 ** (attempt - 1));
+    }
+  }
+  return { sent: false, attempts: maxAttempts };
+}
+
+function queueAccountEmail(input, options) {
+  setImmediate(() => {
+    deliverAccountEmail(input, options).catch(() => {});
+  });
+}
+
 module.exports = {
   buildInvitationEmail,
   deliverInvitation,
@@ -301,4 +403,7 @@ module.exports = {
   buildParcelArrivedEmail,
   deliverParcelNotice,
   queueParcelNotice,
+  buildAccountEmail,
+  deliverAccountEmail,
+  queueAccountEmail,
 };

@@ -1,6 +1,6 @@
 # Smart Office (AOS) – ER Diyagramı
 
-> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Acil durum ve KVKK talep tabloları ilgili haftalarda eklenecektir.
+> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Okunabilirlik için `createdAt` ve `updatedAt` zaman damgaları gösterilmez; her tabloda vardır. Hafta 7 genel kontrolünde (#150) diğer bütün alanlar şemayla karşılaştırıldı.
 
 ```mermaid
 erDiagram
@@ -27,10 +27,12 @@ erDiagram
         enum status
         datetime emailVerifiedAt
         uuid departmentId FK
+        string phone
     }
     ROLES {
         uuid id PK
         string name UK
+        string description
     }
     USER_ROLES {
         uuid userId PK
@@ -48,12 +50,15 @@ erDiagram
         string refreshTokenHash UK
         datetime expiresAt
         datetime revokedAt
+        string userAgent
+        string ipAddress
     }
     LOGIN_ATTEMPTS {
         uuid id PK
         string email
         string ipAddress
         boolean success
+        string userId FK
     }
     VISITORS {
         uuid id PK
@@ -61,6 +66,7 @@ erDiagram
         string email
         string phone
         string company
+        datetime anonymizedAt
     }
     VISITS {
         uuid id PK
@@ -72,6 +78,7 @@ erDiagram
         datetime scheduledEnd
         datetime checkedInAt
         datetime checkedOutAt
+        string purpose
     }
     INVITATIONS {
         uuid id PK
@@ -79,6 +86,7 @@ erDiagram
         enum status
         datetime sentAt
         int resendCount
+        datetime cancelledAt
     }
     QR_TOKENS {
         uuid id PK
@@ -89,6 +97,7 @@ erDiagram
         datetime validUntil
         enum status
         datetime usedAt
+        datetime revokedAt
     }
     QR_SCAN_LOGS {
         uuid id PK
@@ -97,6 +106,7 @@ erDiagram
         enum scanType
         enum result
         string reason
+        string ipAddress
     }
     AUDIT_LOGS {
         uuid id PK
@@ -105,6 +115,7 @@ erDiagram
         string entityType
         string entityId
         json metadata
+        string ipAddress
     }
 ```
 
@@ -158,6 +169,9 @@ erDiagram
         int checkInAccuracyM "koordinat saklanmaz"
         enum reviewStatus
         uuid reviewedById FK
+        int checkOutAccuracyM
+        datetime reviewedAt
+        string reviewNote
     }
     ATTENDANCE_CORRECTIONS {
         uuid id PK
@@ -168,6 +182,10 @@ erDiagram
         string reason
         enum status
         uuid decidedById FK
+        datetime previousCheckInAt
+        datetime previousCheckOutAt
+        datetime decidedAt
+        string decisionNote
     }
     LEAVE_REQUESTS {
         uuid id PK
@@ -177,6 +195,9 @@ erDiagram
         date endDate
         enum status
         uuid decidedById FK
+        string description
+        datetime decidedAt
+        string decisionNote
     }
     NOTIFICATIONS {
         uuid id PK
@@ -215,6 +236,8 @@ erDiagram
         datetime deliveredAt
         string deliveredToName "teslim alan kişi"
         uuid handedOverById FK
+        datetime statusChangedAt
+        string note
     }
     RESOURCES {
         uuid id PK
@@ -235,6 +258,8 @@ erDiagram
         enum status "ACTIVE | CANCELLED | AUTO_CANCELLED"
         datetime checkedInAt
         uuid cancelledById FK
+        datetime cancelledAt
+        string cancelReason
     }
 ```
 
@@ -242,6 +267,80 @@ Veritabanı kuralları:
 - `reservations`: aynı kaynakta zaman aralığı çakışan iki `ACTIVE` kayıt olamaz — `btree_gist` ile `EXCLUDE` kısıtı (`reservations_no_overlap`). Aralık yarı açıktır `[startAt, endAt)`: ardışık rezervasyonlar çakışmaz. Eşzamanlı isteklerden yalnızca biri kaydedilir (RES-03, REL-01).
 - `reservations`: `endAt > startAt`; `resources`: `capacity >= 1`.
 - `parcels`: `DELIVERED` durumunda `deliveredAt` ve `deliveredToName` zorunlu (PRC-04).
+
+## Hafta 7: acil durum, KVKK talepleri, hesap bağlantıları
+
+```mermaid
+erDiagram
+    USERS ||--o{ ACCOUNT_TOKENS : "sıfırlar / doğrular"
+    USERS ||--o{ EMERGENCY_EVENTS : "başlatır / sonlandırır"
+    EMERGENCY_EVENTS ||--o{ EMERGENCY_PEOPLE : "listeler"
+    USERS ||--o{ EMERGENCY_PEOPLE : "çalışan olarak"
+    VISITS ||--o{ EMERGENCY_PEOPLE : "ziyaretçi olarak"
+    EMERGENCY_PEOPLE ||--o{ EMERGENCY_STATUS_CHANGES : "geçmişi"
+    USERS ||--o{ DATA_REQUESTS : "talep eder / açar / karar verir"
+    VISITORS ||--o{ DATA_REQUESTS : "adına talep"
+
+    ACCOUNT_TOKENS {
+        uuid id PK
+        uuid userId FK
+        enum purpose "PASSWORD_RESET | EMAIL_VERIFICATION"
+        string tokenHash UK "SHA-256"
+        string email "doğrulamada gönderilen adres"
+        datetime expiresAt
+        datetime usedAt
+    }
+    EMERGENCY_EVENTS {
+        uuid id PK
+        enum status "ACTIVE | ENDED"
+        string note
+        uuid startedById FK
+        datetime startedAt
+        uuid endedById FK
+        datetime endedAt
+        string endNote
+    }
+    EMERGENCY_PEOPLE {
+        uuid id PK
+        uuid eventId FK
+        enum personType "EMPLOYEE | VISITOR"
+        uuid userId FK
+        uuid visitId FK
+        enum status "UNVERIFIED | CHECKED | EVACUATED"
+        uuid markedById FK
+        datetime markedAt
+    }
+    EMERGENCY_STATUS_CHANGES {
+        uuid id PK
+        uuid personId FK
+        enum fromStatus
+        enum toStatus
+        uuid changedById FK
+        datetime changedAt
+    }
+    DATA_REQUESTS {
+        uuid id PK
+        enum type "ACCESS | RECTIFICATION | ERASURE"
+        enum subjectType "EMPLOYEE | VISITOR"
+        uuid userId FK
+        uuid visitorId FK
+        uuid createdById FK
+        string description
+        enum status "PENDING | APPROVED | REJECTED | CANCELLED"
+        datetime dueAt "talep + 30 gün"
+        uuid decidedById FK
+        datetime decidedAt
+        string decisionNote
+    }
+```
+
+Veritabanı kuralları:
+- `emergency_events`: aynı anda tek `ACTIVE` olay — kısmi benzersiz indeks `emergency_events_one_active` (K20); `ENDED` ise `endedAt` zorunlu.
+- `emergency_people`: çalışan satırında `userId`, ziyaretçi satırında `visitId` zorunlu (`emergency_people_subject`); aynı olayda aynı kişi bir kez. Ad gibi kişisel veri kopyalanmaz, bağlantı tutulur.
+- `data_requests`: konu türüne göre `userId` ya da `visitorId` zorunlu (`data_requests_subject`).
+- `account_tokens`: token değil yalnızca SHA-256 özeti; tek kullanımlık (`usedAt`).
+- `visitors.anonymizedAt`: saklama süresi dolan ya da silme talebi onaylanan ziyaretçinin ad, e-posta ve telefonu anonimleştirilir (K23, K24).
+- Hafta 7 migration'ı mevcut kullanıcıları e-postası doğrulanmış sayar (`emailVerifiedAt = createdAt`, K22).
 
 ## Ziyaret durum makinesi
 

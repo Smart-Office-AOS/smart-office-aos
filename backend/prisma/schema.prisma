@@ -121,6 +121,10 @@ enum NotificationType {
   ATTENDANCE_REVIEW_DECIDED
   PARCEL_ARRIVED // alıcıya kargo geldi (PRC-02)
   RESERVATION_CANCELLED // rezervasyon başkası tarafından ya da otomatik iptal edildi (RES-04)
+  EMERGENCY_STARTED // acil durum başlatıldı (EMG-03)
+  EMERGENCY_ENDED
+  DATA_REQUEST_CREATED // yöneticiye yeni KVKK talebi (PRV-04)
+  DATA_REQUEST_DECIDED // talep sahibine karar
 }
 
 // Kargo: WAITING -> DELIVERED | RETURNED | CANCELLED (PRC-03)
@@ -140,6 +144,38 @@ enum ResourceStatus {
   AVAILABLE
   MAINTENANCE // bakımda: yeni rezervasyon alınmaz
   OUT_OF_SERVICE // kullanım dışı
+}
+
+// Hesap bağlantıları: parola sıfırlama (AUTH-07) ve e-posta doğrulama (AUTH-08)
+enum AccountTokenPurpose {
+  PASSWORD_RESET
+  EMAIL_VERIFICATION
+}
+
+// Acil durum olayı: ACTIVE -> ENDED. Aynı anda tek ACTIVE olay olabilir (K20).
+enum EmergencyStatus {
+  ACTIVE
+  ENDED
+}
+
+// Acil durumda kişinin durumu (EMG-04)
+enum EvacuationStatus {
+  UNVERIFIED // henüz doğrulanmadı
+  CHECKED // kontrol edildi
+  EVACUATED // tahliye edildi
+}
+
+// Acil durum listesindeki ve KVKK talebindeki kişinin türü
+enum PersonType {
+  EMPLOYEE
+  VISITOR
+}
+
+// KVKK veri talebi türü (PRV-04)
+enum DataRequestType {
+  ACCESS // erişim: kişinin verisinin bir kopyası
+  RECTIFICATION // düzeltme
+  ERASURE // silme (anonimleştirme olarak uygulanır, K24)
 }
 
 // Rezervasyon: ACTIVE -> CANCELLED | AUTO_CANCELLED. Çakışma yalnızca ACTIVE kayıtlar arasında yasaktır.
@@ -197,6 +233,16 @@ model User {
   parcelsHandedOver     Parcel[]      @relation("ParcelHandedOverBy")
   reservations          Reservation[] @relation("ReservationOwner")
   reservationsCancelled Reservation[] @relation("ReservationCanceller")
+
+  accountTokens       AccountToken[]
+  emergenciesStarted  EmergencyEvent[]        @relation("EmergencyStarter")
+  emergenciesEnded    EmergencyEvent[]        @relation("EmergencyEnder")
+  emergencyEntries    EmergencyPerson[]       @relation("EmergencyPersonUser")
+  emergencyMarks      EmergencyPerson[]       @relation("EmergencyPersonMarker")
+  emergencyChanges    EmergencyStatusChange[]
+  dataRequests        DataRequest[]           @relation("DataRequestSubject")
+  dataRequestsCreated DataRequest[]           @relation("DataRequestCreator")
+  dataRequestsDecided DataRequest[]           @relation("DataRequestDecider")
 
   @@index([departmentId])
   @@map("users")
@@ -269,17 +315,20 @@ model Department {
 // Ziyaretçi çekirdeği
 // ---------------------------------------------------------------------------
 
-// Ziyaretçi kişisel veri içerir: saklama süresi ve anonimleştirme Hafta 7'de ele alınacak
+// Ziyaretçi kişisel veri içerir. Saklama süresi dolunca ad, e-posta ve telefon anonimleştirilir;
+// ziyaret kayıtları istatistik için kalır (K23, PRV-03).
 model Visitor {
-  id        String   @id @default(uuid())
-  fullName  String
-  email     String?
-  phone     String?
-  company   String?
-  createdAt DateTime @default(now())
+  id           String    @id @default(uuid())
+  fullName     String
+  email        String?
+  phone        String?
+  company      String?
+  anonymizedAt DateTime?
+  createdAt    DateTime  @default(now())
 
-  visits   Visit[]
-  consents VisitorConsent[]
+  visits       Visit[]
+  consents     VisitorConsent[]
+  dataRequests DataRequest[]
 
   @@index([email])
   @@map("visitors")
@@ -299,11 +348,12 @@ model Visit {
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
-  visitor    Visitor          @relation(fields: [visitorId], references: [id], onDelete: Restrict)
-  host       User             @relation("VisitHost", fields: [hostId], references: [id], onDelete: Restrict)
-  invitation Invitation?
-  qrTokens   QrToken[]
-  consents   VisitorConsent[]
+  visitor          Visitor           @relation(fields: [visitorId], references: [id], onDelete: Restrict)
+  host             User              @relation("VisitHost", fields: [hostId], references: [id], onDelete: Restrict)
+  invitation       Invitation?
+  qrTokens         QrToken[]
+  consents         VisitorConsent[]
+  emergencyEntries EmergencyPerson[]
 
   @@index([hostId, scheduledStart])
   @@index([status, scheduledStart])
@@ -634,4 +684,127 @@ model Reservation {
   @@index([userId, startAt])
   @@index([status, startAt])
   @@map("reservations")
+}
+
+// ---------------------------------------------------------------------------
+// Hesap bağlantıları (Hafta 7, AUTH-07, AUTH-08)
+// ---------------------------------------------------------------------------
+
+// Parola sıfırlama ve e-posta doğrulama bağlantıları. Token'ın kendisi değil yalnızca SHA-256
+// özeti saklanır (K21, K22); tek kullanımlıktır (usedAt).
+model AccountToken {
+  id        String              @id @default(uuid())
+  userId    String
+  purpose   AccountTokenPurpose
+  tokenHash String              @unique
+  email     String? // doğrulamada bağlantının gönderildiği adres; adres değişirse bağlantı geçersiz
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@index([expiresAt])
+  @@map("account_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Acil durum ve tahliye (Hafta 7, EMG)
+// ---------------------------------------------------------------------------
+
+// Acil durum olayı. Aynı anda tek ACTIVE olay olabilir: migration'daki kısmi benzersiz indeks
+// bunu eşzamanlı isteklerde de veritabanında zorlar (K20).
+model EmergencyEvent {
+  id          String          @id @default(uuid())
+  status      EmergencyStatus @default(ACTIVE)
+  note        String?
+  startedById String?
+  startedAt   DateTime        @default(now())
+  endedById   String?
+  endedAt     DateTime? // CHECK: ENDED ise dolu
+  endNote     String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  startedBy User?             @relation("EmergencyStarter", fields: [startedById], references: [id], onDelete: SetNull)
+  endedBy   User?             @relation("EmergencyEnder", fields: [endedById], references: [id], onDelete: SetNull)
+  people    EmergencyPerson[]
+
+  @@index([status, startedAt])
+  @@map("emergency_events")
+}
+
+// Olay başladığında içeride görünen kişi (EMG-02). Ad gibi kişisel veri kopyalanmaz;
+// çalışan ya da ziyarete bağlantı tutulur, böylece anonimleştirme burada da geçerli olur.
+model EmergencyPerson {
+  id         String           @id @default(uuid())
+  eventId    String
+  personType PersonType
+  userId     String? // EMPLOYEE
+  visitId    String? // VISITOR
+  status     EvacuationStatus @default(UNVERIFIED)
+  markedById String?
+  markedAt   DateTime?
+  createdAt  DateTime         @default(now())
+
+  event    EmergencyEvent          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user     User?                   @relation("EmergencyPersonUser", fields: [userId], references: [id], onDelete: Restrict)
+  visit    Visit?                  @relation(fields: [visitId], references: [id], onDelete: Restrict)
+  markedBy User?                   @relation("EmergencyPersonMarker", fields: [markedById], references: [id], onDelete: SetNull)
+  changes  EmergencyStatusChange[]
+
+  @@unique([eventId, userId])
+  @@unique([eventId, visitId])
+  @@index([eventId, status])
+  @@map("emergency_people")
+}
+
+// Durum değişikliklerinin geçmişi: kim, ne zaman, neden neye (EMG-05)
+model EmergencyStatusChange {
+  id          String           @id @default(uuid())
+  personId    String
+  fromStatus  EvacuationStatus
+  toStatus    EvacuationStatus
+  changedById String?
+  changedAt   DateTime         @default(now())
+
+  person    EmergencyPerson @relation(fields: [personId], references: [id], onDelete: Cascade)
+  changedBy User?           @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([personId, changedAt])
+  @@map("emergency_status_changes")
+}
+
+// ---------------------------------------------------------------------------
+// KVKK veri talepleri (Hafta 7, PRV-04)
+// ---------------------------------------------------------------------------
+
+// Talebin konusu bir çalışan (userId) ya da ziyaretçidir (visitorId); CHECK kısıtı tutarlılığı zorlar.
+// Çalışan kendi adına, resepsiyon ya da ADMIN ziyaretçi adına açar (K24).
+model DataRequest {
+  id           String          @id @default(uuid())
+  type         DataRequestType
+  subjectType  PersonType
+  userId       String?
+  visitorId    String?
+  createdById  String?
+  description  String
+  status       RequestStatus   @default(PENDING)
+  dueAt        DateTime // talepten 30 gün sonra
+  decidedById  String?
+  decidedAt    DateTime?
+  decisionNote String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  user      User?    @relation("DataRequestSubject", fields: [userId], references: [id], onDelete: Cascade)
+  visitor   Visitor? @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("DataRequestCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  decidedBy User?    @relation("DataRequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([visitorId])
+  @@index([status, dueAt])
+  @@map("data_requests")
 }

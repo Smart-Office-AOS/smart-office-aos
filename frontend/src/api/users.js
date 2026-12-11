@@ -44,3 +44,9 @@ export async function setUserRoles(id, roles) {
   if (USE_MOCK) return (await mock()).setUserRoles(id, roles)
   return apiFetch(`/users/${encodeURIComponent(id)}/roles`, { method: 'PUT', body: { roles } })
 }
+
+// E-posta doğrulama bağlantısını yeniden gönderir (Hafta 7, K22). Önceki bağlantılar geçersiz olur.
+export async function resendVerification(id) {
+  if (USE_MOCK) return { success: true }
+  return apiFetch(`/users/${encodeURIComponent(id)}/resend-verification`, { method: 'POST' })
+}

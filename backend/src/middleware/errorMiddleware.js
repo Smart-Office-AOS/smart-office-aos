@@ -1,10 +1,19 @@
 
-function errorMiddleware(err, req, res, next) {
-  console.error('API Hatası:', {
-    message: err.message,
+// Log satırına kişisel veri düşmesin (#150, KVKK):
+// - yol sorgu dizesi olmadan yazılır (ör. ?search=ad@ornek.com loglanmaz),
+// - Prisma hatalarının mesajı sorgu argümanlarını (e-posta, ad) içerebildiği için
+//   yalnızca hata türü ve kodu yazılır.
+function logSummary(err, req) {
+  const isPrisma = typeof err?.name === 'string' && err.name.startsWith('PrismaClient');
+  return {
+    message: isPrisma ? [err.name, err.code].filter(Boolean).join(' ') : err?.message,
     method: req.method,
-    path: req.originalUrl,
-  });
+    path: `${req.baseUrl ?? ''}${req.path ?? ''}` || req.originalUrl?.split('?')[0],
+  };
+}
+
+function errorMiddleware(err, req, res, next) {
+  console.error('API Hatası:', logSummary(err, req));
 
   if (res.headersSent) {
     return next(err);

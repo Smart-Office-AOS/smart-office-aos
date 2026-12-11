@@ -134,7 +134,7 @@ function safeNotify(send) {
   try {
     send();
   } catch (error) {
-    console.error('Bildirim kuyruğa alınamadı:', error.message);
+    console.error('Bildirim kuyruğa alınamadı:', error.code || error.name);
   }
 }
 

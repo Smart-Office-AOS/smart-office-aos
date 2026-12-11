@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '../../comp
 import { useToast } from '../../components/ToastContext'
 import { useAuth } from '../../auth/AuthContext'
 import { downloadReport, getReportSummary, listReportRows } from '../../api/reports'
+import { saveBlob } from '../../utils/download'
 import { listDepartments } from '../../api/departments'
 import { useApiResource } from '../../hooks/useApiResource'
 import { formatDateTime, formatTime } from '../../utils/datetime'
@@ -81,17 +82,6 @@ const TABLE_COLUMNS = {
     ['Saat', (row) => `${formatTime(row.startAt)} – ${formatTime(row.endAt)}`],
     ['Durum', (row) => RESERVATION_STATUS[row.status]?.label ?? row.status],
   ],
-}
-
-function saveBlob(blob, fileName) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
 }
 
 function ReportRows({ type, filters }) {

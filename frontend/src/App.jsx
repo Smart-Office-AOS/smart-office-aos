@@ -7,6 +7,9 @@ import { NAV_SECTIONS } from './navigation'
 import AppShell from './components/AppShell'
 import { NotFoundState } from './components/PageStates'
 import LoginPage from './pages/LoginPage'
+import ForgotPasswordPage from './pages/account/ForgotPasswordPage'
+import ResetPasswordPage from './pages/account/ResetPasswordPage'
+import VerifyEmailPage from './pages/account/VerifyEmailPage'
 import PlaceholderPage from './pages/PlaceholderPage'
 import UsersPage from './pages/admin/UsersPage'
 import DepartmentsPage from './pages/admin/DepartmentsPage'
@@ -29,6 +32,10 @@ import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
 import DashboardPage from './pages/reports/DashboardPage'
 import ReportsPage from './pages/reports/ReportsPage'
+import EmergencyPage from './pages/emergency/EmergencyPage'
+import MyDataRequestsPage from './pages/privacy/MyDataRequestsPage'
+import AdminDataRequestsPage from './pages/privacy/AdminDataRequestsPage'
+import VisitorDataRequestPage from './pages/privacy/VisitorDataRequestPage'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
 // "Bu ekran hazırlanıyor" sayfasını gösterir.
@@ -54,6 +61,11 @@ const PAGE_COMPONENTS = {
   '/reception/packages': ParcelsPage,
   '/portal/packages': MyParcelsPage,
   '/portal/reservations': ReservationsPage,
+  '/admin/emergency': EmergencyPage,
+  '/reception/emergency': EmergencyPage,
+  '/portal/data-requests': MyDataRequestsPage,
+  '/admin/data-requests': AdminDataRequestsPage,
+  '/reception/data-requests': VisitorDataRequestPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.
@@ -69,6 +81,10 @@ export default function App() {
         <ToastProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            {/* Hesap bağlantıları (Hafta 7): oturum gerektirmez */}
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
             {/* Kiosk: kullanıcı oturumu yok, cihaz anahtarıyla çalışır (issue #104) */}
             <Route path="/kiosk" element={<KioskPage />} />
             <Route path="/kiosk/devam" element={<AttendanceDisplayPage />} />

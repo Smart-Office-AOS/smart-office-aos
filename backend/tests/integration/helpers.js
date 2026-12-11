@@ -12,7 +12,9 @@ async function resetTransactionalData() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE qr_scan_logs, qr_tokens, invitations, visitor_consents, visits, visitors,
                    attendance_corrections, attendance_records, leave_requests, notifications,
-                   parcels, reservations, audit_logs, sessions, login_attempts
+                   parcels, reservations, audit_logs, sessions, login_attempts,
+                   account_tokens, emergency_status_changes, emergency_people, emergency_events,
+                   data_requests
     RESTART IDENTITY CASCADE
   `);
   // Testlerin oluşturduğu kiosk cihazları (seed kiosku kalır)
@@ -46,7 +48,7 @@ async function testPasswordHash() {
 
 const TEST_PASSWORD = 'Entegrasyon123!';
 
-async function createUser({ roles = ['EMPLOYEE'], status = 'ACTIVE', departmentId = null } = {}) {
+async function createUser({ roles = ['EMPLOYEE'], status = 'ACTIVE', departmentId = null, emailVerified = true } = {}) {
   const roleRows = await prisma.role.findMany({ where: { name: { in: roles } } });
 
   return prisma.user.create({
@@ -57,6 +59,7 @@ async function createUser({ roles = ['EMPLOYEE'], status = 'ACTIVE', departmentI
       lastName: roles.join('-'),
       status,
       departmentId,
+      emailVerifiedAt: emailVerified ? new Date() : null,
       roles: { create: roleRows.map((role) => ({ roleId: role.id })) },
     },
     include: { roles: { include: { role: true } } },

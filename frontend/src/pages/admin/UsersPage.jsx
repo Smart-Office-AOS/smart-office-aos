@@ -9,12 +9,12 @@ import { Plus, Search } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import Pagination from '../../components/Pagination'
 import ConfirmDialog from '../../components/ConfirmDialog'
-import { RoleBadges, UserStatusBadge } from '../../components/StatusBadge'
+import StatusBadge, { RoleBadges, UserStatusBadge } from '../../components/StatusBadge'
 import PersonCell from '../../components/PersonCell'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { useAuth } from '../../auth/AuthContext'
-import { listUsers, setUserStatus } from '../../api/users'
+import { listUsers, resendVerification, setUserStatus } from '../../api/users'
 import { useApiResource } from '../../hooks/useApiResource'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import UserFormModal from './UserFormModal'
@@ -73,6 +73,21 @@ export default function UsersPage() {
         ? `${fullName(target)} pasife alındı.`
         : `${fullName(target)} yeniden aktifleştirildi.`,
     )
+  }
+
+  const [resendingId, setResendingId] = useState(null)
+
+  async function resend(target) {
+    setResendingId(target.id)
+    try {
+      await resendVerification(target.id)
+      toast.success(`${fullName(target)} için yeni doğrulama bağlantısı gönderildi.`)
+    } catch (err) {
+      toast.error(err.message)
+      if (err.code === 'EMAIL_ALREADY_VERIFIED') reload()
+    } finally {
+      setResendingId(null)
+    }
   }
 
   function renderContent() {
@@ -136,7 +151,15 @@ export default function UsersPage() {
                     <td className="cell-secondary">{user.email}</td>
                     <td>{user.department?.name ?? <span className="cell-muted">—</span>}</td>
                     <td><RoleBadges roles={user.roles} /></td>
-                    <td><UserStatusBadge status={user.status} /></td>
+                    <td>
+                      <UserStatusBadge status={user.status} />
+                      {/* emailVerifiedAt: null → doğrulanmamış; alan hiç yoksa (eski yanıt) gösterilmez */}
+                      {user.emailVerifiedAt === null && (
+                        <div className="cell-badge-below">
+                          <StatusBadge tone="warning">E-posta doğrulanmadı</StatusBadge>
+                        </div>
+                      )}
+                    </td>
                     <td className="cell-actions">
                       <button type="button" className="btn btn-text" onClick={() => setDialog({ type: 'edit', user })}>
                         Düzenle
@@ -144,6 +167,16 @@ export default function UsersPage() {
                       <button type="button" className="btn btn-text" onClick={() => setDialog({ type: 'roles', user })}>
                         Roller
                       </button>
+                      {user.emailVerifiedAt === null && user.status === 'ACTIVE' && (
+                        <button
+                          type="button"
+                          className="btn btn-text btn-text--primary"
+                          onClick={() => resend(user)}
+                          disabled={resendingId === user.id}
+                        >
+                          {resendingId === user.id ? 'Gönderiliyor…' : 'Doğrulama gönder'}
+                        </button>
+                      )}
                       {user.status === 'ACTIVE' ? (
                         <button
                           type="button"
@@ -231,7 +264,11 @@ export default function UsersPage() {
           user={dialog.type === 'edit' ? dialog.user : null}
           onClose={closeDialog}
           onSaved={(saved, isNew) =>
-            handleSaved(isNew ? `${fullName(saved)} oluşturuldu.` : `${fullName(saved)} güncellendi.`)
+            handleSaved(
+              isNew
+                ? `${fullName(saved)} oluşturuldu. E-posta doğrulama bağlantısı gönderildi.`
+                : `${fullName(saved)} güncellendi.`,
+            )
           }
         />
       )}

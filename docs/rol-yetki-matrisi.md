@@ -65,6 +65,14 @@ Aşağıdaki tablo başlangıç yetki taslağıdır. “Kapsamlı” ifadesi, il
 | Kiosk sorgusu | Evet | Hayır | Hayır | Hayır | Sınırlı |
 | Audit log görüntüleme | Tümü | Hayır* | Hayır | Hayır | Hayır |
 | Sistem ayarlarını yönetme | Evet | Hayır | Hayır | Hayır | Hayır |
+| Acil durum olayını başlatma / sonlandırma | Evet | Hayır | Hayır | Hayır | Hayır |
+| Etkin acil durum listesini görme, kişi durumu işaretleme | Evet | Hayır | Hayır | Evet | Hayır |
+| Geçmiş acil durum olaylarını görüntüleme | Evet | Hayır | Hayır | Hayır | Hayır |
+| Kendisi için KVKK veri talebi açma / görüntüleme | Evet | Evet | Evet | Evet | Hayır |
+| Ziyaretçi adına KVKK talebi açma | Evet | Hayır | Hayır | Evet | Hayır***** |
+| KVKK taleplerini listeleme ve karara bağlama | Evet | Hayır | Hayır | Hayır | Hayır |
+| Onaylanmış erişim talebinin dışa aktarımını indirme | Evet | Kendi talebi | Kendi talebi | Kendi talebi | Hayır |
+| Doğrulama e-postasını yeniden gönderme | Evet | Hayır | Hayır | Hayır | Hayır |
 
 **Notlar**
 
@@ -72,6 +80,7 @@ Aşağıdaki tablo başlangıç yetki taslağıdır. “Kapsamlı” ifadesi, il
 - `**` Son aktif `ADMIN` hesabının pasifleştirilmesi veya rolünün kaldırılması engellenir. Yönetici rolü değişikliği audit log'a yazılır.
 - `***` Departman yöneticisi kendi izin talebini onaylayamaz. Kendi talebinin onayı yalnızca `ADMIN` tarafından yapılabilir.
 - `****` `ADMIN` rolünün QR tarama yapabilmesi önerilir; işlem audit log'a kaydedilmelidir. Ekip onayı Bölüm 9'dadır.
+- `*****` Ziyaretçilerin sistemde hesabı yoktur; talepleri resepsiyonda kimlik kontrolüyle alınır (Hafta 7, K24).
 
 ## 4. Çoklu rol davranışı
 
@@ -227,6 +236,7 @@ Aşağıdaki maddeler geliştirme başlamadan önce ekip ve danışmanla netleş
 |---|---|---|
 | 0.1 | 2026-10-31 | İlk RBAC ve kaynak kapsamı taslağı |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.3 | 2026-12-11 | Hafta 7: acil durum, KVKK veri talepleri ve doğrulama e-postası yetkileri eklendi |
 
 ---
 

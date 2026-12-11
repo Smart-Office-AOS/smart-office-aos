@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { AlertCircle, ArrowRight, Building2, Clock, Eye, EyeOff, Lock, LockKeyhole, Mail } from 'lucide-react'
 import { AuthError } from '../api/auth'
 import { useAuth } from '../auth/AuthContext'
@@ -76,7 +76,9 @@ export default function LoginPage() {
       navigate(redirectTarget(signedInUser, from), { replace: true })
       return
     } catch (error) {
-      if (error instanceof AuthError && error.status === 429) {
+      if (error instanceof AuthError && error.code === 'EMAIL_NOT_VERIFIED') {
+        setFormError(error.message)
+      } else if (error instanceof AuthError && error.status === 429) {
         setLockSecondsLeft(error.retryAfterSeconds)
         setFormError(error.message)
       } else {
@@ -170,16 +172,9 @@ export default function LoginPage() {
                 <label htmlFor="password">
                   Şifre <span className="required" aria-hidden="true">*</span>
                 </label>
-                {/* Parola sıfırlama P1 (Hafta 7) kapsamında eklenecek. */}
-                <a
-                  className="login-forgot"
-                  href="#"
-                  aria-disabled="true"
-                  title="Yakında"
-                  onClick={(event) => event.preventDefault()}
-                >
+                <Link className="login-forgot" to="/forgot-password">
                   Parolamı unuttum
-                </a>
+                </Link>
               </div>
               <div className="input-with-icon password-input">
                 <Lock size={18} aria-hidden="true" />

@@ -29,6 +29,11 @@ const dayKeyFormat = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 })
 
+// "2026-12-11T22:30:00.000Z" -> "2026-12-12" (İstanbul günü; dosya adları için)
+export function istanbulDateKey(iso) {
+  return dayKeyFormat.format(new Date(iso))
+}
+
 // "2026-12-08T07:00:00.000Z" -> "08 Ara 2026 10:00"
 export function formatDateTime(iso) {
   if (!iso) return ''

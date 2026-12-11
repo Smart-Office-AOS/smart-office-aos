@@ -10,6 +10,7 @@ import { ALL_ROLES, ROLE_LABELS, homePathFor } from '../auth/roles'
 import { bottomTabsForRoles, findPage, sectionsForRoles } from '../navigation'
 import { displayName, initials } from '../utils/person'
 import { useUnreadNotifications } from '../hooks/useUnreadNotifications'
+import EmergencyBanner from './EmergencyBanner'
 import './AppShell.css'
 
 // Sağ üstte adın altında gösterilecek rol: en yetkili rol (ALL_ROLES sırası).
@@ -212,6 +213,7 @@ export default function AppShell() {
       )}
 
       <main id="main-content" className="shell-main" tabIndex={-1}>
+        <EmergencyBanner roles={roles} />
         <Outlet />
       </main>
 
