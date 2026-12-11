@@ -26,6 +26,21 @@ describe('Error Middleware Tests', () => {
     jest.restoreAllMocks();
   });
 
+  test('log satırında sorgu dizesi ve Prisma sorgu argümanları yer almamalı (#150)', () => {
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    req = { method: 'GET', baseUrl: '/api/users', path: '/', originalUrl: '/api/users?search=ad@ornek.test' };
+    const error = new Error('Invalid `prisma.user.findMany()` invocation: { where: { email: "ad@ornek.test" } }');
+    error.name = 'PrismaClientValidationError';
+
+    errorMiddleware(error, req, res, next);
+
+    const line = JSON.stringify(logged.mock.calls);
+    expect(line).not.toContain('ornek.test');
+    expect(line).toContain('PrismaClientValidationError');
+    expect(line).toContain('/api/users/');
+    expect(res.json).toHaveBeenCalledWith({ success: false, message: 'Sunucu hatası oluştu.' });
+  });
+
   test('400 hatasında doğru mesaj dönmeli', () => {
     const error = new Error('Hatalı istek.');
     error.statusCode = 400;

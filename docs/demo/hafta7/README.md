@@ -161,6 +161,6 @@ Sonuç `{ visitors: 1, loginAttempts: 0, notifications: 0, sessions: 0, accountT
 - 15 saniyelik şerit yenilemesi beklenmedi; şerit olay başladıktan sonra açılan sayfada görüldü.
 
 Görsel notlar:
-- **Kullanıcılar** tablosunda 1280 px'te işlem sütunu sağa taşıyor ve "Doğrulama gönder" kesik görünüyor (5a). Tablo yatay kayıyor; düzen H7-11 görsel iyileştirmesine bırakıldı.
+- **Kullanıcılar** tablosunda 1280 px'te işlem sütunu sağa taşıyor ve "Doğrulama gönder" kesik görünüyordu (5a). H7-11'de (#149) işlem düğmeleri alt satıra geçebilir hâle getirildi; H7-12 kontrolünde (#150) tablo 1280 px'te kaymadan sığıyor.
 - ADMIN'in menüsünde resepsiyon bölümünden gelen ikinci "Acil durum" ve "KVKK talebi" bağlantıları var. Bunun nedeni Hafta 2'den beri resepsiyon bölümünün ADMIN'e de açık olması.
 - Tarih-saat alanları headless Chromium'da ABD biçiminde görünüyor; bu, tarayıcının yerel ayarından geliyor.

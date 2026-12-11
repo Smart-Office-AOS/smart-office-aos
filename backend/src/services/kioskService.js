@@ -150,7 +150,7 @@ async function createWalkIn(input, kiosk) {
       link: '/portal/invitations',
     });
   } catch (error) {
-    console.error('Bildirim kuyruğa alınamadı:', error.message);
+    console.error('Bildirim kuyruğa alınamadı:', error.code || error.name);
   }
 
   return {

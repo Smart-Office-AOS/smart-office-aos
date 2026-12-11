@@ -940,6 +940,10 @@ Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alın
 | `POST /data-requests` (ziyaretçi adına), `GET /data-requests/visitors` | ✓ | ✓ | – | – |
 | `GET /data-requests`, karar | ✓ | – | – | – |
 | `GET /data-requests/:id/export` | ✓ | kendi | kendi | kendi |
+| `GET /data-requests/:id` | ✓ | kendi açtığı | kendi | kendi |
+| `GET /users/admin` (Hafta 1'den kalan RBAC deneme ucu, veri döndürmez) | ✓ | – | – | – |
+
+Bu tablo `backend/tests/integration/routeAccess.int.test.js` ile her CI çalışmasında doğrulanır: test bütün uç noktaları `app.js`'ten çıkarır, oturumsuz isteğin 401, her rolün 403 alıp almadığını tablodaki beklentiyle karşılaştırır; tabloya eklenmemiş yeni bir uç nokta testi kırmızıya düşürür. `/reports/*` uç noktalarında rapor rolü olmayan istek sorgu doğrulamasından önce 403 alır (#150).
 
 Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları herkese açıktır ama her istek [6.2'deki](#62-görme-kapsamı) kapsamla süzülür. Arayüzde bir butonu gizlemek güvenlik kontrolü değildir; sunucu her istekte yetkiyi yeniden doğrular.
 

@@ -122,6 +122,7 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 - Saklama görevi sunucuyla birlikte başlar ve günde bir çalışır; `DISABLE_JOBS=true` ile kapanır. Denetim kaydı hiçbir zaman silinmez.
 - Ekranlar: **Yönetim › Acil durum** ve **KVKK talepleri**, **Resepsiyon › Acil durum** ve **KVKK talebi**, **Kişisel › KVKK taleplerim**; giriş ekranında **Parolamı unuttum**. Örnek akış için [Hafta 7 demosuna](demo/hafta7/README.md) bakın.
 - Acil durum modülü fiziksel alarm, sensör ya da turnikeye bağlı değildir; liste, olay başladığı andaki giriş kayıtlarından oluşur.
+- Sunucu bir ters vekilin (nginx, yük dengeleyici) arkasında çalışacaksa `TRUST_PROXY=1` yazın; yoksa hız sınırları bütün kullanıcılar için ortak işler ve audit log'da vekilin IP'si görünür. Yerel geliştirmede boş kalır.
 
 ## 3. Günlük kullanım
 

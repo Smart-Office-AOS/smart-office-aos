@@ -1,6 +1,6 @@
 # Smart Office (AOS) – ER Diyagramı
 
-> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Acil durum ve KVKK talep tabloları ilgili haftalarda eklenecektir.
+> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Okunabilirlik için `createdAt` ve `updatedAt` zaman damgaları gösterilmez; her tabloda vardır. Hafta 7 genel kontrolünde (#150) diğer bütün alanlar şemayla karşılaştırıldı.
 
 ```mermaid
 erDiagram
@@ -27,10 +27,12 @@ erDiagram
         enum status
         datetime emailVerifiedAt
         uuid departmentId FK
+        string phone
     }
     ROLES {
         uuid id PK
         string name UK
+        string description
     }
     USER_ROLES {
         uuid userId PK
@@ -48,12 +50,15 @@ erDiagram
         string refreshTokenHash UK
         datetime expiresAt
         datetime revokedAt
+        string userAgent
+        string ipAddress
     }
     LOGIN_ATTEMPTS {
         uuid id PK
         string email
         string ipAddress
         boolean success
+        string userId FK
     }
     VISITORS {
         uuid id PK
@@ -61,6 +66,7 @@ erDiagram
         string email
         string phone
         string company
+        datetime anonymizedAt
     }
     VISITS {
         uuid id PK
@@ -72,6 +78,7 @@ erDiagram
         datetime scheduledEnd
         datetime checkedInAt
         datetime checkedOutAt
+        string purpose
     }
     INVITATIONS {
         uuid id PK
@@ -79,6 +86,7 @@ erDiagram
         enum status
         datetime sentAt
         int resendCount
+        datetime cancelledAt
     }
     QR_TOKENS {
         uuid id PK
@@ -89,6 +97,7 @@ erDiagram
         datetime validUntil
         enum status
         datetime usedAt
+        datetime revokedAt
     }
     QR_SCAN_LOGS {
         uuid id PK
@@ -97,6 +106,7 @@ erDiagram
         enum scanType
         enum result
         string reason
+        string ipAddress
     }
     AUDIT_LOGS {
         uuid id PK
@@ -105,6 +115,7 @@ erDiagram
         string entityType
         string entityId
         json metadata
+        string ipAddress
     }
 ```
 
@@ -158,6 +169,9 @@ erDiagram
         int checkInAccuracyM "koordinat saklanmaz"
         enum reviewStatus
         uuid reviewedById FK
+        int checkOutAccuracyM
+        datetime reviewedAt
+        string reviewNote
     }
     ATTENDANCE_CORRECTIONS {
         uuid id PK
@@ -168,6 +182,10 @@ erDiagram
         string reason
         enum status
         uuid decidedById FK
+        datetime previousCheckInAt
+        datetime previousCheckOutAt
+        datetime decidedAt
+        string decisionNote
     }
     LEAVE_REQUESTS {
         uuid id PK
@@ -177,6 +195,9 @@ erDiagram
         date endDate
         enum status
         uuid decidedById FK
+        string description
+        datetime decidedAt
+        string decisionNote
     }
     NOTIFICATIONS {
         uuid id PK
@@ -215,6 +236,8 @@ erDiagram
         datetime deliveredAt
         string deliveredToName "teslim alan kişi"
         uuid handedOverById FK
+        datetime statusChangedAt
+        string note
     }
     RESOURCES {
         uuid id PK
@@ -235,6 +258,8 @@ erDiagram
         enum status "ACTIVE | CANCELLED | AUTO_CANCELLED"
         datetime checkedInAt
         uuid cancelledById FK
+        datetime cancelledAt
+        string cancelReason
     }
 ```
 
