@@ -81,6 +81,30 @@ export async function apiFetch(path, { method = 'GET', body, signal } = {}) {
   return data
 }
 
+// Dosya indirme (ör. .ics): apiFetch ile aynı oturum yenileme ve hata kuralları, gövde Blob döner.
+export async function apiFetchBlob(path, { signal } = {}) {
+  let response = await send(path, { method: 'GET', signal })
+
+  if (response.status === 401) {
+    const refreshed = await refreshAccessToken()
+    if (!refreshed) {
+      notifySessionExpired()
+      throw new ApiError(DEFAULT_MESSAGES[401], { status: 401 })
+    }
+    response = await send(path, { method: 'GET', signal })
+  }
+
+  if (!response.ok) {
+    const data = await readJson(response)
+    throw new ApiError(data?.message || DEFAULT_MESSAGES[response.status] || 'Dosya indirilemedi.', {
+      status: response.status,
+      code: data?.code,
+    })
+  }
+
+  return response.blob()
+}
+
 // { page: 2, search: '' } -> "?page=2" (boş değerler atlanır)
 export function toQuery(params = {}) {
   const query = new URLSearchParams()

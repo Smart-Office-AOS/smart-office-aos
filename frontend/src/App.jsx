@@ -11,6 +11,7 @@ import PlaceholderPage from './pages/PlaceholderPage'
 import UsersPage from './pages/admin/UsersPage'
 import DepartmentsPage from './pages/admin/DepartmentsPage'
 import AuditLogPage from './pages/admin/AuditLogPage'
+import ResourcesPage from './pages/admin/ResourcesPage'
 import InvitationsPage from './pages/portal/InvitationsPage'
 import TodayVisitsPage from './pages/reception/TodayVisitsPage'
 import QrScanPage from './pages/reception/QrScanPage'
@@ -20,6 +21,9 @@ import AttendancePage from './pages/portal/AttendancePage'
 import LeavePage from './pages/portal/LeavePage'
 import NotificationsPage from './pages/portal/NotificationsPage'
 import ApprovalsPage from './pages/manager/ApprovalsPage'
+import ParcelsPage from './pages/reception/ParcelsPage'
+import MyParcelsPage from './pages/portal/ParcelsPage'
+import ReservationsPage from './pages/portal/ReservationsPage'
 import KioskPage from './pages/kiosk/KioskPage'
 import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
@@ -30,6 +34,7 @@ const PAGE_COMPONENTS = {
   '/admin/users': UsersPage,
   '/admin/departments': DepartmentsPage,
   '/admin/audit-log': AuditLogPage,
+  '/admin/resources': ResourcesPage,
   '/admin/approvals': ApprovalsPage,
   '/manager/approvals': ApprovalsPage,
   '/portal/invitations': InvitationsPage,
@@ -40,6 +45,9 @@ const PAGE_COMPONENTS = {
   '/reception/scan': QrScanPage,
   '/reception/walk-ins': WalkInPage,
   '/reception/attendance-reviews': AttendanceReviewsPage,
+  '/reception/packages': ParcelsPage,
+  '/portal/packages': MyParcelsPage,
+  '/portal/reservations': ReservationsPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.

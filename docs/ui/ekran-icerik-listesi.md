@@ -58,7 +58,7 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 ### 3.2 Yönetici paneli (issue #14)
 **Rol:** ADMIN · **Çerçeve:** masaüstü (telefon düşük öncelik)
 
-**Menü:** Genel bakış · Kullanıcılar · Departmanlar · Raporlar · Audit log · Acil durum · Sistem ayarları
+**Menü:** Genel bakış · Kullanıcılar · Departmanlar · Oda ve masalar · Raporlar · Onay bekleyenler · Audit log · Acil durum · Sistem ayarları
 
 **a) Genel bakış**
 - KPI kartları: **içerideki çalışan**, **içerideki ziyaretçi**, bugünkü ziyaret sayısı, bekleyen kargo, bugünkü rezervasyon
@@ -72,6 +72,8 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 - *Onay penceresi:* “Pasife al” (açıklamalı); kendi `ADMIN` rolünü kaldırma denemesinde **uyarı durumu**.
 
 **c) Departmanlar** — liste (ad, yönetici, üye sayısı, durum) + yeni/düzenle formu + yönetici atama seçimi + üyeler listesi.
+
+**c2) Oda ve masalar** (Hafta 5) — tablo (ad, tür, kapasite, konum, ekipman, durum) + tür / durum filtresi; ekle/düzenle modalı; bakıma alınınca ileri tarihli rezervasyon sayısı uyarısı.
 
 **d) Raporlar** — rapor türü seçimi (ziyaretçi, devam, kargo, rezervasyon), tarih aralığı, departman filtresi, **önizleme tablosu**, **Excel / PDF indir** butonları.
 
@@ -112,7 +114,7 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 - *Yeni kargo formu:* alıcı (çalışan seçimi), açıklama, geliş zamanı
 - *Teslim modalı:* teslim alan kişi adı, zaman, **Teslim et**; ayrıca iade/iptal eylemi
 
-**API:** `GET /reception/today`, `POST /reception/scan`, `POST /reception/manual`, `POST /reception/walk-ins`, kargo uç noktaları (Hafta 5).
+**API:** `GET /reception/today`, `POST /reception/scan`, `POST /reception/manual`, `POST /reception/walk-ins`, `POST/GET /parcels`, `POST /parcels/:id/deliver|return|cancel` (Hafta 5).
 
 ---
 

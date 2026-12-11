@@ -1,6 +1,7 @@
 // Smart Office (AOS) - Prisma şeması
 // Hafta 1-2: kimlik ve organizasyon · Hafta 3: ziyaretçi ve QR · Hafta 4: kiosk, devam, izin, bildirim
-// Kargo, rezervasyon, acil durum, KVKK talepleri ilgili haftalarda eklenecek.
+// Hafta 5: kargo ve rezervasyon
+// Acil durum ve KVKK talepleri ilgili haftalarda eklenecek.
 // Zaman alanları UTC saklanır; Türkiye saati (Europe/Istanbul) yalnızca gösterimde dönüştürülür.
 
 generator client {
@@ -118,6 +119,34 @@ enum NotificationType {
   CORRECTION_REQUESTED
   CORRECTION_DECIDED
   ATTENDANCE_REVIEW_DECIDED
+  PARCEL_ARRIVED // alıcıya kargo geldi (PRC-02)
+  RESERVATION_CANCELLED // rezervasyon başkası tarafından ya da otomatik iptal edildi (RES-04)
+}
+
+// Kargo: WAITING -> DELIVERED | RETURNED | CANCELLED (PRC-03)
+enum ParcelStatus {
+  WAITING // resepsiyonda, teslim bekliyor
+  DELIVERED // alıcıya ya da adına birine teslim edildi
+  RETURNED // göndericiye iade
+  CANCELLED // hatalı kayıt
+}
+
+enum ResourceType {
+  ROOM // toplantı odası
+  DESK // masa
+}
+
+enum ResourceStatus {
+  AVAILABLE
+  MAINTENANCE // bakımda: yeni rezervasyon alınmaz
+  OUT_OF_SERVICE // kullanım dışı
+}
+
+// Rezervasyon: ACTIVE -> CANCELLED | AUTO_CANCELLED. Çakışma yalnızca ACTIVE kayıtlar arasında yasaktır.
+enum ReservationStatus {
+  ACTIVE
+  CANCELLED // sahibi ya da yetkili iptal etti
+  AUTO_CANCELLED // kullanılmadığı için sistem iptal etti (RES-04)
 }
 
 // ---------------------------------------------------------------------------
@@ -162,6 +191,12 @@ model User {
   leaveRequests       LeaveRequest[]         @relation("LeaveRequester")
   leaveDecisions      LeaveRequest[]         @relation("LeaveDecider")
   notifications       Notification[]
+
+  parcels               Parcel[]      @relation("ParcelRecipient")
+  parcelsRegistered     Parcel[]      @relation("ParcelRegisteredBy")
+  parcelsHandedOver     Parcel[]      @relation("ParcelHandedOverBy")
+  reservations          Reservation[] @relation("ReservationOwner")
+  reservationsCancelled Reservation[] @relation("ReservationCanceller")
 
   @@index([departmentId])
   @@map("users")
@@ -517,4 +552,86 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// Kargo (Hafta 5, PRC)
+// ---------------------------------------------------------------------------
+
+// Resepsiyonun kabul ettiği kargo. DELIVERED ise teslim zamanı ve teslim alan kişi zorunludur
+// (PRC-04); migration'daki CHECK kısıtı bunu veritabanında zorlar.
+model Parcel {
+  id              String       @id @default(uuid())
+  recipientId     String // alıcı çalışan
+  carrier         String? // kargo firması
+  trackingNumber  String?
+  description     String? // temel açıklama (PRC-01)
+  arrivedAt       DateTime // resepsiyona geliş zamanı
+  status          ParcelStatus @default(WAITING)
+  registeredById  String? // kaydı açan resepsiyon kullanıcısı
+  deliveredAt     DateTime?
+  deliveredToName String? // teslim alan kişi (alıcının kendisi ya da adına biri)
+  handedOverById  String? // teslimi yapan resepsiyon kullanıcısı
+  statusChangedAt DateTime?
+  note            String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  recipient    User  @relation("ParcelRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+  registeredBy User? @relation("ParcelRegisteredBy", fields: [registeredById], references: [id], onDelete: SetNull)
+  handedOverBy User? @relation("ParcelHandedOverBy", fields: [handedOverById], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, status])
+  @@index([status, arrivedAt])
+  @@map("parcels")
+}
+
+// ---------------------------------------------------------------------------
+// Oda ve masa rezervasyonu (Hafta 5, RES)
+// ---------------------------------------------------------------------------
+
+// Rezerve edilebilir oda ya da masa (RES-01)
+model Resource {
+  id        String         @id @default(uuid())
+  name      String         @unique
+  type      ResourceType
+  capacity  Int            @default(1) // CHECK: en az 1
+  location  String? // kat / bölge
+  equipment String[]       @default([]) // ör. projeksiyon, ekran, beyaz tahta
+  status    ResourceStatus @default(AVAILABLE)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  reservations Reservation[]
+
+  @@index([type, status])
+  @@map("resources")
+}
+
+// Rezervasyon. Aynı kaynakta zaman aralığı çakışan iki ACTIVE kayıt olamaz (RES-03):
+// migration'daki EXCLUDE kısıtı bunu eşzamanlı isteklerde de veritabanında zorlar.
+// Aralık [startAt, endAt) yarı açıktır: biri 10:00'da biterken diğeri 10:00'da başlayabilir.
+model Reservation {
+  id            String            @id @default(uuid())
+  resourceId    String
+  userId        String
+  title         String?
+  startAt       DateTime
+  endAt         DateTime // CHECK: endAt > startAt
+  status        ReservationStatus @default(ACTIVE)
+  checkedInAt   DateTime? // kullanım onayı; yoksa otomatik iptale aday (RES-04)
+  cancelledAt   DateTime?
+  cancelledById String? // AUTO_CANCELLED için boş
+  cancelReason  String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  user        User     @relation("ReservationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  cancelledBy User?    @relation("ReservationCanceller", fields: [cancelledById], references: [id], onDelete: SetNull)
+
+  @@index([resourceId, startAt])
+  @@index([userId, startAt])
+  @@index([status, startAt])
+  @@map("reservations")
 }

@@ -323,12 +323,12 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 
 ## 8. Kabul kriterleri
 
-- [ ] Ziyaretçi daveti oluşturulabiliyor, QR gönderilebiliyor, geçerli QR ile giriş/çıkış yapılabiliyor (VIS-01, VIS-02, QR-05)
-- [ ] Tekrar kullanılan, süresi dolmuş, iptal edilmiş ve değiştirilmiş QR reddediliyor (QR-06)
-- [ ] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı oluyor (QR-04)
+- [x] Ziyaretçi daveti oluşturulabiliyor, QR gönderilebiliyor, geçerli QR ile giriş/çıkış yapılabiliyor (VIS-01, VIS-02, QR-05)
+- [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş ve değiştirilmiş QR reddediliyor (QR-06)
+- [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı oluyor (QR-04)
 - [ ] Yetkisiz kullanıcı API üzerinden başka rolün/kullanıcının verisine erişemiyor (SEC-01)
-- [ ] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES)
-- [ ] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03)
+- [x] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES) ([Hafta 4](../demo/hafta4/README.md), [Hafta 5](../demo/hafta5/README.md) demoları)
+- [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03)
 - [ ] Dashboard verileri gerçek veritabanı kayıtlarıyla tutarlı (RPT-06)
 - [ ] Acil durum ekranı içerideki kişileri listeliyor ve tahliye durumlarını kaydediyor (EMG-02, EMG-04)
 - [ ] Bildirim, audit log, veri saklama ve yedekleme akışları test edilmiş (NTF, AUD, REL-03)
@@ -343,6 +343,6 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 | 2 | QR geçerlilik penceresi | Karara bağlandı (K2): giriş başlangıç−30 dk … bitiş+30 dk, çıkış başlangıç−30 dk … bitiş+4 sa |
 | 3 | Çıkış QR'sinin dağıtımı | Karara bağlandı (K1): davet e-postasında giriş ve çıkış için iki ayrı tek kullanımlık QR |
 | 4 | Konum doğrulama eşiği ve yarıçap | Uygulandı (K10, ekip onayı bekliyor): ofis koordinatından 150 m yarıçap (`OFFICE_RADIUS_M`); kesinlik 100 m'den kötüyse (`LOCATION_MAX_ACCURACY_M`) ya da konum yoksa kayıt açılır ama resepsiyon incelemesine düşer; koordinat saklanmaz. Gerçek ofis koordinatı kurulumda `OFFICE_LAT` / `OFFICE_LNG` ile girilir |
-| 5 | Otomatik rezervasyon iptal kuralı süresi | Hafta 5'te belirlenecek |
+| 5 | Otomatik rezervasyon iptal kuralı süresi | Uygulandı (K14, ekip onayı bekliyor): başlangıçtan 15 dk sonra kullanım onayı (`checkedInAt`) yoksa `AUTO_CANCELLED`, sahibine bildirim; süre `RESERVATION_NO_SHOW_MINUTES`. Kullanım onayı başlangıçtan 15 dk önce açılır. `docs/api/api-sozlesmesi.md` 15.4 |
 | 6 | Saklama süreleri | KVKK danışmanı onayıyla Hafta 7'de netleşecek |
 | 7 | Performans hedefleri | Test ortamı kurulunca danışmanla kararlaştırılacak |

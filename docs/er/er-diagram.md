@@ -1,6 +1,6 @@
 # Smart Office (AOS) – ER Diyagramı
 
-> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Kargo, rezervasyon, acil durum ve KVKK talep tabloları ilgili haftalarda eklenecektir.
+> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Acil durum ve KVKK talep tabloları ilgili haftalarda eklenecektir.
 
 ```mermaid
 erDiagram
@@ -193,6 +193,55 @@ Veritabanı kuralları:
 - `attendance_records`: kişi başına en fazla **bir açık kayıt** (`checkOutAt IS NULL`) — kısmi benzersiz indeks; eşzamanlı iki giriş taramasından yalnızca biri kayıt açar.
 - `leave_requests`: `endDate >= startDate` kontrolü.
 - Konum koordinatı hiçbir tabloda tutulmaz; yalnızca doğrulama yöntemi ve doğruluk (metre).
+
+## Hafta 5: kargo ve rezervasyon
+
+```mermaid
+erDiagram
+    USERS ||--o{ PARCELS : "alıcısı"
+    USERS ||--o{ PARCELS : "kaydeder / teslim eder"
+    RESOURCES ||--o{ RESERVATIONS : "rezerve edilir"
+    USERS ||--o{ RESERVATIONS : "rezerve eder / iptal eder"
+
+    PARCELS {
+        uuid id PK
+        uuid recipientId FK
+        string carrier
+        string trackingNumber
+        string description
+        datetime arrivedAt
+        enum status "WAITING | DELIVERED | RETURNED | CANCELLED"
+        uuid registeredById FK
+        datetime deliveredAt
+        string deliveredToName "teslim alan kişi"
+        uuid handedOverById FK
+    }
+    RESOURCES {
+        uuid id PK
+        string name UK
+        enum type "ROOM | DESK"
+        int capacity
+        string location
+        string[] equipment
+        enum status "AVAILABLE | MAINTENANCE | OUT_OF_SERVICE"
+    }
+    RESERVATIONS {
+        uuid id PK
+        uuid resourceId FK
+        uuid userId FK
+        string title
+        datetime startAt
+        datetime endAt
+        enum status "ACTIVE | CANCELLED | AUTO_CANCELLED"
+        datetime checkedInAt
+        uuid cancelledById FK
+    }
+```
+
+Veritabanı kuralları:
+- `reservations`: aynı kaynakta zaman aralığı çakışan iki `ACTIVE` kayıt olamaz — `btree_gist` ile `EXCLUDE` kısıtı (`reservations_no_overlap`). Aralık yarı açıktır `[startAt, endAt)`: ardışık rezervasyonlar çakışmaz. Eşzamanlı isteklerden yalnızca biri kaydedilir (RES-03, REL-01).
+- `reservations`: `endAt > startAt`; `resources`: `capacity >= 1`.
+- `parcels`: `DELIVERED` durumunda `deliveredAt` ve `deliveredToName` zorunlu (PRC-04).
 
 ## Ziyaret durum makinesi
 

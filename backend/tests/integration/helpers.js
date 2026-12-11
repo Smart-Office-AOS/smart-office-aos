@@ -12,11 +12,13 @@ async function resetTransactionalData() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE qr_scan_logs, qr_tokens, invitations, visitor_consents, visits, visitors,
                    attendance_corrections, attendance_records, leave_requests, notifications,
-                   audit_logs, sessions, login_attempts
+                   parcels, reservations, audit_logs, sessions, login_attempts
     RESTART IDENTITY CASCADE
   `);
   // Testlerin oluşturduğu kiosk cihazları (seed kiosku kalır)
   await prisma.kioskDevice.deleteMany({ where: { name: { startsWith: TEST_EMAIL_PREFIX } } });
+  // Testlerin oluşturduğu oda/masalar (seed kaynakları kalır)
+  await prisma.resource.deleteMany({ where: { name: { startsWith: TEST_EMAIL_PREFIX } } });
 
   const testUsers = { email: { startsWith: TEST_EMAIL_PREFIX } };
   await prisma.department.updateMany({

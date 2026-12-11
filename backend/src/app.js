@@ -13,6 +13,9 @@ const kioskRoutes = require('./routes/kioskRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const attendanceRoutes = require('./routes/attendanceRoutes');
 const leaveRoutes = require('./routes/leaveRoutes');
+const parcelRoutes = require('./routes/parcelRoutes');
+const resourceRoutes = require('./routes/resourceRoutes');
+const reservationRoutes = require('./routes/reservationRoutes');
 
 const errorMiddleware = require('./middleware/errorMiddleware');
 const { isAllowedOrigin } = require('./config/origins');
@@ -58,6 +61,9 @@ app.use('/api/kiosk', kioskRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/leave-requests', leaveRoutes);
+app.use('/api/parcels', parcelRoutes);
+app.use('/api/resources', resourceRoutes);
+app.use('/api/reservations', reservationRoutes);
 
 // Bulunamayan adresler için 404
 app.use((req, res, next) => {

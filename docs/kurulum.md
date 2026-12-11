@@ -89,6 +89,13 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
   ```
   Anahtar **yalnızca bir kez** ekrana yazılır (veritabanında özeti tutulur); kaybolursa yeni cihaz oluşturun ve eskisini veritabanında pasife alın (`kiosk_devices."isActive" = false`); pasif cihazın anahtarı hemen reddedilir.
 
+### 2.7 Kargo ve rezervasyon (Hafta 5)
+
+- Hafta 5 migration'ı PostgreSQL'in `btree_gist` eklentisini açar (rezervasyon çakışma kısıtı için). Eklenti PostgreSQL ile birlikte gelir ve veritabanı sahibi tarafından açılabilir; `docker compose` ile kurulan veritabanında ek işlem gerekmez. Güncellemeden sonra `npx prisma migrate deploy && npm run db:seed` çalıştırın.
+- Seed örnek olarak 2 oda ve 2 masa ekler (**Yönetim › Oda ve masalar**'dan değiştirilebilir).
+- Kullanılmayan rezervasyonları otomatik iptal eden görev sunucuyla birlikte başlar; `DISABLE_JOBS=true` ile kapanır. Süreler `.env.example`'daki Hafta 5 bloğundadır.
+- SMTP ayarlıysa kargo kaydında alıcıya e-posta da gider; ayarlı değilse yalnızca uygulama içi bildirim yazılır.
+
 ## 3. Günlük kullanım
 
 | İş | Komut |

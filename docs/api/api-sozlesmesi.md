@@ -4,7 +4,7 @@
 **Kapsam:** Kimlik doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR ve resepsiyon  
 **İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md)
 
-> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [13. bölümde](#17-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
+> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [20. bölümde](#20-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
 
 ---
 
@@ -134,6 +134,21 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `SELF_APPROVAL_FORBIDDEN` | 403 | Kendi talebine / kaydına karar verilemez |
 | `ADMIN_APPROVAL_REQUIRED` | 403 | Yönetici talebine yalnızca `ADMIN` karar verir |
 | `ALREADY_DECIDED` | 409 | Talep hakkında zaten karar verilmiş |
+
+**Kargo ve rezervasyon (Hafta 5):**
+
+| `code` | HTTP | Anlamı |
+|---|---:|---|
+| `PARCEL_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `RESERVATION_NOT_FOUND` | 404 | Kayıt yok ya da kullanıcının kapsamında değil (başkasının rezervasyonu da 404) |
+| `INVALID_RECIPIENT` | 400 | Kargo alıcısı yok ya da aktif değil |
+| `FUTURE_ARRIVAL`, `FUTURE_DELIVERY` | 400 | Geliş / teslim zamanı ileri tarihli |
+| `PARCEL_NOT_WAITING` | 409 | Kargo artık beklemede değil (teslim, iade ya da iptal edilmiş) |
+| `RESOURCE_NAME_TAKEN` | 409 | Aynı adla oda/masa var |
+| `RESOURCE_UNAVAILABLE` | 409 | Oda/masa bakımda ya da kullanım dışı; rezervasyon alınmaz (K15) |
+| `RESERVATION_CONFLICT` | 409 | Aynı kaynakta çakışan etkin rezervasyon var (eşzamanlı isteklerde de) |
+| `INVALID_RANGE`, `PAST_TIME`, `DURATION_TOO_SHORT`, `DURATION_TOO_LONG`, `TOO_FAR_AHEAD` | 400 | Rezervasyon zaman kuralı (15.1) |
+| `NOT_CANCELLABLE` | 409 | Rezervasyon bitmiş ya da zaten iptal edilmiş |
+| `NOT_ACTIVE`, `CHECK_IN_NOT_OPEN` | 409 | Kullanım onayı verilemez: iptal edilmiş ya da onay penceresi dışında |
 
 Kullanıcı, departman ve kimlik doğrulama hataları şimdilik yalnızca `message` döner (`code` yok); ekranlar HTTP durumuna göre davranır.
 
@@ -571,13 +586,95 @@ Uygulama içi bildirimler (#103, K11). Ekran 60 sn'de bir okunmamış sayısın�
 | `POST /notifications/:id/read` | Okundu işaretle; başkasının bildirimi `404 NOTIFICATION_NOT_FOUND` |
 | `POST /notifications/read-all` | Yalnızca kendi bildirimlerini okundu yapar |
 
-Türler: `WALK_IN_ARRIVED`, `VISITOR_CHECKED_IN`, `LEAVE_REQUESTED`, `LEAVE_DECIDED`, `CORRECTION_REQUESTED`, `CORRECTION_DECIDED`, `ATTENDANCE_REVIEW_DECIDED`. Bildirim ana işlemden sonra yazılır: yazılamazsa işlem yine başarılı olur (NTF-04), hata kişisel veri içermeden loglanır.
+Türler: `WALK_IN_ARRIVED`, `VISITOR_CHECKED_IN`, `LEAVE_REQUESTED`, `LEAVE_DECIDED`, `CORRECTION_REQUESTED`, `CORRECTION_DECIDED`, `ATTENDANCE_REVIEW_DECIDED`, `PARCEL_ARRIVED` (Hafta 5), `RESERVATION_CANCELLED` (Hafta 5). Bildirim ana işlemden sonra yazılır: yazılamazsa işlem yine başarılı olur (NTF-04), hata kişisel veri içermeden loglanır.
 
 ---
 
-## 13. Audit log
+## 13. Kargo
 
-### 13.1 `GET /audit-logs`
+`/parcels` (#118, #122). Resepsiyon gelen kargoyu kaydeder ve teslim eder; çalışan kendi kargolarını görür.
+
+### 13.1 Durumlar (K13)
+
+`WAITING` → `DELIVERED` | `RETURNED` | `CANCELLED`. Geçişler yalnızca `WAITING`'den yapılır; değilse `409 PARCEL_NOT_WAITING`. Aynı kargoya aynı anda iki teslim gelirse yalnızca biri kabul edilir. `DELIVERED` için `deliveredAt` ve `deliveredToName` veritabanında da zorunludur (`CHECK`, PRC-04).
+
+### 13.2 Uç noktalar
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `POST /parcels` | `RECEPTION`, `ADMIN` | `{ recipientId, arrivedAt?, carrier?, trackingNumber?, description? }`. Alıcı aktif çalışan olmalı (`400 INVALID_RECIPIENT`); `arrivedAt` boşsa şimdi, ileri tarih `400 FUTURE_ARRIVAL`. Alıcıya `PARCEL_ARRIVED` bildirimi ve e-posta (kayıttan bağımsız, NTF-04). Audit `PARCEL_REGISTERED` |
+| `GET /parcels?status&recipientId&from&to&search` | `RECEPTION`, `ADMIN` | En fazla 500 kayıt, yeni gelen üstte. `search`: alıcı adı, firma, takip no, açıklama |
+| `GET /parcels/me` | herkes | Kendi kargoları; bekleyenler üstte. Resepsiyonun notu ve kaydı açan kişi dönmez |
+| `POST /parcels/:id/deliver` | `RECEPTION`, `ADMIN` | `{ deliveredToName, deliveredAt? }`. Audit `PARCEL_DELIVERED` |
+| `POST /parcels/:id/return` | `RECEPTION`, `ADMIN` | `{ note? }`. Audit `PARCEL_RETURNED` |
+| `POST /parcels/:id/cancel` | `RECEPTION`, `ADMIN` | `{ note? }` (hatalı kayıt). Audit `PARCEL_CANCELLED` |
+
+Kargo nesnesi: `{ id, carrier, trackingNumber, description, arrivedAt, status, deliveredAt, deliveredToName, statusChangedAt, note, createdAt, recipient { id, firstName, lastName, departmentName }, registeredBy, handedOverBy }`.
+
+## 14. Oda ve masalar
+
+`/resources` (#119, RES-01). Türler: `ROOM`, `DESK`. Durumlar: `AVAILABLE`, `MAINTENANCE`, `OUT_OF_SERVICE`. Kaynak silinmez; kullanım dışına alınır.
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `GET /resources?type&status&minCapacity&equipment` | herkes | Tür ve ada göre sıralı |
+| `GET /resources/:id` | herkes | |
+| `GET /resources/:id/availability?date=YYYY-AA-GG` | herkes | O günün dolu aralıkları (15.3'teki takvimle aynı gizlilik kuralı) |
+| `POST /resources` | `ADMIN` | `{ name, type, capacity, location?, equipment?, status? }`. Kapasite ≥ 1 (veritabanı `CHECK`); aynı ad `409 RESOURCE_NAME_TAKEN`. Audit `RESOURCE_CREATED` |
+| `PATCH /resources/:id` | `ADMIN` | Alanların herhangi biri. Yanıtta `meta.upcomingReservations`: bakıma / kullanım dışına alınan kaynağın ileri tarihli etkin rezervasyon sayısı. Bu rezervasyonlar **iptal edilmez** (K15); gerekirse yönetici tek tek iptal eder. Audit `RESOURCE_UPDATED` (değişen alanlarla) |
+
+Ekipman listesi kırpılır ve büyük/küçük harf duyarsız tekrarlar atılır.
+
+## 15. Rezervasyon
+
+`/reservations` (#120, #121). Durumlar: `ACTIVE`, `CANCELLED`, `AUTO_CANCELLED`.
+
+### 15.1 Kurallar
+
+Değerler `backend/src/config/reservations.js` içindedir; ekip onayı bekleyen önerilerdir ve `.env` ile değiştirilebilir.
+
+| Kural | Değer | Hata |
+|---|---|---|
+| Bitiş başlangıçtan sonra | — | `400 INVALID_RANGE` |
+| Geçmiş saat (5 dk tolerans) | — | `400 PAST_TIME` |
+| En kısa süre | 15 dk | `400 DURATION_TOO_SHORT` |
+| En uzun süre | 8 sa (`RESERVATION_MAX_MINUTES`) | `400 DURATION_TOO_LONG` |
+| En fazla ileri tarih | 30 gün (`RESERVATION_MAX_ADVANCE_DAYS`) | `400 TOO_FAR_AHEAD` |
+| Kaynak `AVAILABLE` olmalı | — | `409 RESOURCE_UNAVAILABLE` |
+
+### 15.2 Çakışma (K12, RES-03)
+
+Aralık yarı açıktır `[startAt, endAt)`: 10:00'da biten ile 10:00'da başlayan çakışmaz. Çakışma iki katmanda engellenir: önce iş mantığında aranır, ayrıca veritabanındaki `EXCLUDE` kısıtı (`reservations_no_overlap`, `btree_gist`) aynı kaynakta zaman aralığı çakışan iki `ACTIVE` kaydı reddeder. Aynı anda gelen çakışan isteklerden yalnızca biri `201` alır, diğerleri `409 RESERVATION_CONFLICT`. İptal edilen rezervasyonun saati yeniden alınabilir.
+
+### 15.3 Uç noktalar
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `POST /reservations` | herkes | `{ resourceId, startAt, endAt, title? }` (ISO 8601) |
+| `GET /reservations/calendar?date=YYYY-AA-GG&type?` | herkes | `{ date, dayStart, dayEnd, resources: [{ …kaynak, slots: [{ id, startAt, endAt, isMine, title?, user? }] }] }`. Gün İstanbul saatine göredir. Başkasının rezervasyonunda yalnızca saat aralığı görünür; `title` sahibine, `user` yalnızca `ADMIN`'e döner |
+| `GET /reservations/me?scope=upcoming\|past` | herkes | `upcoming`: bitmemiş etkin olanlar (yakın olan üstte); `past`: bitmiş ya da iptal edilmiş. Öğede `cancelledByOther`: başkası (yönetici) iptal ettiyse `true` |
+| `GET /reservations?resourceId&userId&status&from&to` | `ADMIN` | Öğede `user` ve `cancelledBy` |
+| `POST /reservations/:id/cancel` | sahibi, `ADMIN` | `{ reason? }`. Yalnızca bitmemiş `ACTIVE` kayıt (`409 NOT_CANCELLABLE`). Başkasının rezervasyonu çalışana `404`. `ADMIN` başkasınınkini iptal edince sahibine `RESERVATION_CANCELLED` bildirimi. Audit `RESERVATION_CANCELLED` |
+| `POST /reservations/:id/check-in` | sahibi | Kullanım onayı (15.4). Tekrar çağrı zararsız |
+| `GET /reservations/:id/ics` | sahibi, `ADMIN` | `text/calendar` dosyası (15.5) |
+
+Rezervasyon nesnesi: `{ id, title, startAt, endAt, status, checkedInAt, cancelledAt, cancelReason, createdAt, resource { id, name, type, location, capacity } }`.
+
+### 15.4 Kullanım onayı ve otomatik iptal (K14, RES-04)
+
+- Kullanım onayı başlangıçtan 15 dk önce açılır, bitişte kapanır; dışında `409 CHECK_IN_NOT_OPEN`.
+- Başlangıçtan `RESERVATION_NO_SHOW_MINUTES` (öneri 15) dakika sonra onay yoksa sunucudaki görev (5 dakikada bir) rezervasyonu `AUTO_CANCELLED` yapar, kaynağı başkalarına açar ve sahibine `RESERVATION_CANCELLED` bildirimi gönderir. Audit `RESERVATION_AUTO_CANCELLED` (aktör boş).
+- Görev idempotenttir: iki kez ya da iki sunucuda aynı anda çalışsa da bir rezervasyon bir kez iptal edilir.
+
+### 15.5 Takvim dosyası (RES-05)
+
+`GET /reservations/:id/ics` RFC 5545 uyumlu tek etkinlik döner (`UID: <id>@smart-office-aos`, UTC saatler, CRLF satırlar). İptal edilmiş rezervasyonda `STATUS:CANCELLED`.
+
+---
+
+## 16. Audit log
+
+### 16.1 `GET /audit-logs`
 
 **Erişim:** Yalnızca `ADMIN`.
 
@@ -585,7 +682,7 @@ Sorgu: `page`, `limit`, `actorId` (uuid), `action`, `entityType`, `entityId`, `f
 
 Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `metadata`, `ipAddress`, `createdAt` ve `actor { id, firstName, lastName, email }` içerir.
 
-### 13.2 Olaylar
+### 16.2 Olaylar
 
 | `action` | Ne zaman |
 |---|---|
@@ -599,14 +696,18 @@ Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `m
 | `ATTENDANCE_REVIEWED` | Resepsiyon devam kaydını onayladı / reddetti |
 | `ATTENDANCE_CORRECTION_DECIDED` | Devam düzeltmesine karar |
 | `LEAVE_DECIDED` | İzin talebine karar |
+| `PARCEL_REGISTERED`, `PARCEL_DELIVERED`, `PARCEL_RETURNED`, `PARCEL_CANCELLED` | Kargo kaydı ve durum değişiklikleri |
+| `RESOURCE_CREATED`, `RESOURCE_UPDATED` | Oda/masa yönetimi |
+| `RESERVATION_CANCELLED` | Rezervasyon iptali (sahibi ya da ADMIN) |
+| `RESERVATION_AUTO_CANCELLED` | Kullanılmayan rezervasyonun otomatik iptali (aktör boş) |
 
-`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`, `ATTENDANCE`, `ATTENDANCE_CORRECTION`, `LEAVE_REQUEST`.
+`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`, `ATTENDANCE`, `ATTENDANCE_CORRECTION`, `LEAVE_REQUEST`, `PARCEL`, `RESOURCE`, `RESERVATION`.
 
 Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alınırsa audit kaydı da kalmaz. Metadata'ya parola, token ve QR değeri yazılmaz; yazılmaya çalışılırsa maskelenir.
 
 ---
 
-## 14. Yetki özeti
+## 17. Yetki özeti
 
 | Uç nokta grubu | ADMIN | RECEPTION | DEPT_MANAGER | EMPLOYEE |
 |---|:---:|:---:|:---:|:---:|
@@ -625,12 +726,18 @@ Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alın
 | `/leave-requests` (kendi talepleri) | ✓ | ✓ | ✓ | ✓ |
 | `GET /leave-requests`, izin kararları | hepsi | – | departmanı | – |
 | `/notifications` | kendi | kendi | kendi | kendi |
+| `/parcels` (kayıt, liste, teslim, iade, iptal) | ✓ | ✓ | – | – |
+| `GET /parcels/me` | kendi | kendi | kendi | kendi |
+| `GET /resources`, takvim, müsaitlik | ✓ | ✓ | ✓ | ✓ |
+| `/resources` (yazma) | ✓ | – | – | – |
+| `/reservations` (oluşturma, kendi listesi, iptal, onay, .ics) | hepsi | kendi | kendi | kendi |
+| `GET /reservations` | ✓ | – | – | – |
 
 Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları herkese açıktır ama her istek [6.2'deki](#62-görme-kapsamı) kapsamla süzülür. Arayüzde bir butonu gizlemek güvenlik kontrolü değildir; sunucu her istekte yetkiyi yeniden doğrular.
 
 ---
 
-## 15. Frontend entegrasyonu
+## 18. Frontend entegrasyonu
 
 - Bütün istekler `frontend/src/api/client.js` üzerinden gider. İstemci `401` alınca bir kez `POST /auth/refresh` dener ve isteği tekrarlar; yine olmazsa giriş ekranına döner.
 - Hatalar `ApiError` olarak fırlatılır: `status`, `message` ve varsa `code`. Ekranlar `code`'a göre mesaj seçer; `code` yoksa HTTP durumuna göre genel mesaj gösterir (`403`, `404`, `429`, ağ hatası).
@@ -641,7 +748,7 @@ Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları he
 
 ---
 
-## 16. Kararlar
+## 19. Kararlar
 
 Hafta 3 ekip kararları (milestone açıklamasında):
 
@@ -652,7 +759,7 @@ Hafta 3 ekip kararları (milestone açıklamasında):
 | K3 | QR biçimi `aos1.<tokenId>.<secret>`, veritabanında yalnızca `SHA-256(secret)` | [7.1](#71-biçim-k3) |
 | K4 | Kiosk giriş yapmaz; kayıt `PLANNED` açılır, giriş resepsiyonda | [9.3](#93-post-kioskwalk-ins) |
 | K5 | Hata gövdesi `{ message, code }` | [2.1](#21-biçim-k5) |
-| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [9.2](#132-olaylar) |
+| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [16.2](#162-olaylar) |
 | K7 | Her davet yeni ziyaretçi kaydı, e-posta zorunlu | [6.4](#64-post-visits--davet-oluştur) |
 
 Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
@@ -664,9 +771,18 @@ Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K10 | Ofis yarıçapı 150 m; kesinlik 100 m'den kötüyse belirsiz → resepsiyon incelemesi; koordinat saklanmaz | [10.2](#102-post-attendancescan) |
 | K11 | Yalnızca uygulama içi bildirim, 60 sn sorgulama; Socket.IO/FCM sonra | [12](#12-bildirimler) |
 
+Hafta 5 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+
+| No | Karar | Belgedeki yeri |
+|---|---|---|
+| K12 | Rezervasyon aralığı yarı açık `[başlangıç, bitiş)`; çakışma `btree_gist` `EXCLUDE` kısıtıyla yalnızca `ACTIVE` kayıtlar arasında yasak | [15.2](#152-çakışma-k12-res-03) |
+| K13 | Kargo `WAITING` → `DELIVERED` \| `RETURNED` \| `CANCELLED`; teslimde zaman ve teslim alan zorunlu | [13.1](#131-durumlar-k13) |
+| K14 | Başlangıçtan 15 dk sonra kullanım onayı yoksa otomatik iptal | [15.4](#154-kullanım-onayı-ve-otomatik-iptal-k14-res-04) |
+| K15 | Bakımdaki / kullanım dışı kaynağa yeni rezervasyon alınmaz; mevcutlar otomatik iptal edilmez | [14](#14-oda-ve-masalar) |
+
 ---
 
-## 17. Henüz uygulanmayanlar
+## 20. Henüz uygulanmayanlar
 
 Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmamalı; uygulandıklarında bu belgeye taşınacaklar.
 
@@ -675,14 +791,17 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 - **Liste sıralama parametreleri** (`sortBy`, `sortOrder`): Yok; her liste sabit sırada döner.
 - **Kullanıcı ve departman hatalarında `code`**: Şimdilik yalnızca `message` dönüyor.
 - **Bildirim tercihleri** (NTF-05) ve anlık gönderim (Socket.IO / FCM): sonraki haftalar (K11).
+- **Oda doluluk ve kullanım raporları** (RES-06) ve rezervasyon analitiği (RES-07): Hafta 6 raporlarıyla.
+- **Tekrarlayan rezervasyon** ve hafta görünümü: kapsam dışı; takvim gün görünümüdür.
 
 ---
 
-## 18. Değişiklik geçmişi
+## 21. Değişiklik geçmişi
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
 | 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.5 | 2026-12-11 | Hafta 5: kargo, oda/masa, rezervasyon (Bölüm 13–15), yeni hata kodları, bildirim türleri ve audit olayları, K12–K15 önerileri. Eski 13–18 bölümleri 16–21 oldu |
 | 0.4 | 2026-12-08 | Hafta 4: kiosk, çalışan devamı, izin talepleri, bildirimler (Bölüm 9–12), yeni hata kodları, K8–K11 önerileri, `ALLOWED_ORIGINS` (#86). Eski 9–14 bölümleri 13–18 oldu |
 | 0.3 | 2026-12-08 | Belge çalışan koda göre yeniden yazıldı (#67): gerçek uç noktalar ve gövdeler, `{ message, code }` hata biçimi, hata kodu tablosu, CSRF/`Origin` kuralı, ziyaret/davet/resepsiyon, K1–K7. Uygulanmayan uç noktalar ayrı bölüme alındı |

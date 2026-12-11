@@ -293,3 +293,39 @@ describe('mailService (#62)', () => {
     jest.restoreAllMocks();
   });
 });
+
+describe('Kargo e-postası (#122)', () => {
+  const { buildParcelArrivedEmail, deliverParcelNotice } = require('../src/services/mailService');
+  const details = {
+    parcelId: 'p-1',
+    recipientName: 'Ayşe Çınar',
+    recipientEmail: 'ayse@smartoffice.test',
+    carrier: 'Hızlı <Kargo>',
+    description: 'Küçük paket',
+    arrivedAt: new Date('2026-12-21T07:05:00Z'),
+  };
+
+  test('alıcı, İstanbul saatiyle geliş, firma ve açıklama; HTML kaçışlı', () => {
+    const message = buildParcelArrivedEmail(details);
+    expect(message).toMatchObject({ to: 'ayse@smartoffice.test', subject: 'Kargonuz resepsiyonda' });
+    expect(message.text).toContain('Merhaba Ayşe Çınar');
+    expect(message.text).toContain('10:05');
+    expect(message.text).toContain('Firma: Hızlı <Kargo>');
+    expect(message.html).toContain('Hızlı &lt;Kargo&gt;');
+    expect(message.html).not.toContain('<Kargo>');
+  });
+
+  test('geçici hatada yeniden dener, hiçbir durumda hata fırlatmaz, adres loglanmaz', async () => {
+    const logger = { warn: jest.fn(), error: jest.fn() };
+    const transport = { sendMail: jest.fn().mockRejectedValueOnce(Object.assign(new Error('ayse@smartoffice.test reddedildi'), { code: 'EENVELOPE' })).mockResolvedValue({}) };
+    await expect(deliverParcelNotice(details, { transport, sleep: async () => {}, logger })).resolves.toEqual({ sent: true, attempts: 2 });
+
+    const failing = { sendMail: jest.fn().mockRejectedValue(new Error('ayse@smartoffice.test')) };
+    await expect(deliverParcelNotice(details, { transport: failing, sleep: async () => {}, logger })).resolves.toEqual({ sent: false, attempts: 3 });
+    expect(JSON.stringify(logger.warn.mock.calls)).not.toContain('ayse@');
+  });
+
+  test('SMTP ayarlı değilse göndermeden döner', async () => {
+    await expect(deliverParcelNotice(details, { transport: null })).resolves.toEqual({ sent: false, attempts: 0 });
+  });
+});

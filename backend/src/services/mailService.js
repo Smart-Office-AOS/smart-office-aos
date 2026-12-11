@@ -208,10 +208,97 @@ function queueInvitationDelivery(input, options) {
   });
 }
 
+// Kargo bildirimi (PRC-02). Uygulama içi bildirimin yanında e-posta; kargo kaydından
+// bağımsızdır: gönderilemezse yalnızca loglanır (alıcı adresi loglanmaz).
+function buildParcelArrivedEmail({ recipientName, recipientEmail, carrier, description, arrivedAt }) {
+  const when = dateTimeFormat.format(arrivedAt);
+  const rows = [
+    ['Geliş', when],
+    ...(carrier ? [['Firma', carrier]] : []),
+    ...(description ? [['Açıklama', description]] : []),
+  ];
+
+  const text = [
+    `Merhaba ${recipientName},`,
+    '',
+    'Adınıza gelen bir kargo resepsiyonda sizi bekliyor.',
+    '',
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    '',
+    'Teslim almak için resepsiyona uğrayabilirsiniz.',
+    '',
+    'Bu e-posta otomatik gönderilmiştir.',
+  ].join('\n');
+
+  const html = `<!doctype html>
+<html lang="tr">
+<head><meta charset="utf-8"><title>Kargonuz geldi</title></head>
+<body style="font-family:Arial,Helvetica,sans-serif;color:#1f2933;line-height:1.5">
+  <p>Merhaba ${escapeHtml(recipientName)},</p>
+  <p>Adınıza gelen bir kargo resepsiyonda sizi bekliyor.</p>
+  <table style="border-collapse:collapse;margin:12px 0">
+    ${rows
+      .map(
+        ([label, value]) =>
+          `<tr><td style="padding:2px 12px 2px 0;color:#555">${label}</td><td>${escapeHtml(value)}</td></tr>`
+      )
+      .join('\n    ')}
+  </table>
+  <p>Teslim almak için resepsiyona uğrayabilirsiniz.</p>
+  <p style="font-size:12px;color:#777">Bu e-posta otomatik gönderilmiştir.</p>
+</body>
+</html>`;
+
+  return {
+    from: process.env.MAIL_FROM || 'Smart Office <no-reply@smartoffice.test>',
+    to: recipientEmail,
+    subject: 'Kargonuz resepsiyonda',
+    text,
+    html,
+  };
+}
+
+// En fazla 3 deneme, artan bekleme. Hiçbir durumda hata fırlatmaz.
+async function deliverParcelNotice(
+  { parcelId, ...details },
+  {
+    transport = getDefaultTransport(),
+    maxAttempts = MAX_ATTEMPTS,
+    baseDelayMs = BASE_RETRY_DELAY_MS,
+    sleep = wait,
+    logger = console,
+  } = {}
+) {
+  if (!transport) return { sent: false, attempts: 0 };
+
+  const message = buildParcelArrivedEmail(details);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await transport.sendMail(message);
+      return { sent: true, attempts: attempt };
+    } catch (error) {
+      logger.warn(
+        `Kargo e-postası gönderilemedi (kargo ${parcelId}, deneme ${attempt}/${maxAttempts}): ${describeError(error)}`
+      );
+      if (attempt < maxAttempts) await sleep(baseDelayMs * 2 ** (attempt - 1));
+    }
+  }
+  return { sent: false, attempts: maxAttempts };
+}
+
+function queueParcelNotice(input, options) {
+  setImmediate(() => {
+    deliverParcelNotice(input, options).catch(() => {});
+  });
+}
+
 module.exports = {
   buildInvitationEmail,
   deliverInvitation,
   queueInvitationDelivery,
   formatVisitTime,
   escapeHtml,
+  buildParcelArrivedEmail,
+  deliverParcelNotice,
+  queueParcelNotice,
 };

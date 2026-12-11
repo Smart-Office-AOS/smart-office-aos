@@ -8,7 +8,8 @@ import { useApiResource } from '../../hooks/useApiResource'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { displayName } from '../../utils/person'
 
-export default function HostPicker({ value, onChange, error, disabled }) {
+// label: alan adı (ör. kargo formunda "Alıcı"); varsayılan "Ev sahibi".
+export default function HostPicker({ value, onChange, error, disabled, label = 'Ev sahibi' }) {
   const [search, setSearch] = useState('')
   const debounced = useDebouncedValue(search.trim())
   const inputId = useId()
@@ -23,7 +24,7 @@ export default function HostPicker({ value, onChange, error, disabled }) {
   if (value) {
     return (
       <div className="form-field">
-        <span className="form-label">Ev sahibi <span className="required" aria-hidden="true">*</span></span>
+        <span className="form-label">{label} <span className="required" aria-hidden="true">*</span></span>
         <div className="host-picker__selected">
           <div>
             <p className="host-picker__name">{displayName(value)}</p>
@@ -40,7 +41,7 @@ export default function HostPicker({ value, onChange, error, disabled }) {
   return (
     <div className="form-field">
       <label htmlFor={inputId}>
-        Ev sahibi <span className="required" aria-hidden="true">*</span>
+        {label} <span className="required" aria-hidden="true">*</span>
       </label>
       <div className="host-picker__search">
         <Search size={18} aria-hidden="true" />
@@ -67,7 +68,7 @@ export default function HostPicker({ value, onChange, error, disabled }) {
         ) : hosts.length === 0 ? (
           <p className="host-picker__meta">Eşleşen aktif çalışan yok.</p>
         ) : (
-          <ul aria-label="Ev sahibi seçenekleri">
+          <ul aria-label={`${label} seçenekleri`}>
             {hosts.map((host) => (
               <li key={host.id}>
                 <button type="button" className="host-picker__option" onClick={() => onChange(host)} disabled={disabled}>
