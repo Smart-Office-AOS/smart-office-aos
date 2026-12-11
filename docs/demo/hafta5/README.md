@@ -21,7 +21,7 @@
 
 ## Hazırlık
 
-- `smart_office` veritabanında `prisma migrate deploy` ve `npm run seed` çalıştırıldı. Seed iki toplantı odası ve iki masa ekler.
+- `smart_office` veritabanında `prisma migrate deploy` ve `npm run db:seed` çalıştırıldı. Seed iki toplantı odası ve iki masa ekler.
 - SMTP ayarlanmadı (`SMTP_HOST` boş). Kargo e-postası bu yüzden gönderilmedi. E-posta içeriği ve 3 deneme davranışı `tests/mailService.test.js`'te test ediliyor.
 - 5. adım için `calisan` adına Masa A-1'de başlangıcı 20 dk önce olan bir rezervasyon doğrudan veritabanına yazıldı. Ardından `cancelNoShows()` elle çağrıldı (normalde 5 dakikada bir çalışır). İlk çağrı `{ cancelled: 1 }`, ikinci çağrı `{ cancelled: 0 }` döndü; iş aynı kaydı iki kez iptal etmiyor.
 - Eşzamanlılık denemesi: Toplantı Odası 1 için 13 Aralık 14:00–15:00 aralığına üç istek aynı anda gönderildi. Sonuç `[409, 201, 409]`: yalnızca biri kaydedildi, diğerleri `RESERVATION_CONFLICT` aldı (veritabanındaki `reservations_no_overlap` kısıtı).
