@@ -147,7 +147,7 @@ async function createWalkIn(input, kiosk) {
       type: notificationService.NOTIFICATION_TYPES.WALK_IN_ARRIVED,
       title: 'Davetsiz ziyaretçiniz var',
       body: `${created.visitor.fullName} kiosk'tan kayıt oldu, resepsiyonda bekliyor.`,
-      link: '/reception',
+      link: '/portal/invitations',
     });
   } catch (error) {
     console.error('Bildirim kuyruğa alınamadı:', error.message);

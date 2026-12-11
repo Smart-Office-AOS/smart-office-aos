@@ -112,12 +112,12 @@ async function create(user, { type, startDate, endDate, description }, now = new
     }
   }
 
-  const approvers = await approvalPolicy.approversFor(leave.user);
+  const { ids: approvers, link: approvalsLink } = await approvalPolicy.approversFor(leave.user);
   notificationService.notifyLater(approvers, {
     type: notificationService.NOTIFICATION_TYPES.LEAVE_REQUESTED,
     title: 'Yeni izin talebi',
     body: `${leave.user.firstName} ${leave.user.lastName}: ${LEAVE_TYPE_LABELS[type]}, ${startDate} – ${endDate}`,
-    link: '/manager/approvals',
+    link: approvalsLink,
   });
 
   return serialize(leave);

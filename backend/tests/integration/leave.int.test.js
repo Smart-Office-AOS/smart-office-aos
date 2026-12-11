@@ -33,6 +33,19 @@ describe('İzin talepleri (#102)', () => {
 
     await flushBackground();
     expect(await prisma.notification.count({ where: { userId: manager.id, type: 'LEAVE_REQUESTED' } })).toBe(1);
+    const note = await prisma.notification.findFirst({ where: { userId: manager.id, type: 'LEAVE_REQUESTED' } });
+    expect(note.link).toBe('/manager/approvals');
+  });
+
+  test('yöneticinin talebi ADMIN\'e admin onay ekranı bağlantısıyla bildirilir', async () => {
+    const admin = await createUser({ roles: ['ADMIN'] });
+    const res = await create(manager, {}, ['DEPT_MANAGER']);
+    expect(res.status).toBe(201);
+
+    await flushBackground();
+    const note = await prisma.notification.findFirst({ where: { userId: admin.id, type: 'LEAVE_REQUESTED' } });
+    expect(note.link).toBe('/admin/approvals');
+    expect(await prisma.notification.count({ where: { userId: manager.id, type: 'LEAVE_REQUESTED' } })).toBe(0);
   });
 
   test('yönetici onaylar; audit ve çalışana bildirim yazılır', async () => {

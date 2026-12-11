@@ -111,6 +111,13 @@ router.post('/refresh', csrfProtection, async (req, res, next) => {
       },
     });
   } catch (error) {
+    // Eşzamanlı yenileme: çerez öbür isteğin yazdığı yeni token olabilir, silinmez.
+    if (error.code === 'REFRESH_RACE') {
+      return res.status(401).json({
+        message: 'Oturum geçersiz veya süresi dolmuş.',
+      });
+    }
+
     if (
       error.message === 'Geçersiz veya süresi dolmuş oturum.' ||
       error.message === 'Refresh token gerekli.'

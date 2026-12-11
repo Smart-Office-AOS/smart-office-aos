@@ -96,10 +96,9 @@ async function visitScope(viewer, db = prisma) {
     return {};
   }
 
-  if (roles.includes('EMPLOYEE')) {
-    return { hostId: viewer.id };
-  }
-
+  // Yönetici önce kontrol edilir: EMPLOYEE rolü de olan yönetici departmanını görmeye
+  // devam eder. Kendi ev sahibi olduğu ziyaretler her durumda kapsamdadır (departman
+  // atanmamış yönetici kendi davetlerini görebilsin).
   if (roles.includes('DEPT_MANAGER')) {
     const departments = await db.department.findMany({
       where: { managerId: viewer.id },
@@ -111,10 +110,15 @@ async function visitScope(viewer, db = prisma) {
     );
 
     return {
-      host: {
-        departmentId: { in: departmentIds },
-      },
+      OR: [
+        { hostId: viewer.id },
+        { host: { departmentId: { in: departmentIds } } },
+      ],
     };
+  }
+
+  if (roles.includes('EMPLOYEE')) {
+    return { hostId: viewer.id };
   }
 
   throw httpError(
@@ -422,7 +426,8 @@ async function listVisits(
   viewer
 ) {
   const scope = await visitScope(viewer);
-  const where = { ...scope };
+  // Kapsam AND altında tutulur: aramanın OR koşulu kapsamın OR'unu ezmesin.
+  const where = { AND: [scope] };
 
   if (status) {
     where.status = status;

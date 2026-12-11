@@ -106,6 +106,24 @@ describe('token yenileme (apiFetch)', () => {
     await logout()
   })
 
+  it('başka sekme çerezi az önce yenilediyse refresh bir kez daha denenir', async () => {
+    await signIn()
+    let refreshCount = 0
+    mockApi(({ path, headers }) => {
+      if (path === '/auth/refresh') {
+        refreshCount += 1
+        return refreshCount === 1 ? json(401, {}) : json(200, { data: { accessToken: 'yeni-token' } })
+      }
+      return headers.Authorization === 'Bearer yeni-token' ? json(200, { data: 'tamam' }) : json(401, {})
+    })
+
+    const body = await apiFetch('/users')
+
+    expect(body.data).toBe('tamam')
+    expect(refreshCount).toBe(2)
+    await logout()
+  })
+
   it('yenileme de başarısızsa oturum kapanır ve 401 hatası fırlatılır', async () => {
     await signIn()
     const listener = vi.fn()

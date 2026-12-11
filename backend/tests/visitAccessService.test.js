@@ -52,7 +52,7 @@ describe('Visit Service - Role Based Access', () => {
       expect(prisma.visit.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
-            hostId: EMPLOYEE_ID,
+            AND: [{ hostId: EMPLOYEE_ID }],
           },
         })
       );
@@ -97,11 +97,14 @@ describe('Visit Service - Role Based Access', () => {
       expect(prisma.visit.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
-            host: {
-              departmentId: {
-                in: [DEPARTMENT_ID],
+            AND: [
+              {
+                OR: [
+                  { hostId: MANAGER_ID },
+                  { host: { departmentId: { in: [DEPARTMENT_ID] } } },
+                ],
               },
-            },
+            ],
           },
         })
       );
@@ -117,11 +120,10 @@ describe('Visit Service - Role Based Access', () => {
         expect.objectContaining({
           where: {
             id: VISIT_ID,
-            host: {
-              departmentId: {
-                in: [DEPARTMENT_ID],
-              },
-            },
+            OR: [
+              { hostId: MANAGER_ID },
+              { host: { departmentId: { in: [DEPARTMENT_ID] } } },
+            ],
           },
         })
       );
@@ -142,7 +144,7 @@ describe('Visit Service - Role Based Access', () => {
 
         expect(prisma.visit.findMany).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: {},
+            where: { AND: [{}] },
           })
         );
 

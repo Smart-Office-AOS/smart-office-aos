@@ -3,7 +3,7 @@ const authService = require('../../src/services/authService');
 
 const client = { ipAddress: '127.0.0.1', userAgent: 'jest-integration' };
 
-describe('Hesap kilidi, gerçek veritabanı', () => {
+describe('Hesap kilidi ve oturum yenileme, gerçek veritabanı', () => {
   beforeEach(async () => {
     await resetTransactionalData();
   });
@@ -61,6 +61,28 @@ describe('Hesap kilidi, gerçek veritabanı', () => {
     const result = await authService.login({ email: user.email, password: TEST_PASSWORD, ...client });
 
     expect(result.user.email).toBe(user.email);
+    expect(await prisma.session.count({ where: { userId: user.id, revokedAt: null } })).toBe(1);
+  });
+
+  test('İki sekme aynı çerezle eşzamanlı yenilerse oturumlar kapanmaz, çerez silinmez', async () => {
+    const request = require('supertest');
+    const app = require('../../src/app');
+    const user = await createUser();
+    const origin = 'http://localhost:5173';
+
+    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: TEST_PASSWORD });
+    expect(login.status).toBe(200);
+    const cookie = login.headers['set-cookie'].find((value) => value.startsWith('refreshToken='));
+
+    const refresh = () => request(app).post('/api/auth/refresh').set('Origin', origin).set('Cookie', cookie.split(';')[0]);
+    const first = await refresh();
+    const second = await refresh();
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(401);
+    // İkinci yanıt öbür sekmenin yeni çerezini silmemeli
+    expect(second.headers['set-cookie']).toBeUndefined();
+    // Hırsızlık sayılmadı: ilk yenilemenin açtığı oturum açık kalır
     expect(await prisma.session.count({ where: { userId: user.id, revokedAt: null } })).toBe(1);
   });
 });

@@ -127,6 +127,8 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `ALREADY_CHECKED_IN` | 409 | Girişten sonraki 60 sn içinde ikinci tarama |
 | `ATTENDANCE_NOT_FOUND`, `REVIEW_NOT_FOUND`, `CORRECTION_NOT_FOUND`, `LEAVE_NOT_FOUND`, `NOTIFICATION_NOT_FOUND` | 404 | Kayıt yok ya da kullanıcının kapsamında değil |
 | `CORRECTION_PENDING` | 409 | Aynı kayıt için bekleyen düzeltme talebi var |
+| `CHECK_OUT_REQUIRED` | 400 | Çıkışı kaydedilmiş bir kayıtta düzeltmenin çıkış saati boş bırakılamaz |
+| `CORRECTION_OUTDATED` | 409 | Kayıt talepten sonra değişti; istenen giriş, kayıttaki çıkıştan sonra kalıyor |
 | `FUTURE_TIME` | 400 | Düzeltmede ileri bir saat |
 | `INVALID_RANGE`, `RANGE_TOO_LONG`, `PAST_DATE` | 400 | Tarih aralığı hatası |
 | `LEAVE_OVERLAP` | 409 | Bekleyen ya da onaylı izinle çakışma |
@@ -217,6 +219,7 @@ Hatalar:
 
 Yanıt `200`: `{ "message": "Token yenilendi.", "data": { "accessToken": "<jwt>" } }` (cookie yenilenir).  
 Geçersiz ya da süresi dolmuş oturum: `401`, cookie temizlenir.
+Daha önce kullanılmış (döndürülmüş) bir refresh token tekrar gelirse token çalınmış sayılır ve kullanıcının bütün oturumları kapatılır. İstisna: token son 30 saniyede döndürüldüyse yalnızca bu istek `401` alır. Aynı tarayıcının iki sekmesi aynı anda yenileme yapabilir; istemci 300 ms sonra yeni çerezle bir kez daha dener.
 
 ### 3.5 `POST /auth/logout`
 
@@ -302,7 +305,7 @@ Başka geçiş yoktur; denenirse `409 INVALID_STATE`. Süre dolumu görevi 5 dak
 | Rol | Gördüğü ziyaretler |
 |---|---|
 | `ADMIN`, `RECEPTION` | Hepsi |
-| `DEPT_MANAGER` | Yöneticisi olduğu departmanların çalışanlarının ziyaretleri |
+| `DEPT_MANAGER` | Yöneticisi olduğu departmanların çalışanlarının ziyaretleri ve ev sahibi olduğu ziyaretler. `EMPLOYEE` rolü de varsa yönetici kapsamı geçerlidir |
 | `EMPLOYEE` | Yalnızca ev sahibi olduğu ziyaretler |
 
 Kapsam dışındaki bir ziyaretin okunması, iptali ve yeniden gönderilmesi **`404 VISIT_NOT_FOUND`** döner. Liste kapsam dışını göstermez.
@@ -549,10 +552,10 @@ Oturum açmış her kullanıcı. Gövde: `{ "qr": "att1...", "location": { "lat"
 | `GET /attendance?from&to&userId&lateOnly` | `DEPT_MANAGER` (kendi departmanı), `ADMIN` | Liste ve geç kalma raporu; yanıtta `lateAfter` |
 | `GET /attendance/reviews` | `RECEPTION`, `ADMIN` | İnceleme bekleyen kayıtlar |
 | `POST /attendance/:id/review` | `RECEPTION`, `ADMIN` | `{ decision: APPROVED \| REJECTED, note? }`. Kendi kaydı `403 SELF_APPROVAL_FORBIDDEN`, bekleyen kayıt yoksa `404 REVIEW_NOT_FOUND`. Audit `ATTENDANCE_REVIEWED`, çalışana bildirim |
-| `POST /attendance/:id/corrections` | kaydın sahibi | `{ checkInAt, checkOutAt?, reason (≥10) }`. Başkasının kaydı `404 ATTENDANCE_NOT_FOUND`, bekleyen talep varken `409 CORRECTION_PENDING`, `400 INVALID_RANGE` / `FUTURE_TIME` |
+| `POST /attendance/:id/corrections` | kaydın sahibi | `{ checkInAt, checkOutAt?, reason (≥10) }`. Başkasının kaydı `404 ATTENDANCE_NOT_FOUND`, bekleyen talep varken `409 CORRECTION_PENDING`, `400 INVALID_RANGE` / `FUTURE_TIME`. Kayıt kapalıysa `checkOutAt` zorunlu (`400 CHECK_OUT_REQUIRED`) |
 | `GET /attendance/corrections/me` | herkes | Kendi düzeltme talepleri |
 | `GET /attendance/corrections?status` | `DEPT_MANAGER`, `ADMIN` | Karar verilebilecek talepler; her öğede `canDecide` |
-| `POST /attendance/corrections/:id/decision` | `DEPT_MANAGER`, `ADMIN` | Onayda kayıt güncellenir. Audit `ATTENDANCE_CORRECTION_DECIDED`, çalışana bildirim |
+| `POST /attendance/corrections/:id/decision` | `DEPT_MANAGER`, `ADMIN` | Onayda kayıt güncellenir; `checkOutAt` istenmediyse kayıttaki çıkış korunur (kayıt yeniden açılmaz, gerekirse `409 CORRECTION_OUTDATED`). Audit `ATTENDANCE_CORRECTION_DECIDED`, çalışana bildirim |
 
 ## 11. İzin talepleri
 
@@ -802,6 +805,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 |---|---|---|
 | 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.5.1 | 2026-12-11 | Genel kontrol düzeltmeleri: yönetici ziyaret kapsamı (6.2), düzeltme talebinde `CHECK_OUT_REQUIRED` / `CORRECTION_OUTDATED`, onay bildirimlerinin bağlantısı alıcıya göre (`/manager/approvals` ya da `/admin/approvals`), eşzamanlı refresh toleransı (30 sn) |
 | 0.5 | 2026-12-11 | Hafta 5: kargo, oda/masa, rezervasyon (Bölüm 13–15), yeni hata kodları, bildirim türleri ve audit olayları, K12–K15 önerileri. Eski 13–18 bölümleri 16–21 oldu |
 | 0.4 | 2026-12-08 | Hafta 4: kiosk, çalışan devamı, izin talepleri, bildirimler (Bölüm 9–12), yeni hata kodları, K8–K11 önerileri, `ALLOWED_ORIGINS` (#86). Eski 9–14 bölümleri 13–18 oldu |
 | 0.3 | 2026-12-08 | Belge çalışan koda göre yeniden yazıldı (#67): gerçek uç noktalar ve gövdeler, `{ message, code }` hata biçimi, hata kodu tablosu, CSRF/`Origin` kuralı, ziyaret/davet/resepsiyon, K1–K7. Uygulanmayan uç noktalar ayrı bölüme alındı |
