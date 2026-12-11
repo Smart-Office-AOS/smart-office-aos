@@ -243,6 +243,80 @@ Veritabanı kuralları:
 - `reservations`: `endAt > startAt`; `resources`: `capacity >= 1`.
 - `parcels`: `DELIVERED` durumunda `deliveredAt` ve `deliveredToName` zorunlu (PRC-04).
 
+## Hafta 7: acil durum, KVKK talepleri, hesap bağlantıları
+
+```mermaid
+erDiagram
+    USERS ||--o{ ACCOUNT_TOKENS : "sıfırlar / doğrular"
+    USERS ||--o{ EMERGENCY_EVENTS : "başlatır / sonlandırır"
+    EMERGENCY_EVENTS ||--o{ EMERGENCY_PEOPLE : "listeler"
+    USERS ||--o{ EMERGENCY_PEOPLE : "çalışan olarak"
+    VISITS ||--o{ EMERGENCY_PEOPLE : "ziyaretçi olarak"
+    EMERGENCY_PEOPLE ||--o{ EMERGENCY_STATUS_CHANGES : "geçmişi"
+    USERS ||--o{ DATA_REQUESTS : "talep eder / açar / karar verir"
+    VISITORS ||--o{ DATA_REQUESTS : "adına talep"
+
+    ACCOUNT_TOKENS {
+        uuid id PK
+        uuid userId FK
+        enum purpose "PASSWORD_RESET | EMAIL_VERIFICATION"
+        string tokenHash UK "SHA-256"
+        string email "doğrulamada gönderilen adres"
+        datetime expiresAt
+        datetime usedAt
+    }
+    EMERGENCY_EVENTS {
+        uuid id PK
+        enum status "ACTIVE | ENDED"
+        string note
+        uuid startedById FK
+        datetime startedAt
+        uuid endedById FK
+        datetime endedAt
+        string endNote
+    }
+    EMERGENCY_PEOPLE {
+        uuid id PK
+        uuid eventId FK
+        enum personType "EMPLOYEE | VISITOR"
+        uuid userId FK
+        uuid visitId FK
+        enum status "UNVERIFIED | CHECKED | EVACUATED"
+        uuid markedById FK
+        datetime markedAt
+    }
+    EMERGENCY_STATUS_CHANGES {
+        uuid id PK
+        uuid personId FK
+        enum fromStatus
+        enum toStatus
+        uuid changedById FK
+        datetime changedAt
+    }
+    DATA_REQUESTS {
+        uuid id PK
+        enum type "ACCESS | RECTIFICATION | ERASURE"
+        enum subjectType "EMPLOYEE | VISITOR"
+        uuid userId FK
+        uuid visitorId FK
+        uuid createdById FK
+        string description
+        enum status "PENDING | APPROVED | REJECTED | CANCELLED"
+        datetime dueAt "talep + 30 gün"
+        uuid decidedById FK
+        datetime decidedAt
+        string decisionNote
+    }
+```
+
+Veritabanı kuralları:
+- `emergency_events`: aynı anda tek `ACTIVE` olay — kısmi benzersiz indeks `emergency_events_one_active` (K20); `ENDED` ise `endedAt` zorunlu.
+- `emergency_people`: çalışan satırında `userId`, ziyaretçi satırında `visitId` zorunlu (`emergency_people_subject`); aynı olayda aynı kişi bir kez. Ad gibi kişisel veri kopyalanmaz, bağlantı tutulur.
+- `data_requests`: konu türüne göre `userId` ya da `visitorId` zorunlu (`data_requests_subject`).
+- `account_tokens`: token değil yalnızca SHA-256 özeti; tek kullanımlık (`usedAt`).
+- `visitors.anonymizedAt`: saklama süresi dolan ya da silme talebi onaylanan ziyaretçinin ad, e-posta ve telefonu anonimleştirilir (K23, K24).
+- Hafta 7 migration'ı mevcut kullanıcıları e-postası doğrulanmış sayar (`emailVerifiedAt = createdAt`, K22).
+
 ## Ziyaret durum makinesi
 
 ```mermaid
