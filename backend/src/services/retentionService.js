@@ -1,6 +1,7 @@
 // Saklama ve anonimleştirme (Hafta 7, K23 / K24).
 // Denetim kaydı hiçbir zaman silinmez. Ziyaret kayıtları silinmez, yalnızca ziyaretçinin
 // kimliğini belirleyen alanlar (ad, e-posta, telefon) anonimleşir; böylece raporlardaki sayılar değişmez.
+const crypto = require('crypto');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
@@ -29,6 +30,33 @@ async function anonymizeVisitor(tx, visitorId, now = new Date()) {
     data: anonymizedFields(now),
   });
   return result.count === 1;
+}
+
+// KVKK silme talebi (#144): pasif çalışan hesabını anonimleştirir. Hesap önce pasife alınmış olmalıdır
+// (son ADMIN ve departman yöneticiliği kuralları o adımda işler). Devam, izin ve rezervasyon kayıtları
+// kalır, ama artık kimseyle eşleşmez. Oturumlar, hesap bağlantıları, bildirimler ve giriş denemeleri silinir.
+async function anonymizeUser(tx, userId) {
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
+  if (!user) return false;
+
+  await tx.user.update({
+    where: { id: userId },
+    data: {
+      firstName: 'Anonim',
+      lastName: 'Çalışan',
+      email: `anonim-${userId}@anonim.invalid`,
+      phone: null,
+      emailVerifiedAt: null,
+      // bcrypt biçiminde olmayan değer hiçbir parolayla eşleşmez.
+      passwordHash: `!anonim-${crypto.randomBytes(16).toString('hex')}`,
+    },
+  });
+
+  await tx.session.deleteMany({ where: { userId } });
+  await tx.accountToken.deleteMany({ where: { userId } });
+  await tx.notification.deleteMany({ where: { userId } });
+  await tx.loginAttempt.deleteMany({ where: { OR: [{ userId }, { email: user.email }] } });
+  return true;
 }
 
 // Açık ziyareti olmayan ve son ziyareti (çıkış, yoksa planlanan bitiş) kesim tarihinden önce
@@ -127,5 +155,6 @@ module.exports = {
   ANONYMOUS_NAME,
   OPEN_VISIT_STATUSES,
   anonymizeVisitor,
+  anonymizeUser,
   applyRetention,
 };

@@ -18,6 +18,7 @@ const resourceRoutes = require('./routes/resourceRoutes');
 const reservationRoutes = require('./routes/reservationRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const emergencyRoutes = require('./routes/emergencyRoutes');
+const dataRequestRoutes = require('./routes/dataRequestRoutes');
 
 const errorMiddleware = require('./middleware/errorMiddleware');
 const { isAllowedOrigin } = require('./config/origins');
@@ -68,6 +69,7 @@ app.use('/api/resources', resourceRoutes);
 app.use('/api/reservations', reservationRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/emergencies', emergencyRoutes);
+app.use('/api/data-requests', dataRequestRoutes);
 
 // Bulunamayan adresler için 404
 app.use((req, res, next) => {
