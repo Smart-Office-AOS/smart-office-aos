@@ -20,6 +20,14 @@ export const AUDIT_ACTION_LABELS = {
   ATTENDANCE_REVIEWED: 'Devam kaydı incelendi',
   ATTENDANCE_CORRECTION_DECIDED: 'Devam düzeltmesi karara bağlandı',
   LEAVE_DECIDED: 'İzin talebi karara bağlandı',
+  PARCEL_REGISTERED: 'Kargo kaydedildi',
+  PARCEL_DELIVERED: 'Kargo teslim edildi',
+  PARCEL_RETURNED: 'Kargo iade edildi',
+  PARCEL_CANCELLED: 'Kargo kaydı iptal edildi',
+  RESOURCE_CREATED: 'Oda/masa eklendi',
+  RESOURCE_UPDATED: 'Oda/masa güncellendi',
+  RESERVATION_CANCELLED: 'Rezervasyon iptal edildi',
+  RESERVATION_AUTO_CANCELLED: 'Rezervasyon otomatik iptal edildi',
 }
 
 export const ENTITY_TYPE_LABELS = {
@@ -31,6 +39,9 @@ export const ENTITY_TYPE_LABELS = {
   ATTENDANCE: 'Devam kaydı',
   ATTENDANCE_CORRECTION: 'Devam düzeltmesi',
   LEAVE_REQUEST: 'İzin talebi',
+  PARCEL: 'Kargo',
+  RESOURCE: 'Oda/masa',
+  RESERVATION: 'Rezervasyon',
 }
 
 const STATUS_LABELS = {
@@ -69,6 +80,15 @@ export const METADATA_LABELS = {
   startDate: 'İzin başlangıcı',
   endDate: 'İzin bitişi',
   kioskName: 'Kiosk',
+  recipientId: 'Alıcı',
+  carrier: 'Kargo firması',
+  userId: 'Kişi',
+  resourceId: 'Oda/masa',
+  startAt: 'Başlangıç',
+  graceMinutes: 'Bekleme süresi (dk)',
+  name: 'Ad',
+  capacity: 'Kapasite',
+  changes: 'Değişiklikler',
 }
 
 export function actionLabel(action) {
@@ -106,5 +126,8 @@ export function summarize(entry) {
   if (entry.action === 'USER_UPDATED' && Array.isArray(meta.fields)) return meta.fields.join(', ')
   if (meta.decision) return [formatMetadataValue('', meta.decision), meta.reason].filter(Boolean).join(' · ')
   if (entry.action === 'KIOSK_WALK_IN_CREATED' && meta.kioskName) return meta.kioskName
+  if (['RESOURCE_CREATED', 'RESOURCE_UPDATED'].includes(entry.action) && meta.name) return meta.name
+  if (entry.action.startsWith('PARCEL_') && meta.carrier) return meta.carrier
+  if (meta.reason) return meta.reason
   return ''
 }

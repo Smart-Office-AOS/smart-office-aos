@@ -20,6 +20,8 @@ import AttendancePage from './pages/portal/AttendancePage'
 import LeavePage from './pages/portal/LeavePage'
 import NotificationsPage from './pages/portal/NotificationsPage'
 import ApprovalsPage from './pages/manager/ApprovalsPage'
+import ParcelsPage from './pages/reception/ParcelsPage'
+import MyParcelsPage from './pages/portal/ParcelsPage'
 import KioskPage from './pages/kiosk/KioskPage'
 import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
@@ -40,6 +42,8 @@ const PAGE_COMPONENTS = {
   '/reception/scan': QrScanPage,
   '/reception/walk-ins': WalkInPage,
   '/reception/attendance-reviews': AttendanceReviewsPage,
+  '/reception/packages': ParcelsPage,
+  '/portal/packages': MyParcelsPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.
