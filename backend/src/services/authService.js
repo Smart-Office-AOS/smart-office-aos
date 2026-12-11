@@ -11,12 +11,17 @@ const {
 
 const REFRESH_TOKEN_BYTES = 64;
 const REFRESH_TOKEN_DAYS = 7;
+// Döndürülen refresh token'ın eşzamanlı ikinci kullanımı bu süre içinde hırsızlık sayılmaz.
+const ROTATION_GRACE_MS = 30 * 1000;
 
 // Hesap kilidi (#36): aynı e-postaya 15 dakika içinde art arda 5 hatalı giriş
 // yapılırsa hesap son hatalı denemeden itibaren 15 dakika kilitlenir.
 const MAX_FAILED_ATTEMPTS = 5;
 const FAILED_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
+
+// Kayıtlı olmayan e-postada karşılaştırılacak sahte hash (kullanıcı parolalarıyla aynı maliyet).
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 12);
 
 class AccountLockedError extends Error {
   constructor(retryAfterSeconds) {
@@ -112,9 +117,8 @@ async function login({ email, password, ipAddress, userAgent }) {
     },
   });
 
-  const passwordMatches = user
-    ? await bcrypt.compare(password, user.passwordHash)
-    : false;
+  // Kullanıcı yoksa da bcrypt çalıştırılır: yanıt süresi hesabın varlığını ele vermesin.
+  const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
   const success = Boolean(
     user && passwordMatches && user.status === 'ACTIVE'
@@ -191,7 +195,16 @@ async function refreshSession({ refreshToken }) {
   }
 
   // İptal edilmiş bir token tekrar geldiyse çalınmış olabilir:
-  // kullanıcının tüm açık oturumları kapatılır.
+  // kullanıcının tüm açık oturumları kapatılır. Az önce döndürülmüş token ise istisna:
+  // aynı tarayıcının iki sekmesi aynı çerezle eşzamanlı yenileme yapmış olabilir.
+  // Bu durumda yalnızca bu istek reddedilir; sekme yeni çerezle tekrar dener.
+  if (session.revokedAt && now - session.revokedAt < ROTATION_GRACE_MS) {
+    const error = new Error('Geçersiz veya süresi dolmuş oturum.');
+    // Çerez silinmemeli: tarayıcıdaki çerez öbür sekmenin az önce aldığı yeni token'dır.
+    error.code = 'REFRESH_RACE';
+    throw error;
+  }
+
   if (session.revokedAt) {
     await prisma.session.updateMany({
       where: {

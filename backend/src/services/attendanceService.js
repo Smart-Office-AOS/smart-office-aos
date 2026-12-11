@@ -307,6 +307,11 @@ async function requestCorrection(user, recordId, { checkInAt, checkOutAt, reason
   const correction = await prisma.$transaction(async (tx) => {
     const record = await tx.attendanceRecord.findFirst({ where: { id: recordId, userId: user.id } });
     if (!record) throw httpError(404, 'ATTENDANCE_NOT_FOUND', 'Devam kaydı bulunamadı.');
+    // Kapanmış bir kayıt düzeltmeyle yeniden açılamaz: açık kalan eski kayıt sonraki
+    // taramada çıkış alır ve çalışma süresi günlerce uzar.
+    if (record.checkOutAt && !checkOutAt) {
+      throw httpError(400, 'CHECK_OUT_REQUIRED', 'Çıkışı kaydedilmiş bir kayıtta çıkış saati boş bırakılamaz.');
+    }
 
     const pending = await tx.attendanceCorrection.count({ where: { recordId, status: 'PENDING' } });
     if (pending > 0) {
@@ -327,12 +332,12 @@ async function requestCorrection(user, recordId, { checkInAt, checkOutAt, reason
     });
   });
 
-  const approvers = await approvalPolicy.approversFor(correction.requester);
+  const { ids: approvers, link: approvalsLink } = await approvalPolicy.approversFor(correction.requester);
   notificationService.notifyLater(approvers, {
     type: notificationService.NOTIFICATION_TYPES.CORRECTION_REQUESTED,
     title: 'Yeni devam düzeltme talebi',
     body: `${correction.requester.firstName} ${correction.requester.lastName} bir devam kaydı için düzeltme istedi.`,
-    link: '/manager/approvals',
+    link: approvalsLink,
   });
 
   return serializeCorrection(correction);
@@ -388,11 +393,16 @@ async function decideCorrection(viewer, correctionId, { decision, note }) {
     if (claimed.count !== 1) throw httpError(409, 'ALREADY_DECIDED', 'Bu talep hakkında zaten karar verilmiş.');
 
     if (decision === 'APPROVED') {
+      // Çıkış istenmediyse kayıttaki çıkış korunur: talep açıkken kayıt kapanmış olabilir.
+      const checkOutAt = correction.requestedCheckOutAt ?? correction.record.checkOutAt;
+      if (checkOutAt && checkOutAt <= correction.requestedCheckInAt) {
+        throw httpError(409, 'CORRECTION_OUTDATED', 'Kayıt talepten sonra değişti; istenen giriş saati çıkıştan sonra kalıyor.');
+      }
       await tx.attendanceRecord.update({
         where: { id: correction.recordId },
         data: {
           checkInAt: correction.requestedCheckInAt,
-          checkOutAt: correction.requestedCheckOutAt,
+          checkOutAt,
           workDate: istanbulDate(correction.requestedCheckInAt),
         },
       });

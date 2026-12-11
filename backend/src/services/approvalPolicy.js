@@ -53,27 +53,33 @@ async function assertCanDecide(viewer, requester, notFound, db = prisma) {
 
 // Yeni talep kime bildirilir: çalışan -> departman yöneticisi; yönetici/admin ya da
 // yöneticisi olmayan departman -> aktif ADMIN'ler. Talep sahibi listeden çıkarılır.
+// link: alıcının açabildiği onay ekranı (ADMIN'in DEPT_MANAGER rolü olmayabilir).
+const MANAGER_APPROVALS_LINK = '/manager/approvals';
+const ADMIN_APPROVALS_LINK = '/admin/approvals';
+
 async function approversFor(requester, db = prisma) {
   const roles = requesterRoles(requester);
-  let ids = [];
 
   if (!roles.includes('DEPT_MANAGER') && !roles.includes('ADMIN') && requester.departmentId) {
     const department = await db.department.findUnique({
       where: { id: requester.departmentId },
       select: { manager: { select: { id: true, status: true } } },
     });
-    if (department?.manager?.status === 'ACTIVE') ids = [department.manager.id];
+    const managerId = department?.manager?.status === 'ACTIVE' ? department.manager.id : null;
+    if (managerId && managerId !== requester.id) {
+      return { ids: [managerId], link: MANAGER_APPROVALS_LINK };
+    }
   }
 
-  if (ids.length === 0) {
-    const admins = await db.user.findMany({
-      where: { status: 'ACTIVE', roles: { some: { role: { name: 'ADMIN' } } } },
-      select: { id: true },
-    });
-    ids = admins.map((admin) => admin.id);
-  }
+  const admins = await db.user.findMany({
+    where: { status: 'ACTIVE', roles: { some: { role: { name: 'ADMIN' } } } },
+    select: { id: true },
+  });
 
-  return ids.filter((id) => id !== requester.id);
+  return {
+    ids: admins.map((admin) => admin.id).filter((id) => id !== requester.id),
+    link: ADMIN_APPROVALS_LINK,
+  };
 }
 
 module.exports = {

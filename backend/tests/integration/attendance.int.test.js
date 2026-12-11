@@ -225,6 +225,48 @@ describe('Devam API (#100, #101)', () => {
       expect(await prisma.notification.count({ where: { userId: employee.id, type: 'CORRECTION_DECIDED' } })).toBe(1);
     });
 
+    test('kapalı kayıtta çıkışsız düzeltme 400 CHECK_OUT_REQUIRED', async () => {
+      const record = await closedRecord(employee);
+      const res = await request(app)
+        .post(`/api/attendance/${record.id}/corrections`)
+        .set(authHeaders(employee))
+        .send({ ...correctionBody, checkOutAt: null });
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe('CHECK_OUT_REQUIRED');
+    });
+
+    test('talep açıkken kapanan kayıt, çıkışsız düzeltme onaylanınca yeniden açılmaz', async () => {
+      const record = await prisma.attendanceRecord.create({
+        data: {
+          userId: employee.id,
+          workDate: new Date('2026-12-01'),
+          checkInAt: new Date('2026-12-01T06:00:00Z'),
+          checkInMethod: 'QR_LOCATION',
+        },
+      });
+      const created = await request(app)
+        .post(`/api/attendance/${record.id}/corrections`)
+        .set(authHeaders(employee))
+        .send({ checkInAt: '2026-12-01T05:30:00Z', reason: 'Girişte QR okutmayı geç yaptım.' });
+      expect(created.status).toBe(201);
+
+      // Talep beklerken kayıt kapanır ve çalışan ertesi gün yeni giriş yapar
+      await prisma.attendanceRecord.update({ where: { id: record.id }, data: { checkOutAt: new Date('2026-12-01T14:00:00Z') } });
+      await prisma.attendanceRecord.create({
+        data: { userId: employee.id, workDate: new Date('2026-12-02'), checkInAt: new Date('2026-12-02T06:00:00Z'), checkInMethod: 'QR_LOCATION' },
+      });
+
+      const decided = await request(app)
+        .post(`/api/attendance/corrections/${created.body.data.id}/decision`)
+        .set(authHeaders(manager, ['DEPT_MANAGER']))
+        .send({ decision: 'APPROVED' });
+      expect(decided.status).toBe(200);
+
+      const updated = await prisma.attendanceRecord.findUnique({ where: { id: record.id } });
+      expect(updated.checkInAt.toISOString()).toBe('2026-12-01T05:30:00.000Z');
+      expect(updated.checkOutAt.toISOString()).toBe('2026-12-01T14:00:00.000Z');
+    });
+
     test('başkasının kaydı için talep 404, aynı kayda ikinci bekleyen talep 409', async () => {
       const record = await closedRecord(employee);
       const other = await createUser({ departmentId: department.id });

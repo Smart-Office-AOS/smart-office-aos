@@ -238,7 +238,7 @@ describe('Authentication Service Tests', () => {
     prisma.session.findUnique.mockResolvedValue({
       id: 'session-123',
       userId: 'user-123',
-      revokedAt: new Date(),
+      revokedAt: new Date(Date.now() - 60 * 1000),
       expiresAt: new Date(Date.now() + 86400000),
       user: {
         status: 'ACTIVE',
@@ -260,6 +260,26 @@ describe('Authentication Service Tests', () => {
       },
     });
 
+    expect(prisma.session.create).not.toHaveBeenCalled();
+  });
+
+  test('Az önce döndürülmüş token eşzamanlı gelirse yalnızca bu istek reddedilir', async () => {
+    prisma.session.findUnique.mockResolvedValue({
+      id: 'session-123',
+      userId: 'user-123',
+      revokedAt: new Date(Date.now() - 2 * 1000),
+      expiresAt: new Date(Date.now() + 86400000),
+      user: {
+        status: 'ACTIVE',
+        roles: [],
+      },
+    });
+
+    await expect(
+      refreshSession({ refreshToken: 'just-rotated-token' })
+    ).rejects.toMatchObject({ code: 'REFRESH_RACE' });
+
+    expect(prisma.session.updateMany).not.toHaveBeenCalled();
     expect(prisma.session.create).not.toHaveBeenCalled();
   });
 

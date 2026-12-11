@@ -1,6 +1,6 @@
 const request = require('supertest');
 
-const { prisma, resetTransactionalData, createUser } = require('./helpers');
+const { prisma, resetTransactionalData, createUser, createDepartment } = require('./helpers');
 const app = require('../../src/app');
 const mailService = require('../../src/services/mailService');
 const { jwt, JWT_SECRET } = require('../../src/config/jwt');
@@ -186,5 +186,57 @@ describe('Ziyaret yetkileri ve yeniden gönderme, gerçek veritabanı', () => {
     // Kontrol: ev sahibi kendi ziyaretini okuyabilmeli.
     const own = await request(app).get(`/api/visits/${visit.id}`).set(auth(host, ['EMPLOYEE']));
     expect(own.status).toBe(200);
+  });
+
+  test('EMPLOYEE rolü de olan yönetici departmanının ziyaretlerini görür; arama kapsamı aşmaz', async () => {
+    const department = await createDepartment();
+    const lead = await createUser({ roles: ['EMPLOYEE', 'DEPT_MANAGER'], departmentId: department.id });
+    await prisma.department.update({ where: { id: department.id }, data: { managerId: lead.id } });
+    await prisma.user.update({ where: { id: host.id }, data: { departmentId: department.id } });
+
+    const visit = await createVisitAsHost();
+
+    // Başka departmandaki çalışanın ziyareti, aynı aramaya uyacak amaçla
+    const outsiderVisit = await request(app)
+      .post('/api/visits')
+      .set(auth(otherEmployee, ['EMPLOYEE']))
+      .send({
+        visitorName: 'Dış Ziyaretçi',
+        visitorEmail: 'int-dis@example.com',
+        hostId: otherEmployee.id,
+        purpose: 'Yetki testi',
+        scheduledStart: new Date(Date.now() + HOUR).toISOString(),
+        scheduledEnd: new Date(Date.now() + 2 * HOUR).toISOString(),
+      });
+    expect(outsiderVisit.status).toBe(201);
+
+    const leadAuth = auth(lead, ['EMPLOYEE', 'DEPT_MANAGER']);
+    const list = await request(app).get('/api/visits').set(leadAuth);
+    expect(list.status).toBe(200);
+    expect(list.body.data.map((item) => item.id)).toEqual([visit.id]);
+
+    const search = await request(app).get('/api/visits?search=Yetki').set(leadAuth);
+    expect(search.body.data.map((item) => item.id)).toEqual([visit.id]);
+
+    const detail = await request(app).get(`/api/visits/${outsiderVisit.body.data.id}`).set(leadAuth);
+    expect(detail.status).toBe(404);
+  });
+
+  test('departmanı olmayan yönetici kendi davetini görür', async () => {
+    const res = await request(app)
+      .post('/api/visits')
+      .set(auth(manager, ['DEPT_MANAGER']))
+      .send({
+        visitorName: 'Yönetici Ziyaretçisi',
+        visitorEmail: 'int-yonetici@example.com',
+        hostId: manager.id,
+        purpose: 'Kendi daveti',
+        scheduledStart: new Date(Date.now() + HOUR).toISOString(),
+        scheduledEnd: new Date(Date.now() + 2 * HOUR).toISOString(),
+      });
+    expect(res.status).toBe(201);
+
+    const list = await request(app).get('/api/visits').set(auth(manager, ['DEPT_MANAGER']));
+    expect(list.body.data.map((item) => item.id)).toEqual([res.body.data.id]);
   });
 });

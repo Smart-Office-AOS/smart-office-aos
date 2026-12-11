@@ -89,6 +89,8 @@ describe('Kiosk API (#98, #99)', () => {
       const notes = await prisma.notification.findMany({ where: { userId: host.id } });
       expect(notes).toHaveLength(1);
       expect(notes[0].type).toBe('WALK_IN_ARRIVED');
+      // Ev sahibi çalışanın açabildiği sayfa (resepsiyon ekranı değil)
+      expect(notes[0].link).toBe('/portal/invitations');
     });
 
     test('onaysız kayıt 400 CONSENT_REQUIRED, hiçbir şey yazılmaz', async () => {

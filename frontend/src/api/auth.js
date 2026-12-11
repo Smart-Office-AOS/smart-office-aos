@@ -100,6 +100,11 @@ export function notifySessionExpired() {
 // yenileme istekleri tek bir isteği paylaşır. (React StrictMode geliştirmede
 // açılış kodunu iki kez çalıştırdığı için bu koruma şarttır.)
 let refreshPromise = null
+const REFRESH_RETRY_DELAY_MS = 300
+
+function postRefresh() {
+  return fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
+}
 
 export function refreshAccessToken() {
   if (USE_MOCK) return Promise.resolve(Boolean(accessToken))
@@ -107,10 +112,13 @@ export function refreshAccessToken() {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const response = await fetch(`${API_BASE}/auth/refresh`, {
-          method: 'POST',
-          credentials: 'include',
-        })
+        let response = await postRefresh()
+        // Başka bir sekme aynı çerezi az önce yenilediyse sunucu 401 döner ve yeni çerezi
+        // o sekmenin yanıtı yazar. Kısa bir bekleyişten sonra yeni çerezle bir kez denenir.
+        if (response.status === 401) {
+          await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS))
+          response = await postRefresh()
+        }
         const body = await readJson(response)
         accessToken = response.ok ? (body?.data?.accessToken ?? null) : null
         return Boolean(accessToken)
