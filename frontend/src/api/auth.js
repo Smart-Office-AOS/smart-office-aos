@@ -16,11 +16,13 @@ export function getAccessToken() {
 }
 
 export class AuthError extends Error {
-  constructor(message, { status, retryAfterSeconds } = {}) {
+  constructor(message, { status, retryAfterSeconds, code } = {}) {
     super(message)
     this.name = 'AuthError'
     this.status = status
     this.retryAfterSeconds = retryAfterSeconds
+    // EMAIL_NOT_VERIFIED, TOKEN_INVALID, RATE_LIMITED gibi iş kuralı kodları
+    this.code = code
   }
 }
 
@@ -69,6 +71,11 @@ export async function login({ email, password }) {
         retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : DEFAULT_LOCK_SECONDS,
       },
     )
+  }
+
+  // Parola doğru ama e-posta doğrulanmamış (K22)
+  if (response.status === 403 && body?.code === 'EMAIL_NOT_VERIFIED') {
+    throw new AuthError(body.message, { status: 403, code: body.code })
   }
 
   if (response.status === 400 || response.status === 401) {
@@ -173,6 +180,35 @@ export async function logout() {
     // Çıkış isteği başarısız olsa bile kullanıcı arayüzden çıkarılır.
   }
 }
+
+// Hesap bağlantıları (Hafta 7, K21–K22): oturum gerektirmeyen uçlar.
+async function publicPost(path, body) {
+  let response
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch {
+    throw new AuthError('Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.', { status: 0 })
+  }
+  const data = await readJson(response)
+  if (!response.ok) {
+    const retryAfter = Number(response.headers.get('Retry-After'))
+    throw new AuthError(data?.message || 'Beklenmeyen bir hata oluştu. Lütfen biraz sonra tekrar deneyin.', {
+      status: response.status,
+      code: data?.code,
+      retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    })
+  }
+  return data
+}
+
+// Hesap var olsun olmasın aynı yanıt döner.
+export const requestPasswordReset = (email) => publicPost('/auth/forgot-password', { email })
+export const resetPassword = (token, password) => publicPost('/auth/reset-password', { token, password })
+export const verifyEmail = (token) => publicPost('/auth/verify-email', { token })
 
 // ---------------------------------------------------------------------------
 // Mock (sahte) backend — yalnızca VITE_USE_MOCK=true iken kullanılır.

@@ -849,3 +849,8 @@
   line-height: 18px;
   text-align: center;
 }
+
+/* Tablo hücresinde ikinci rozet (ör. Kullanıcılar › e-posta doğrulanmadı) */
+.cell-badge-below {
+  margin-top: 4px;
+}
