@@ -1,10 +1,10 @@
 # Smart Office (AOS) – API Sözleşmesi
 
-**Sürüm:** 0.6 (Hafta 6 sonu, koda göre güncellendi)  
-**Kapsam:** Kimlik doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR, resepsiyon, kiosk, devam, izin, bildirim, kargo, rezervasyon, dashboard ve raporlar  
+**Sürüm:** 0.7 (Hafta 7 sonu, koda göre güncellendi)  
+**Kapsam:** Kimlik doğrulama, parola sıfırlama ve e-posta doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR, resepsiyon, kiosk, devam, izin, bildirim, kargo, rezervasyon, dashboard ve raporlar, acil durum, KVKK talepleri ve saklama  
 **İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md)
 
-> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [21. bölümde](#21-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
+> Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [24. bölümde](#24-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
 
 ---
 
@@ -81,7 +81,7 @@ Authorization: Bearer <accessToken>
 | 404 | Kayıt yok **ya da kullanıcının görme yetkisi yok** (başkasının ziyareti 403 değil 404 döner) |
 | 409 | Durum çakışması: geçersiz sıra, kullanılmış QR, yinelenen kayıt, son ADMIN koruması, eşzamanlı işlem çakışması |
 | 422 | QR doğrulanamadı (biçim, süre, iptal) |
-| 429 | Çok fazla giriş denemesi ya da hesap kilitli (`Retry-After` başlığı ile) |
+| 429 | Çok fazla giriş denemesi, hesap kilitli ya da hesap bağlantısı uçlarında IP sınırı (`Retry-After` başlığı ile) |
 | 500 | Beklenmeyen sunucu hatası |
 
 ### 2.3 Hata kodları
@@ -164,7 +164,28 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `EXPORT_TOO_LARGE` | 400 | Dışa aktarılacak satır sayısı 5000'i aşıyor (K17); dosya üretilmez |
 | `VALIDATION_ERROR` | 400 | Tarih `YYYY-AA-GG` değil, departman uuid değil ya da biçim `xlsx`/`pdf` değil |
 
-Kullanıcı, departman ve kimlik doğrulama hataları şimdilik yalnızca `message` döner (`code` yok); ekranlar HTTP durumuna göre davranır.
+**Acil durum, hesap bağlantıları ve KVKK (Hafta 7):**
+
+| `code` | HTTP | Anlamı |
+|---|---:|---|
+| `EMERGENCY_NOT_FOUND`, `EMERGENCY_PERSON_NOT_FOUND` | 404 | Olay ya da olaydaki kişi yok |
+| `EMERGENCY_ALREADY_ACTIVE` | 409 | Açık bir acil durum zaten var; aynı anda yalnızca bir olay (K20) |
+| `EMERGENCY_NOT_ACTIVE` | 409 | Olay sonlandırılmış; işaretleme ve ikinci sonlandırma yapılamaz |
+| `EMAIL_NOT_VERIFIED` | 403 | Parola doğru ama e-posta doğrulanmamış; oturum açılmaz (K22) |
+| `TOKEN_INVALID` | 400 | Sıfırlama/doğrulama bağlantısı geçersiz, kullanılmış, süresi dolmuş ya da hesabın e-postası sonradan değişmiş. Ayrıntı verilmez |
+| `RATE_LIMITED` | 429 | Hesap bağlantısı uçlarında IP sınırı (`Retry-After`) |
+| `EMAIL_ALREADY_VERIFIED`, `USER_INACTIVE` | 409 | Doğrulama bağlantısı yeniden gönderilemez |
+| `USER_NOT_FOUND` | 404 | Doğrulama bağlantısı gönderilecek kullanıcı yok |
+| `DATA_REQUEST_NOT_FOUND`, `VISITOR_NOT_FOUND` | 404 | KVKK talebi ya da ziyaretçi yok; başkasının talebi de 404 |
+| `DATA_REQUEST_DUPLICATE` | 409 | Aynı kişi için aynı türde bekleyen talep var |
+| `DATA_REQUEST_ALREADY_DECIDED` | 409 | Talebe zaten karar verilmiş (eşzamanlı ikinci karar da) |
+| `NOTE_REQUIRED` | 400 | Retde ya da düzeltme onayında not yazılmadı |
+| `VISITOR_ANONYMIZED` | 409 | Ziyaretçinin verisi zaten anonimleştirilmiş; yeni talep açılamaz |
+| `VISITOR_HAS_OPEN_VISIT` | 409 | Planlı ya da süren ziyareti olan ziyaretçi silinemez |
+| `USER_STILL_ACTIVE` | 409 | Çalışan silme talebi: hesap önce pasife alınmalı |
+| `EXPORT_NOT_AVAILABLE` | 409 | Döküm yalnızca onaylanmış erişim talebinde alınır |
+
+Kullanıcı ve departman hataları ile giriş/yenileme hataları şimdilik yalnızca `message` döner (`code` yok); ekranlar HTTP durumuna göre davranır. İstisna: `EMAIL_NOT_VERIFIED` ve hesap bağlantısı uçları (3.7, 3.8) `code` döner.
 
 ---
 
@@ -223,6 +244,7 @@ Hatalar:
 | 400 | `{ "message": "Geçersiz e-posta veya şifre formatı." }` | Biçim hatalı |
 | 401 | `{ "message": "E-posta veya şifre hatalı." }` | Yanlış bilgi (hangi alanın yanlış olduğu söylenmez) |
 | 429 | `{ "message": "…", "retryAfterSeconds": 840 }` + `Retry-After` | Hesap kilitli: 15 dakika içinde 5 hatalı deneme → 15 dakika kilit. Kilitliyken denemeler sayılmaz |
+| 403 | `{ "success": false, "code": "EMAIL_NOT_VERIFIED", "message": "…" }` | Parola doğru, e-posta doğrulanmamış (K22). Deneme hatalı sayılmaz, kilide eklenmez. Yanlış parolada bu yanıt dönmez |
 | 429 | `{ "message": "Çok fazla giriş denemesi yaptınız. …" }` | IP sınırı aşıldı |
 
 ### 3.4 `POST /auth/refresh`
@@ -245,6 +267,34 @@ Giriş yapan kullanıcının güncel bilgisi (rol ve departman veritabanından o
 Yanıt `200`: `{ "message": "…", "data": { "id", "email", "firstName", "lastName", "roles": [], "department": "Departman adı" | null } }`  
 Kullanıcı pasife alınmışsa `401`.
 
+### 3.7 Parola sıfırlama (K21)
+
+**Erişim:** Herkese açık. IP başına 15 dakikada sınır (`FORGOT_PASSWORD_RATE_LIMIT`, varsayılan 10; yeni parola için `ACCOUNT_TOKEN_RATE_LIMIT`, varsayılan 20). Aşılınca `429 RATE_LIMITED` + `Retry-After`. Çerez kullanmadıkları için `Origin` kontrolü yoktur.
+
+| Uç nokta | Gövde | Başarı |
+|---|---|---|
+| `POST /auth/forgot-password` | `{ "email" }` | `200 { success, message }`: hesap var olsun olmasın **aynı yanıt**, en az 300 ms. Biçim hatalı e-posta `400 VALIDATION_ERROR` |
+| `POST /auth/reset-password` | `{ "token", "password" }` (8–128, kullanıcı oluşturmadaki kural) | `200 { success, message }`. Geçersiz bağlantı `400 TOKEN_INVALID` |
+
+- Bağlantı `APP_URL/reset-password?token=…` biçimindedir; 30 dakika geçerli ve tek kullanımlıktır. Token rastgele 32 bayttır; veritabanında (`account_tokens`) yalnızca SHA-256 özeti tutulur, log ve denetim kaydına yazılmaz.
+- Yeni istek hesabın kullanılmamış eski sıfırlama bağlantılarını geçersiz kılar. Hesap başına saatte en fazla 3 bağlantı üretilir; fazlası sessizce yok sayılır.
+- Pasif ya da kayıtlı olmayan hesapta e-posta gitmez.
+- Sıfırlama başarılı olunca kullanıcının **bütün oturumları kapanır** ve `PASSWORD_RESET` denetime yazılır (metadata: `revokedSessions`). Bağlantı e-postaya geldiği için e-posta doğrulanmış sayılır.
+- Bağlantı verildikten sonra hesabın e-postası değiştiyse bağlantı reddedilir.
+
+### 3.8 E-posta doğrulama (K22)
+
+| Uç nokta | Erişim | Gövde | Başarı |
+|---|---|---|---|
+| `POST /auth/verify-email` | Herkese açık (IP sınırı 3.7'deki gibi) | `{ "token" }` | `200 { success, message }`; geçersiz bağlantı `400 TOKEN_INVALID` |
+| `POST /users/:id/resend-verification` | `ADMIN` | – | `200 { success, message }`. Doğrulanmış hesap `409 EMAIL_ALREADY_VERIFIED`, pasif hesap `409 USER_INACTIVE` |
+
+- `ADMIN` kullanıcı oluşturunca hesap doğrulanmamış başlar (`emailVerifiedAt: null`) ve `APP_URL/verify-email?token=…` bağlantısı e-postayla gider. Bağlantı 24 saat geçerli ve tek kullanımlıktır; yeniden gönderme öncekileri geçersiz kılar.
+- E-posta adresi değişince doğrulama sıfırlanır ve yeni adrese bağlantı gider.
+- Bağlantı gönderimi `VERIFICATION_SENT` (metadata: `reason` = `USER_CREATED` | `EMAIL_CHANGED` | `RESENT`), doğrulama `EMAIL_VERIFIED` olarak denetime yazılır.
+- SMTP ayarlı değilse e-posta gitmez; bağlantı yalnızca `NODE_ENV=development` iken sunucu loguna yazılır.
+- Hafta 7'den önce açılmış hesaplar ve seed hesapları doğrulanmış sayılır (migration `emailVerifiedAt = createdAt` yazar).
+
 ---
 
 ## 4. Kullanıcı yönetimi
@@ -261,6 +311,7 @@ Kullanıcı nesnesi (parola özeti hiçbir yanıtta dönmez):
   "lastName": "Çalışan",
   "phone": null,
   "status": "ACTIVE",
+  "emailVerifiedAt": "…",
   "roles": ["EMPLOYEE"],
   "department": { "id": "…", "name": "Bilgi Teknolojileri" },
   "createdAt": "…",
@@ -275,9 +326,10 @@ Roller: `ADMIN`, `RECEPTION`, `DEPT_MANAGER`, `EMPLOYEE`. Durumlar: `ACTIVE`, `I
 | `GET /users` | `page`, `limit`, `search`, `status` | `200` liste | `search` ad, soyad ve e-postada arar |
 | `GET /users/:id` | – | `200 { data }` | |
 | `POST /users` | `email`, `password` (8–128), `firstName`, `lastName`, `roles` (en az 1), isteğe bağlı `phone`, `departmentId` | `201 { data }` | Aynı e-posta: `409` |
-| `PATCH /users/:id` | `email`, `firstName`, `lastName`, `phone`, `departmentId` (en az biri) | `200 { data }` | Rol, durum ve parola buradan değişmez; gönderilirse `400` |
+| `PATCH /users/:id` | `email`, `firstName`, `lastName`, `phone`, `departmentId` (en az biri) | `200 { data }` | Rol, durum ve parola buradan değişmez; gönderilirse `400`. E-posta değişirse doğrulama sıfırlanır (3.8) |
 | `PATCH /users/:id/status` | `{ "status": "INACTIVE" }` | `200 { data }` | Kendini pasife alma ve son aktif ADMIN'i pasife alma: `409` |
 | `PUT /users/:id/roles` | `{ "roles": ["EMPLOYEE", "RECEPTION"] }` | `200 { data }` | Rol listesini tümüyle değiştirir. Kendi ADMIN rolünü kaldırma ve son ADMIN rolünü kaldırma: `409` |
+| `POST /users/:id/resend-verification` | – | `200` | E-posta doğrulama bağlantısını yeniden gönderir (3.8) |
 
 Son ADMIN kuralı eşzamanlı isteklerde de korunur (Serializable transaction). Çakışan istekler 3 denemeden sonra `409 "İşlem çakıştı, lütfen tekrar deneyin."` alır. Bütün değişiklikler audit log'a yazılır.
 
@@ -601,7 +653,7 @@ Uygulama içi bildirimler (#103, K11). Ekran 60 sn'de bir okunmamış sayısın�
 | `POST /notifications/:id/read` | Okundu işaretle; başkasının bildirimi `404 NOTIFICATION_NOT_FOUND` |
 | `POST /notifications/read-all` | Yalnızca kendi bildirimlerini okundu yapar |
 
-Türler: `WALK_IN_ARRIVED`, `VISITOR_CHECKED_IN`, `LEAVE_REQUESTED`, `LEAVE_DECIDED`, `CORRECTION_REQUESTED`, `CORRECTION_DECIDED`, `ATTENDANCE_REVIEW_DECIDED`, `PARCEL_ARRIVED` (Hafta 5), `RESERVATION_CANCELLED` (Hafta 5). Bildirim ana işlemden sonra yazılır: yazılamazsa işlem yine başarılı olur (NTF-04), hata kişisel veri içermeden loglanır.
+Türler: `WALK_IN_ARRIVED`, `VISITOR_CHECKED_IN`, `LEAVE_REQUESTED`, `LEAVE_DECIDED`, `CORRECTION_REQUESTED`, `CORRECTION_DECIDED`, `ATTENDANCE_REVIEW_DECIDED`, `PARCEL_ARRIVED` (Hafta 5), `RESERVATION_CANCELLED` (Hafta 5), `EMERGENCY_STARTED`, `EMERGENCY_ENDED`, `DATA_REQUEST_CREATED`, `DATA_REQUEST_DECIDED` (Hafta 7). Bildirim ana işlemden sonra yazılır: yazılamazsa işlem yine başarılı olur (NTF-04), hata kişisel veri içermeden loglanır.
 
 ---
 
@@ -739,9 +791,82 @@ Hiçbir bölümü olmayan rol (`EMPLOYEE`) `403 FORBIDDEN` alır; kapsamında ol
 
 ---
 
-## 17. Audit log
+## 17. Acil durum
 
-### 17.1 `GET /audit-logs`
+`/emergencies` (#140, EMG-01…06, K20). Bu modül fiziksel alarm, sensör ya da turnikeye bağlı değildir; ekranlar bunu her zaman gösterir.
+
+### 17.1 Kurallar
+
+- Olayı yalnızca `ADMIN` başlatır ve sonlandırır. Aynı anda yalnızca bir açık (`ACTIVE`) olay olabilir; veritabanında kısmi tekil indeksle de korunur. İkinci başlatma `409 EMERGENCY_ALREADY_ACTIVE`.
+- Kişi listesi **başlatma anındaki anlık görüntüdür** ve 16.3'teki "içeride" tanımını kullanır: bugün açılmış, çıkışı olmayan, reddedilmemiş devam kaydı olan çalışanlar ve bugün giriş yapmış `CHECKED_IN` ziyaretler. Sonradan gelen kişi listeye eklenmez.
+- Kişi durumları: `UNVERIFIED` (henüz doğrulanmadı, başlangıç), `CHECKED` (kontrol edildi), `EVACUATED` (tahliye edildi). `ADMIN` ve `RECEPTION` işaretler. Her değişiklik önceki durumuyla geçmişe ve denetime yazılır; aynı duruma işaretleme değişiklik sayılmaz. Eşzamanlı işaretlemede satır kilitlenir, son yazan kazanır.
+- Başlatma ve sonlandırmada `ADMIN` ve `RECEPTION` (bağlantı: acil durum ekranı) ile `DEPT_MANAGER` (bağlantısız) bildirim alır.
+
+### 17.2 Uç noktalar
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `POST /emergencies` | `ADMIN` | Gövde `{ note? }` (≤ 500). `201 { data: olay }` |
+| `GET /emergencies/active` | `ADMIN`, `RECEPTION` | Açık olay; yoksa `data: null`. `Cache-Control: no-store` |
+| `GET /emergencies?page&limit` | `ADMIN` | Geçmiş olaylar, kişi listesi olmadan (sayfalı, en yeni önce) |
+| `GET /emergencies/:id` | `ADMIN`, `RECEPTION` | Olay ve kişi listesi |
+| `PATCH /emergencies/:id/people/:personId` | `ADMIN`, `RECEPTION` | Gövde `{ status }`. Güncel olayı döner. Sonlanmış olay `409 EMERGENCY_NOT_ACTIVE` |
+| `POST /emergencies/:id/end` | `ADMIN` | Gövde `{ note? }`. İkinci kez `409 EMERGENCY_NOT_ACTIVE` |
+| `GET /emergencies/:id/report` | `ADMIN` | PDF olay raporu (`acil-durum-<tarih>.pdf`): kişi, tür, departman, şirket/ev sahibi, son durum, işaretleyen, zaman, değişiklik sayısı. `REPORT_EXPORTED` denetime yazılır |
+
+Olay nesnesi: `{ id, status, note, startedAt, startedBy, endedAt, endedBy, endNote, counts { total, UNVERIFIED, CHECKED, EVACUATED }, people }`. Kişi: `{ id, personType (EMPLOYEE | VISITOR), status, markedAt, markedBy, changeCount, name, department }`; çalışanda `userId`, ziyaretçide `visitId`, `company`, `hostName`. Liste önce doğrulanmayanlar olacak biçimde sıralıdır.
+
+---
+
+## 18. KVKK veri talepleri
+
+`/data-requests` (#144, PRV-04, K24).
+
+### 18.1 Kurallar
+
+- Her çalışan **kendisi için** talep açar. Ziyaretçi adına talebi `RECEPTION` ya da `ADMIN` açar (kimliği doğruladıktan sonra).
+- Türler: `ACCESS` (erişim), `RECTIFICATION` (düzeltme), `ERASURE` (silme). Aynı kişi için aynı türde bekleyen talep varsa `409 DATA_REQUEST_DUPLICATE`.
+- Son karar tarihi talepten 30 gün sonradır (`dueAt`); geçmişse listede `overdue: true`.
+- Kararı yalnızca `ADMIN` verir. Retde not zorunludur; düzeltme talebinde onayda da not zorunludur (düzeltme kullanıcı/kayıt ekranlarından elle yapılır).
+- **Erişim onayı:** kişinin verisi JSON döküm olarak karar yanıtında döner; sonra `GET /data-requests/:id/export` ile yeniden indirilir (`ADMIN` ya da talebin sahibi çalışan). Her indirme güncel veriden üretilir ve `REPORT_EXPORTED` olarak denetime yazılır. Dökümde parola ya da token özeti yoktur; başka kişilerin verisi (ör. ev sahibinin dökümünde ziyaretçi adları) eklenmez.
+- **Silme onayı anonimleştirmedir:** ziyaretçide ad, e-posta ve telefon anonimleşir (saklama işindeki ortak işlev, 19); planlı ya da süren ziyareti varsa `409 VISITOR_HAS_OPEN_VISIT`. Çalışanda hesap önce pasife alınmış olmalıdır (`409 USER_STILL_ACTIVE`); ad, e-posta, telefon anonimleşir, oturum, hesap bağlantısı, bildirim ve giriş denemeleri silinir. Ziyaret, devam, izin kayıtları ve denetim izi kalır.
+- Açılan talep `ADMIN`'lere `DATA_REQUEST_CREATED`, karar talebi açana (ve kişi çalışansa ona) `DATA_REQUEST_DECIDED` bildirimi olarak gider. Denetim: `DATA_REQUEST_CREATED` (metadata: `type`, `subjectType`), `DATA_REQUEST_DECIDED` (metadata: `type`, `subjectType`, `decision`, `anonymized`).
+
+### 18.2 Uç noktalar
+
+| Uç nokta | Erişim | Açıklama |
+|---|---|---|
+| `POST /data-requests` | Giriş yapmış herkes | Gövde `{ type, description (10–1000), subjectType? = EMPLOYEE \| VISITOR, visitorId? }`. Ziyaretçi talebi yalnızca `RECEPTION`/`ADMIN` (`403`). `201 { data }` |
+| `GET /data-requests/me` | Giriş yapmış herkes | Kendi talepleri ve kendisinin açtığı ziyaretçi talepleri (en fazla 100) |
+| `GET /data-requests?status&type&page&limit` | `ADMIN` | Sayfalı liste ve `overdue` (geciken bekleyen talep sayısı). `status=PENDING` iken son tarihi en yakın önce |
+| `GET /data-requests/visitors?search` | `ADMIN`, `RECEPTION` | Ziyaretçi arama (en az 2 karakter, en fazla 20 sonuç). Anonimleşmiş kayıtlar gelmez, e-posta maskelidir |
+| `GET /data-requests/:id` | `ADMIN`, talebin kişisi ya da açan | Talep |
+| `POST /data-requests/:id/decide` | `ADMIN` | Gövde `{ decision: APPROVED \| REJECTED, note? }`. Yanıt talep + `export` (erişim onayında döküm, diğerlerinde `null`) |
+| `GET /data-requests/:id/export` | `ADMIN`, talebin sahibi çalışan | JSON döküm, `Content-Disposition: attachment` |
+
+Talep nesnesi: `{ id, type, subjectType, userId, visitorId, subjectName, subjectCompany, description, status, dueAt, overdue, createdBy, createdAt, decidedBy, decidedAt, decisionNote }`.
+
+---
+
+## 19. Saklama ve anonimleştirme
+
+#143, K23. Günde bir kez çalışan görev (`backend/src/jobs/retentionJob.js`); ilk çalışma sunucu açılınca. `DISABLE_JOBS=true` kapatır. Süreler `.env` ile değişir (`RETENTION_*_DAYS`, `docs/kurulum.md`).
+
+| Veri | Kural (varsayılan) |
+|---|---|
+| Ziyaretçi adı, e-postası, telefonu | Son ziyaretinin bitişinden (çıkış, yoksa planlanan bitiş) 365 gün sonra anonimleşir; açık ziyareti olan ziyaretçiye dokunulmaz. Ziyaret kayıtları silinmez, rapor sayıları değişmez |
+| Giriş denemeleri | 90 gün sonra silinir |
+| Okunmuş bildirimler | Okunduktan 180 gün sonra silinir (okunmamışlar kalır) |
+| Kapanmış oturumlar, kullanılmış/süresi dolmuş hesap bağlantıları | 30 gün sonra silinir |
+| Denetim kaydı | Hiçbir zaman silinmez |
+
+Görev idempotenttir: ikinci çalışma değişiklik yapmaz. Değişiklik olduysa işlemi yapan kişi boş olarak `RETENTION_APPLIED` denetime yazılır (yalnızca sayılar ve süreler).
+
+---
+
+## 20. Audit log
+
+### 20.1 `GET /audit-logs`
 
 **Erişim:** Yalnızca `ADMIN`.
 
@@ -749,7 +874,7 @@ Sorgu: `page`, `limit`, `actorId` (uuid), `action`, `entityType`, `entityId`, `f
 
 Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `metadata`, `ipAddress`, `createdAt` ve `actor { id, firstName, lastName, email }` içerir.
 
-### 17.2 Olaylar
+### 20.2 Olaylar
 
 | `action` | Ne zaman |
 |---|---|
@@ -767,15 +892,20 @@ Yanıt `200` (sayfalı): her kayıt `id`, `action`, `entityType`, `entityId`, `m
 | `RESOURCE_CREATED`, `RESOURCE_UPDATED` | Oda/masa yönetimi |
 | `RESERVATION_CANCELLED` | Rezervasyon iptali (sahibi ya da ADMIN) |
 | `RESERVATION_AUTO_CANCELLED` | Kullanılmayan rezervasyonun otomatik iptali (aktör boş) |
-| `REPORT_EXPORTED` | Rapor Excel ya da PDF olarak indirildi (16.1) |
+| `REPORT_EXPORTED` | Rapor Excel ya da PDF olarak indirildi (16.1); acil durum raporu (17.2) ve KVKK dökümü (18.1) indirildi |
+| `EMERGENCY_STARTED`, `EMERGENCY_PERSON_MARKED`, `EMERGENCY_ENDED` | Acil durum (17) |
+| `PASSWORD_RESET` | Parola sıfırlandı (aktör: hesabın sahibi) |
+| `VERIFICATION_SENT`, `EMAIL_VERIFIED` | E-posta doğrulama bağlantısı gönderildi / doğrulandı |
+| `DATA_REQUEST_CREATED`, `DATA_REQUEST_DECIDED` | KVKK talebi (18) |
+| `RETENTION_APPLIED` | Saklama görevi kayıt anonimleştirdi ya da sildi (aktör boş) |
 
-`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`, `ATTENDANCE`, `ATTENDANCE_CORRECTION`, `LEAVE_REQUEST`, `PARCEL`, `RESOURCE`, `RESERVATION`, `REPORT`.
+`entityType`: `USER`, `DEPARTMENT`, `VISIT`, `VISITOR`, `QR_TOKEN`, `ATTENDANCE`, `ATTENDANCE_CORRECTION`, `LEAVE_REQUEST`, `PARCEL`, `RESOURCE`, `RESERVATION`, `REPORT`, `EMERGENCY`, `DATA_REQUEST`, `RETENTION`.
 
 Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alınırsa audit kaydı da kalmaz. Metadata'ya parola, token ve QR değeri yazılmaz; yazılmaya çalışılırsa maskelenir.
 
 ---
 
-## 18. Yetki özeti
+## 21. Yetki özeti
 
 | Uç nokta grubu | ADMIN | RECEPTION | DEPT_MANAGER | EMPLOYEE |
 |---|:---:|:---:|:---:|:---:|
@@ -802,12 +932,20 @@ Audit kaydı ana işlemle aynı transaction içinde yazılır: işlem geri alın
 | `GET /reservations` | ✓ | – | – | – |
 | `/reports/occupancy`, `/reports/summary` | hepsi | ziyaret, kargo | departmanı (ziyaret, devam) | – |
 | `/reports/:type`, `/reports/:type/export` | hepsi | `visits`, `parcels` | departmanı: `visits`, `attendance` | – |
+| `POST /auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email` | herkese açık | | | |
+| `POST /users/:id/resend-verification` | ✓ | – | – | – |
+| `POST /emergencies`, `POST /emergencies/:id/end`, geçmiş, rapor | ✓ | – | – | – |
+| `GET /emergencies/active`, `GET /emergencies/:id`, işaretleme | ✓ | ✓ | – | – |
+| `POST /data-requests` (kendisi için), `GET /data-requests/me` | ✓ | ✓ | ✓ | ✓ |
+| `POST /data-requests` (ziyaretçi adına), `GET /data-requests/visitors` | ✓ | ✓ | – | – |
+| `GET /data-requests`, karar | ✓ | – | – | – |
+| `GET /data-requests/:id/export` | ✓ | kendi | kendi | kendi |
 
 Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları herkese açıktır ama her istek [6.2'deki](#62-görme-kapsamı) kapsamla süzülür. Arayüzde bir butonu gizlemek güvenlik kontrolü değildir; sunucu her istekte yetkiyi yeniden doğrular.
 
 ---
 
-## 19. Frontend entegrasyonu
+## 22. Frontend entegrasyonu
 
 - Bütün istekler `frontend/src/api/client.js` üzerinden gider. İstemci `401` alınca bir kez `POST /auth/refresh` dener ve isteği tekrarlar; yine olmazsa giriş ekranına döner.
 - Hatalar `ApiError` olarak fırlatılır: `status`, `message` ve varsa `code`. Ekranlar `code`'a göre mesaj seçer; `code` yoksa HTTP durumuna göre genel mesaj gösterir (`403`, `404`, `429`, ağ hatası).
@@ -818,7 +956,7 @@ Rol kontrolü sahiplik kontrolünün yerine geçmez: `/visits` uç noktaları he
 
 ---
 
-## 20. Kararlar
+## 23. Kararlar
 
 Hafta 3 ekip kararları (milestone açıklamasında):
 
@@ -829,7 +967,7 @@ Hafta 3 ekip kararları (milestone açıklamasında):
 | K3 | QR biçimi `aos1.<tokenId>.<secret>`, veritabanında yalnızca `SHA-256(secret)` | [7.1](#71-biçim-k3) |
 | K4 | Kiosk giriş yapmaz; kayıt `PLANNED` açılır, giriş resepsiyonda | [9.3](#93-post-kioskwalk-ins) |
 | K5 | Hata gövdesi `{ message, code }` | [2.1](#21-biçim-k5) |
-| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [17.2](#172-olaylar) |
+| K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [17.2](#202-olaylar) |
 | K7 | Her davet yeni ziyaretçi kaydı, e-posta zorunlu | [6.4](#64-post-visits--davet-oluştur) |
 
 Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
@@ -859,9 +997,19 @@ Hafta 6 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K18 | İçeride sayımı bugün açılmış kayıtlarla; oda kullanımı iş günleri 08:00–18:00 | [16.3](#163-tanımlar-k18) |
 | K19 | Excel `fflate` üstünde kendi yazıcımızla, PDF `pdfkit` + DejaVu Sans ile | [16.4](#164-dosya-biçimleri-k19) |
 
+Hafta 7 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+
+| No | Karar | Belgedeki yeri |
+|---|---|---|
+| K20 | Acil durumu yalnızca ADMIN başlatır ve bitirir; tek açık olay; liste başlatma anındaki anlık görüntü; ADMIN ve RECEPTION işaretler; sorumluluk reddi her zaman görünür | [17.1](#171-kurallar) |
+| K21 | Parola sıfırlama bağlantısı 30 dk, tek kullanımlık, yalnızca SHA-256 özeti saklanır; her e-postada aynı yanıt; IP ve hesap sınırı; sıfırlamada tüm oturumlar kapanır | [3.7](#37-parola-sıfırlama-k21) |
+| K22 | E-posta doğrulama bağlantısı 24 saat; doğrulanmamış hesap giriş yapamaz (`403 EMAIL_NOT_VERIFIED`); ADMIN yeniden gönderir; eski ve seed hesapları doğrulanmış sayılır | [3.8](#38-e-posta-doğrulama-k22) |
+| K23 | Ziyaretçi kimlik bilgileri 365 gün sonra anonimleşir; giriş denemeleri 90, okunmuş bildirimler 180, kapanmış oturumlar 30 gün sonra silinir; denetim kaydı silinmez; süreler `.env`'de | [19](#19-saklama-ve-anonimleştirme) |
+| K24 | Çalışan kendisi için, resepsiyon/ADMIN ziyaretçi adına KVKK talebi açar; ADMIN 30 gün içinde karar verir; erişim JSON döküm; silme anonimleştirme olarak, denetim izi kalır | [18.1](#181-kurallar) |
+
 ---
 
-## 21. Henüz uygulanmayanlar
+## 24. Henüz uygulanmayanlar
 
 Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmamalı; uygulandıklarında bu belgeye taşınacaklar.
 
@@ -873,15 +1021,20 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 - **Rezervasyon analitiği** (RES-07; kaynak başına doluluk, en çok kullanılan oda): Hafta 6'da yalnızca toplam oda kullanım oranı var (16.3).
 - **Zamanlanmış rapor e-postası** ve CSV: yok; raporlar ekrandan indirilir.
 - **Tekrarlayan rezervasyon** ve hafta görünümü: kapsam dışı; takvim gün görünümüdür.
+- **Oturum açıkken parola değiştirme** (profil ekranından): yok; parola "Parolamı unuttum" akışıyla değiştirilir (3.7).
+- **Acil durumda SMS / anlık bildirim, alarm veya turnike entegrasyonu**: yok; bildirim uygulama içidir, ekran 10 sn'de bir tazelenir (17).
+- **Kendi kendine kayıt** (self-servis hesap açma): yok; hesapları `ADMIN` açar (3.8).
+- **KVKK talebinde otomatik düzeltme**: yok; düzeltme ilgili ekrandan elle yapılır, talep notla onaylanır (18.1).
 
 ---
 
-## 22. Değişiklik geçmişi
+## 25. Değişiklik geçmişi
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
 | 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.7 | 2026-12-11 | Hafta 7: parola sıfırlama ve e-posta doğrulama (3.7, 3.8), girişte `403 EMAIL_NOT_VERIFIED`, kullanıcı nesnesinde `emailVerifiedAt`, acil durum (17), KVKK talepleri (18), saklama ve anonimleştirme (19), yeni hata kodları, bildirim türleri, audit olayları ve yetki satırları, K20–K24 önerileri. Eski 17–22 bölümleri 20–25 oldu |
 | 0.6 | 2026-12-11 | Hafta 6: dashboard ve raporlar (Bölüm 16), rapor hata kodları, `REPORT_EXPORTED` audit olayı ve `REPORT` kaynak türü, yetki satırları, K16–K19 önerileri. Eski 16–21 bölümleri 17–22 oldu |
 | 0.5.1 | 2026-12-11 | Genel kontrol düzeltmeleri: yönetici ziyaret kapsamı (6.2), düzeltme talebinde `CHECK_OUT_REQUIRED` / `CORRECTION_OUTDATED`, onay bildirimlerinin bağlantısı alıcıya göre (`/manager/approvals` ya da `/admin/approvals`), eşzamanlı refresh toleransı (30 sn) |
 | 0.5 | 2026-12-11 | Hafta 5: kargo, oda/masa, rezervasyon (Bölüm 13–15), yeni hata kodları, bildirim türleri ve audit olayları, K12–K15 önerileri. Eski 13–18 bölümleri 16–21 oldu |

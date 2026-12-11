@@ -330,8 +330,8 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 - [x] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES) ([Hafta 4](../demo/hafta4/README.md), [Hafta 5](../demo/hafta5/README.md) demoları)
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03)
 - [x] Dashboard verileri gerçek veritabanı kayıtlarıyla tutarlı (RPT-06) (`reports.int.test.js` elle hesaplanan değerlerle; [Hafta 6 demosunda](../demo/hafta6/README.md) SQL karşılaştırması)
-- [ ] Acil durum ekranı içerideki kişileri listeliyor ve tahliye durumlarını kaydediyor (EMG-02, EMG-04)
-- [ ] Bildirim, audit log, veri saklama ve yedekleme akışları test edilmiş (NTF, AUD, REL-03)
+- [x] Acil durum ekranı içerideki kişileri listeliyor ve tahliye durumlarını kaydediyor (EMG-02, EMG-04) (`emergency.int.test.js`; [Hafta 7 demosunda](../demo/hafta7/README.md) liste SQL sorgusuyla karşılaştırıldı)
+- [ ] Bildirim, audit log, veri saklama ve yedekleme akışları test edilmiş (NTF, AUD, REL-03) (bildirim, audit ve saklama entegrasyon testleriyle doğrulandı: `notifications.int.test.js`, `retention.int.test.js`; yedekleme Hafta 8'de)
 - [ ] 30–40 eşzamanlı kullanıcı senaryosu çalıştırılmış ve sonuçları raporlanmış (PERF-01)
 - [ ] Kurulum, test ve canlı demo başka bir bilgisayarda tekrarlanabiliyor (MNT-01)
 
@@ -344,6 +344,8 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 | 3 | Çıkış QR'sinin dağıtımı | Karara bağlandı (K1): davet e-postasında giriş ve çıkış için iki ayrı tek kullanımlık QR |
 | 4 | Konum doğrulama eşiği ve yarıçap | Uygulandı (K10, ekip onayı bekliyor): ofis koordinatından 150 m yarıçap (`OFFICE_RADIUS_M`); kesinlik 100 m'den kötüyse (`LOCATION_MAX_ACCURACY_M`) ya da konum yoksa kayıt açılır ama resepsiyon incelemesine düşer; koordinat saklanmaz. Gerçek ofis koordinatı kurulumda `OFFICE_LAT` / `OFFICE_LNG` ile girilir |
 | 5 | Otomatik rezervasyon iptal kuralı süresi | Uygulandı (K14, ekip onayı bekliyor): başlangıçtan 15 dk sonra kullanım onayı (`checkedInAt`) yoksa `AUTO_CANCELLED`, sahibine bildirim; süre `RESERVATION_NO_SHOW_MINUTES`. Kullanım onayı başlangıçtan 15 dk önce açılır. `docs/api/api-sozlesmesi.md` 15.4 |
-| 6 | Saklama süreleri | KVKK danışmanı onayıyla Hafta 7'de netleşecek |
+| 6 | Saklama süreleri | Uygulandı (K23, ekip ve KVKK danışmanı onayı bekliyor): ziyaretçinin adı, e-postası ve telefonu son ziyaretten 365 gün sonra anonimleşir; giriş denemeleri 90, okunmuş bildirimler 180, kapanmış oturumlar 30 gün sonra silinir; denetim kaydı silinmez. Süreler `.env` ile (`RETENTION_*_DAYS`) değişir; görev günde bir çalışır. `docs/api/api-sozlesmesi.md` 19 |
 | 7 | Performans hedefleri | Test ortamı kurulunca danışmanla kararlaştırılacak |
 | 8 | Rapor kapsamı ve tanımları | Uygulandı (K16–K19, ekip onayı bekliyor): kapsam role göre (yönetici yalnızca departmanı, resepsiyon ziyaret ve kargo, çalışan yok); raporlarda yalnızca ad ve departman, en fazla 92 gün ve 5000 satır; "içeride" bugün açılmış kayıtlarla sayılır; oda kullanımı iş günleri 08:00–18:00. `docs/api/api-sozlesmesi.md` 16 |
+| 9 | Acil durum kuralları | Uygulandı (K20, ekip onayı bekliyor): yalnızca ADMIN başlatır ve bitirir, aynı anda tek olay; liste başlatma anındaki anlık görüntü (madde 8'deki "içeride" tanımı); ADMIN ve RECEPTION işaretler. `docs/api/api-sozlesmesi.md` 17 |
+| 10 | Parola sıfırlama, e-posta doğrulama ve KVKK talepleri | Uygulandı (K21, K22, K24, ekip onayı bekliyor): sıfırlama bağlantısı 30 dk, doğrulama bağlantısı 24 saat, ikisi de tek kullanımlık; doğrulanmamış hesap giriş yapamaz; KVKK talebine ADMIN 30 gün içinde karar verir, silme anonimleştirme olarak uygulanır. `docs/api/api-sozlesmesi.md` 3.7, 3.8, 18 |

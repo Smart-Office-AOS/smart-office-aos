@@ -103,6 +103,26 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 - Rapor sınırları kodda sabittir (`backend/src/config/reports.js`): en fazla 92 günlük aralık, dışa aktarmada en fazla 5000 satır, oda kullanımı için iş günü 08:00–18:00.
 - Genel bakış boş bir veritabanında sıfır gösterir. Örnek görünüm için [Hafta 6 demosuna](demo/hafta6/README.md) bakın.
 
+### 2.9 Acil durum, KVKK ve hesap güvenliği (Hafta 7)
+
+- Yeni migration var: güncellemeden sonra `cd backend && npx prisma migrate deploy` çalıştırın. Migration mevcut bütün hesapları **e-postası doğrulanmış** sayar; seed hesapları da doğrulanmıştır.
+- `backend/.env` dosyanıza `.env.example`'daki yeni satırları ekleyin:
+
+| Değişken | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `APP_URL` | `ALLOWED_ORIGINS`'in ilk adresi | Parola sıfırlama ve e-posta doğrulama e-postalarındaki bağlantının açılacağı frontend adresi. Üretimde gerçek adresi yazın |
+| `RETENTION_VISITOR_DAYS` | 365 | Ziyaretçinin adı, e-postası ve telefonu son ziyaretinden bu kadar gün sonra anonimleşir |
+| `RETENTION_LOGIN_ATTEMPT_DAYS` | 90 | Giriş denemeleri bu kadar gün sonra silinir |
+| `RETENTION_NOTIFICATION_DAYS` | 180 | Okunmuş bildirimler okunduktan bu kadar gün sonra silinir |
+| `RETENTION_SESSION_DAYS` | 30 | Kapanmış oturumlar ve kullanılmış hesap bağlantıları bu kadar gün sonra silinir |
+| `FORGOT_PASSWORD_RATE_LIMIT` | 10 | IP başına 15 dakikada en fazla parola sıfırlama isteği (isteğe bağlı) |
+| `ACCOUNT_TOKEN_RATE_LIMIT` | 20 | IP başına 15 dakikada en fazla yeni parola / e-posta doğrulama isteği (isteğe bağlı) |
+
+- **Yeni kullanıcılar** e-postalarındaki doğrulama bağlantısını açmadan giriş yapamaz. Geliştirmede e-postalar Mailpit'e düşer (http://localhost:8025). SMTP ayarlı değilse bağlantı yalnızca `NODE_ENV=development` iken backend konsoluna yazılır; diğer durumlarda **Yönetim › Kullanıcılar › Doğrulama gönder** ile SMTP ayarlandıktan sonra yeniden gönderin.
+- Saklama görevi sunucuyla birlikte başlar ve günde bir çalışır; `DISABLE_JOBS=true` ile kapanır. Denetim kaydı hiçbir zaman silinmez.
+- Ekranlar: **Yönetim › Acil durum** ve **KVKK talepleri**, **Resepsiyon › Acil durum** ve **KVKK talebi**, **Kişisel › KVKK taleplerim**; giriş ekranında **Parolamı unuttum**. Örnek akış için [Hafta 7 demosuna](demo/hafta7/README.md) bakın.
+- Acil durum modülü fiziksel alarm, sensör ya da turnikeye bağlı değildir; liste, olay başladığı andaki giriş kayıtlarından oluşur.
+
 ## 3. Günlük kullanım
 
 | İş | Komut |
@@ -177,5 +197,8 @@ Frontend'i `backend/.env` içindeki `ALLOWED_ORIGINS` listesinde olmayan bir adr
 ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-### 4.9 `.env` hakkında
+### 4.9 Yeni kullanıcı "E-posta adresiniz doğrulanmamış" uyarısı alıyor
+Hafta 7'den sonra açılan hesaplar e-posta doğrulaması ister. Mailpit'te (http://localhost:8025) doğrulama e-postasını açın. Bağlantı 24 saat geçerlidir; süresi dolduysa **Yönetim › Kullanıcılar** ekranında kullanıcının satırındaki **Doğrulama gönder** ile yenisini gönderin. Bağlantı `localhost:5173` yerine başka bir adrese gidiyorsa `APP_URL`'i düzeltip backend'i yeniden başlatın.
+
+### 4.10 `.env` hakkında
 `backend/.env` dosyası **asla commit edilmez**. `git status` çıktısında `.env` görünüyorsa commit etmeyin. Yeni bir ortam değişkeni eklerseniz yalnızca `backend/.env.example` dosyasına ekleyin.

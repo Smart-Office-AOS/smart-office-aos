@@ -53,12 +53,18 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 **Durumlar (ayrı çizin):** geçersiz e-posta/parola (genel mesaj, hangisinin yanlış olduğu belirtilmez); hesap pasif; **çok fazla deneme** (“15 dakika sonra tekrar deneyin”, kalan süre); ağ hatası.
 **API:** `POST /auth/login`
 
+*Uygulanan (Hafta 7, #146):* "Parolamı unuttum" bağlantısı çalışıyor; e-postası doğrulanmamış hesap girişte açıklayıcı mesaj görür (`EMAIL_NOT_VERIFIED`). Giriş kartıyla aynı görünümde üç ek ekran (oturum gerektirmez):
+- **Parolamı unuttum** (`/forgot-password`): e-posta alanı; her e-postada aynı onay mesajı ("kayıtlıysa bağlantı gönderildi", 30 dk geçerli).
+- **Yeni parola** (`/reset-password`): yeni parola ve tekrarı (8–128); başarıda "tüm oturumlar kapatıldı" bilgisi ve Giriş yap; geçersiz bağlantıda **Yeni bağlantı iste**.
+- **E-posta doğrulama** (`/verify-email`): sayfa açılınca bağlantı bir kez doğrulanır; sonuç ve girişe dönüş.
+Bağlantıdaki token adres çubuğundan hemen silinir. **API:** `POST /auth/forgot-password`, `POST /auth/reset-password`, `POST /auth/verify-email`
+
 ---
 
 ### 3.2 Yönetici paneli (issue #14)
 **Rol:** ADMIN · **Çerçeve:** masaüstü (telefon düşük öncelik)
 
-**Menü:** Genel bakış · Kullanıcılar · Departmanlar · Oda ve masalar · Raporlar · Onay bekleyenler · Audit log · Acil durum · Sistem ayarları
+**Menü:** Genel bakış · Kullanıcılar · Departmanlar · Oda ve masalar · Raporlar · Onay bekleyenler · Audit log · Acil durum · KVKK talepleri · Sistem ayarları
 
 **a) Genel bakış**
 - KPI kartları: **içerideki çalışan**, **içerideki ziyaretçi**, bugünkü ziyaret sayısı, bekleyen kargo, bugünkü rezervasyon
@@ -72,6 +78,7 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 **b) Kullanıcılar** — tablo (ad, e-posta, departman, roller, durum) + arama + filtre (departman, durum) + sayfalama; **Yeni kullanıcı** butonu; satır eylemleri: düzenle, rolleri düzenle, pasife al.
 - *Kullanıcı formu (panel/modal):* e-posta, ad, soyad, telefon, departman, rol(ler) (çoklu seçim), geçici parola.
 - *Onay penceresi:* “Pasife al” (açıklamalı); kendi `ADMIN` rolünü kaldırma denemesinde **uyarı durumu**.
+- *Hafta 7 (#146):* doğrulanmamış hesapta durum sütununda **"E-posta doğrulanmadı"** rozeti ve **Doğrulama gönder** eylemi; yeni kullanıcı oluşturulunca doğrulama bağlantısı gittiği bildirilir.
 
 **c) Departmanlar** — liste (ad, yönetici, üye sayısı, durum) + yeni/düzenle formu + yönetici atama seçimi + üyeler listesi.
 
@@ -84,15 +91,18 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 *Hafta 6 (#135):* kaynak türü filtresi eklendi; filtreler ve sayfa adres satırında tutulur (bağlantı paylaşılabilir). "Rapor dışa aktarıldı" kaydı tür, biçim, aralık ve satır sayısıyla özetlenir.
 
 **f) Acil durum (P1)** — görünür **sorumluluk reddi bandı** (“Bu modül fiziksel alarm/sensör/turnikeye bağlı değildir…”), **Acil durum başlat** (tehlikeli buton + onay), durum: içeride görünen kişi listesi (ad, tür, durum: kontrol edildi / tahliye edildi / henüz doğrulanmadı), **Olayı sonlandır**, olay raporu.
+*Uygulanan (Hafta 7, #145):* sorumluluk reddi bandı her durumda görünür. Olay yokken **Acil durum başlat** (onay penceresi, isteğe bağlı not). Olay sürerken kırmızı başlık kartı (başlangıç, başlatan, not, **Olayı sonlandır**) ve dört sayaç kartı (toplam, henüz doğrulanmadı, kontrol edildi, tahliye edildi; tıklanınca filtreler). Kişi listesi: ad, tür (çalışan/ziyaretçi), departman ya da şirket ve ev sahibi, son işaretleyen ve saat; her satırda **üç büyük işaret düğmesi** (en az 48 px, telefonda tam genişlik); arama ve durum filtresi; 10 saniyede bir tazelenir. Sonlandırma penceresi doğrulanmamış kişi sayısını uyarır. Altta **Geçmiş olaylar** tablosu ve **PDF** olay raporu. Olay sürerken ADMIN ve RECEPTION'a her sayfada kırmızı uyarı şeridi ("Kişi listesini aç").
 
-**API:** `GET/POST/PATCH /users`, `PUT /users/:id/roles`, `GET/POST/PATCH /departments`, `PUT /departments/:id/manager`, `GET /reports/occupancy|summary`, `GET /reports/:type`, `GET /reports/:type/export`, `GET /audit-logs` (Hafta 6).
+**g) KVKK talepleri** (Hafta 7, #146) — durum (varsayılan bekleyenler) ve tür filtresi; geciken talep sayısı uyarısı; tablo (kişi ve türü, talep türü, açıklama, son tarih ve **Gecikti** rozeti, durum, karar veren); **Karar ver** penceresi: açıklama, sonucu anlatan uyarı (silmede kırmızı, geri alınamaz), not (retde; düzeltmede onayda da zorunlu), **Reddet / Onayla**; onaylı erişim talebinde **Döküm** indirme.
+
+**API:** `GET/POST/PATCH /users`, `PUT /users/:id/roles`, `GET/POST/PATCH /departments`, `PUT /departments/:id/manager`, `GET /reports/occupancy|summary`, `GET /reports/:type`, `GET /reports/:type/export`, `GET /audit-logs` (Hafta 6), `POST /users/:id/resend-verification`, `/emergencies/*`, `/data-requests/*` (Hafta 7).
 
 ---
 
 ### 3.3 Resepsiyon (issue #15)
 **Rol:** RECEPTION (+ ADMIN) · **Çerçeve:** tablet yatay ve masaüstü
 
-**Menü:** Bugünkü ziyaretler · QR tarama · Davetsiz kayıt · Devam incelemesi · Kargo · Raporlar
+**Menü:** Bugünkü ziyaretler · QR tarama · Davetsiz kayıt · Devam incelemesi · Kargo · Raporlar · Acil durum · KVKK talebi
 
 **a) Bugünkü ziyaretler**
 - Tablo/kart listesi: ziyaretçi adı, şirket, ev sahibi, planlanan saat, **durum rozeti**, hızlı eylem (**Giriş**, **Çıkış**)
@@ -118,6 +128,10 @@ Ekranlardan önce bunları bileşen (component) olarak çiz, her yerde yeniden k
 - *Bekleyen kargolar* listesi (alıcı, zaman, açıklama, durum) + arama
 - *Yeni kargo formu:* alıcı (çalışan seçimi), açıklama, geliş zamanı
 - *Teslim modalı:* teslim alan kişi adı, zaman, **Teslim et**; ayrıca iade/iptal eylemi
+
+**f) Acil durum** (Hafta 7, #145) — yöneticinin ekranıyla aynı kişi listesi ve işaret düğmeleri; başlatma, sonlandırma ve geçmiş yok. Olay yoksa "Aktif acil durum yok".
+
+**g) KVKK talebi** (Hafta 7, #146) — ziyaretçi arama (ad, e-posta ya da şirket; en az 2 karakter; e-posta maskeli, son ziyaret tarihi); sonuçta **Talep aç** → tür ve açıklama formu; altta "Açtığım ziyaretçi talepleri" (durum, yönetici notu).
 
 **API:** `GET /reception/today`, `POST /reception/scan`, `POST /reception/manual`, `POST /reception/walk-ins`, `POST/GET /parcels`, `POST /parcels/:id/deliver|return|cancel` (Hafta 5), `GET /reports/occupancy`, ziyaret ve kargo raporları (Hafta 6).
 
@@ -147,7 +161,7 @@ Büyük yazı, büyük dokunmatik butonlar, **her ekranda tek ana eylem**, **60 
 ### 3.5 Çalışan portalı (issue #15)
 **Rol:** EMPLOYEE (ve diğer roller kendi verileri için) · **Çerçeve:** **telefon öncelikli**, masaüstü uyumlu
 
-**Menü / alt sekmeler:** Ana sayfa · Davetlerim · Devamım · Rezervasyon · Diğer (İzin, Kargolarım, Bildirimler, Profil)
+**Menü / alt sekmeler:** Ana sayfa · Davetlerim · Devamım · Rezervasyon · Diğer (İzin, Kargolarım, Bildirimler, KVKK taleplerim, Profil)
 
 **a) Ana sayfa** — bugünün özeti: devam durumu (içeride/dışarıda) + **Giriş/Çıkış QR tara** butonu; yaklaşan ziyaretçilerim; kargolarım (bekleyen sayı); bugünkü rezervasyonlarım; son bildirimler.
 
@@ -164,6 +178,8 @@ Büyük yazı, büyük dokunmatik butonlar, **her ekranda tek ana eylem**, **60 
 **g) Kargolarım** — liste (gönderen/açıklama, geliş zamanı, durum).
 
 **h) Bildirimler** — liste (okundu/okunmadı), **tümünü okundu işaretle**, tercih bağlantısı (P2).
+
+**h2) KVKK taleplerim** (Hafta 7, #146) — talep listesi (tür, açıklama, durum rozeti, yönetici notu, son karar tarihi); **Yeni talep** (tür: erişim / düzeltme / silme ve her birinin kısa açıklaması, açıklama 10–1000 karakter); onaylı erişim talebinde **Verilerimi indir** (JSON).
 
 **i) Profil ve oturumlar** — ad/telefon düzenleme, parola değiştirme (P1), **açık oturumlar** listesi (cihaz, IP, zaman) + **Sonlandır**.
 
