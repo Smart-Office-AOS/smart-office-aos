@@ -3,6 +3,7 @@ const express = require('express');
 const { z } = require('zod');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 const resourceService = require('../services/resourceService');
+const reservationService = require('../services/reservationService');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -84,6 +85,27 @@ router.get(
   handle(async (req, res) => {
     if (!validId(req, res)) return;
     res.json({ success: true, data: await resourceService.getById(req.params.id) });
+  })
+);
+
+const availabilitySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Tarih YYYY-AA-GG biçiminde olmalı.')
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value, 'Geçersiz tarih.'),
+});
+
+// GET /api/resources/:id/availability?date=YYYY-MM-DD — tek kaynağın o günkü dolu aralıkları
+router.get(
+  '/:id/availability',
+  handle(async (req, res) => {
+    if (!validId(req, res)) return;
+    const query = parse(availabilitySchema, req.query, res);
+    if (!query) return;
+    const viewer = { id: req.user.id, roles: req.user.roles };
+    const day = await reservationService.calendar(viewer, { date: query.date, resourceId: req.params.id });
+    const [resource] = day.resources;
+    res.json({ success: true, data: { date: day.date, resource, slots: resource.slots } });
   })
 );
 
