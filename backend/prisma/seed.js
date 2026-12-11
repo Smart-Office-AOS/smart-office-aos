@@ -112,9 +112,9 @@ async function seedKiosk() {
 
 // Rezerve edilebilir ornek oda ve masalar (Hafta 5). Sentetik veridir.
 const RESOURCES = [
-  { name: 'Toplanti Odasi 1', type: 'ROOM', capacity: 8, location: '1. kat', equipment: ['projeksiyon', 'beyaz tahta'] },
-  { name: 'Toplanti Odasi 2', type: 'ROOM', capacity: 4, location: '2. kat', equipment: ['ekran'] },
-  { name: 'Masa A-1', type: 'DESK', capacity: 1, location: '1. kat ortak alan', equipment: ['monitor'] },
+  { name: 'Toplantı Odası 1', type: 'ROOM', capacity: 8, location: '1. kat', equipment: ['projeksiyon', 'beyaz tahta'] },
+  { name: 'Toplantı Odası 2', type: 'ROOM', capacity: 4, location: '2. kat', equipment: ['ekran'] },
+  { name: 'Masa A-1', type: 'DESK', capacity: 1, location: '1. kat ortak alan', equipment: ['monitör'] },
   { name: 'Masa A-2', type: 'DESK', capacity: 1, location: '1. kat ortak alan', equipment: [] },
 ];
 

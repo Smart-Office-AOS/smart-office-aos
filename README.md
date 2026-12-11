@@ -110,7 +110,7 @@ npm run dev
 - [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş, değiştirilmiş QR reddedilir
 - [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı olur
 - [ ] Yetkisiz kullanıcı başka rolün/kullanıcının verisine API'den erişemez
-- [ ] Devam, kargo ve rezervasyon akışları uçtan uca çalışır
+- [x] Devam, kargo ve rezervasyon akışları uçtan uca çalışır
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir
 - [ ] Dashboard verileri veritabanıyla tutarlıdır
 - [ ] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder

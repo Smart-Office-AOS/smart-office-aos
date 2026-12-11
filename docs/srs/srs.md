@@ -327,7 +327,7 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 - [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş ve değiştirilmiş QR reddediliyor (QR-06)
 - [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı oluyor (QR-04)
 - [ ] Yetkisiz kullanıcı API üzerinden başka rolün/kullanıcının verisine erişemiyor (SEC-01)
-- [ ] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES)
+- [x] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES) ([Hafta 4](../demo/hafta4/README.md), [Hafta 5](../demo/hafta5/README.md) demoları)
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03)
 - [ ] Dashboard verileri gerçek veritabanı kayıtlarıyla tutarlı (RPT-06)
 - [ ] Acil durum ekranı içerideki kişileri listeliyor ve tahliye durumlarını kaydediyor (EMG-02, EMG-04)
