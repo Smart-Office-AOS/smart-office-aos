@@ -1,7 +1,7 @@
 // #118 — Kargo API'si (PRC-01, PRC-03, PRC-04, PRC-05)
 const request = require('supertest');
 const app = require('../../src/app');
-const { prisma, resetTransactionalData, createUser, authHeaders } = require('./helpers');
+const { prisma, resetTransactionalData, createUser, authHeaders, flushBackground } = require('./helpers');
 
 let reception;
 let recipient;
@@ -116,5 +116,31 @@ describe('Kargo API (#118)', () => {
     expect(missing.status).toBe(404);
     const invalid = await request(app).post('/api/parcels/abc/cancel').set(authHeaders(reception)).send();
     expect(invalid.body.code).toBe('PARCEL_NOT_FOUND');
+  });
+
+  test('PRC-02 (#122): kayıt anında alıcıya uygulama içi bildirim gider', async () => {
+    await register();
+    await flushBackground();
+    const notes = await prisma.notification.findMany({ where: { userId: recipient.id, type: 'PARCEL_ARRIVED' } });
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatchObject({ title: 'Kargonuz resepsiyonda', link: '/portal/packages' });
+    expect(notes[0].body).toContain('Test Kargo');
+    expect(await prisma.notification.count({ where: { userId: other.id } })).toBe(0);
+  });
+
+  test('NTF-04 (#122): bildirim yazılamasa da kargo kaydı oluşur', async () => {
+    const original = prisma.notification.createMany;
+    prisma.notification.createMany = jest.fn().mockRejectedValue(new Error('db kapalı'));
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = await register();
+      expect(res.status).toBe(201);
+      await flushBackground(1500);
+      expect(await prisma.parcel.count({ where: { id: res.body.data.id } })).toBe(1);
+      expect(prisma.notification.createMany).toHaveBeenCalled();
+    } finally {
+      prisma.notification.createMany = original;
+      errorSpy.mockRestore();
+    }
   });
 });

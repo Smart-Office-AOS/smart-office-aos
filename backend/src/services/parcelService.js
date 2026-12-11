@@ -4,6 +4,8 @@
 // birini kabul eder. DELIVERED için teslim zamanı ve teslim alan, veritabanında da zorunludur.
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
+const notificationService = require('./notificationService');
+const mailService = require('./mailService');
 const { httpError } = require('./approvalPolicy');
 
 // Saat farkı ve formun açık kalması için küçük tolerans: geliş zamanı ileri tarihli olamaz.
@@ -53,8 +55,11 @@ async function register(actor, { recipientId, arrivedAt, carrier, trackingNumber
     throw httpError(400, 'FUTURE_ARRIVAL', 'Geliş zamanı ileri bir tarih olamaz.');
   }
 
-  const parcel = await prisma.$transaction(async (tx) => {
-    const recipient = await tx.user.findUnique({ where: { id: recipientId }, select: { id: true, status: true } });
+  const { created, recipient } = await prisma.$transaction(async (tx) => {
+    const recipient = await tx.user.findUnique({
+      where: { id: recipientId },
+      select: { id: true, status: true, email: true, firstName: true, lastName: true },
+    });
     if (!recipient || recipient.status !== 'ACTIVE') {
       throw httpError(400, 'INVALID_RECIPIENT', 'Alıcı aktif bir çalışan olmalı.');
     }
@@ -78,10 +83,27 @@ async function register(actor, { recipientId, arrivedAt, carrier, trackingNumber
       metadata: { recipientId, carrier: carrier ?? undefined },
     });
 
-    return created;
+    return { created, recipient };
   });
 
-  return serialize(parcel);
+  // PRC-02: alıcıya bildirim. Kargo kaydından bağımsız; yazılamazsa kayıt geçerli kalır (NTF-04).
+  const detail = [carrier, description].filter(Boolean).join(' · ');
+  notificationService.notifyLater(recipientId, {
+    type: notificationService.NOTIFICATION_TYPES.PARCEL_ARRIVED,
+    title: 'Kargonuz resepsiyonda',
+    body: detail ? `Teslim almak için resepsiyona uğrayın. ${detail}` : 'Teslim almak için resepsiyona uğrayın.',
+    link: '/portal/packages',
+  });
+  mailService.queueParcelNotice({
+    parcelId: created.id,
+    recipientName: `${recipient.firstName} ${recipient.lastName}`,
+    recipientEmail: recipient.email,
+    carrier,
+    description,
+    arrivedAt: created.arrivedAt,
+  });
+
+  return serialize(created);
 }
 
 // Resepsiyon listesi: durum, alıcı, tarih aralığı ve serbest arama (alıcı adı, firma, takip no)
