@@ -18,6 +18,7 @@ import { displayName } from '../../utils/person'
 import ScanPanel from './ScanPanel'
 import ManualActionModal from './ManualActionModal'
 import { scanTypeLabel } from './scanOutcomes'
+import OccupancyCard from '../reports/OccupancyCard'
 import './Reception.css'
 
 const TABS = [
@@ -134,6 +135,7 @@ export default function TodayVisitsPage() {
   return (
     <>
       <PageHeader title="Bugünkü ziyaretler" description="Bugün gelmesi beklenen, içeride olan ve ayrılan ziyaretçiler." />
+      <OccupancyCard />
 
       <section className="card" aria-label="Bugünkü ziyaretler">
         <div className="tabs" role="tablist" aria-label="Ziyaret durumu">

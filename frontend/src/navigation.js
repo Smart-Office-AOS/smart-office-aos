@@ -57,6 +57,7 @@ export const NAV_SECTIONS = [
       { path: '/reception/walk-ins', label: 'Davetsiz kayıt', icon: UserPlus },
       { path: '/reception/attendance-reviews', label: 'Devam incelemesi', icon: MapPinned },
       { path: '/reception/packages', label: 'Kargo', icon: Package },
+      { path: '/reception/reports', label: 'Raporlar', icon: FileBarChart },
     ],
   },
   {

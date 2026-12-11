@@ -27,10 +27,16 @@ import ReservationsPage from './pages/portal/ReservationsPage'
 import KioskPage from './pages/kiosk/KioskPage'
 import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
+import DashboardPage from './pages/reports/DashboardPage'
+import ReportsPage from './pages/reports/ReportsPage'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
 // "Bu ekran hazırlanıyor" sayfasını gösterir.
 const PAGE_COMPONENTS = {
+  '/admin': DashboardPage,
+  '/admin/reports': ReportsPage,
+  '/manager/reports': ReportsPage,
+  '/reception/reports': ReportsPage,
   '/admin/users': UsersPage,
   '/admin/departments': DepartmentsPage,
   '/admin/audit-log': AuditLogPage,

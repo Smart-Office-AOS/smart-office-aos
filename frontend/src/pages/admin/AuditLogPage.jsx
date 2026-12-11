@@ -1,9 +1,11 @@
 // Admin › Audit log (issue #84) — docs/ui/ekran-icerik-listesi.md 3.2 (e)
-// Tablo (zaman, kullanıcı, eylem, kaynak, IP) + kullanıcı / eylem / tarih aralığı filtreleri
-// + sayfalama. Satırdaki "Ayrıntı" düğmesi gerekçe ve ek bilgileri pencerede gösterir.
+// Tablo (zaman, kullanıcı, eylem, kaynak, IP) + kullanıcı / eylem / kaynak / tarih aralığı filtreleri
+// + sayfalama. Filtreler ve sayfa adres satırında tutulur (issue #135): bağlantı paylaşılabilir,
+// geri tuşu önceki filtreye döner. Satırdaki "Ayrıntı" düğmesi gerekçe ve ek bilgileri pencerede gösterir.
 // API: GET /api/audit-logs (yalnızca ADMIN).
 
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import PageHeader from '../../components/PageHeader'
 import Pagination from '../../components/Pagination'
 import Modal from '../../components/Modal'
@@ -16,16 +18,30 @@ import { formatDateTime, istanbulInputToIso } from '../../utils/datetime'
 import { displayName } from '../../utils/person'
 import {
   AUDIT_ACTION_LABELS,
+  ENTITY_TYPE_LABELS,
   METADATA_LABELS,
   actionLabel,
   entityTypeLabel,
   formatMetadataValue,
+  metadataLabel,
   summarize,
 } from '../../utils/auditActions'
 
 const ACTION_OPTIONS = Object.entries(AUDIT_ACTION_LABELS)
   .map(([value, label]) => ({ value, label }))
   .sort((a, b) => a.label.localeCompare(b.label, 'tr'))
+const ENTITY_OPTIONS = Object.entries(ENTITY_TYPE_LABELS)
+  .map(([value, label]) => ({ value, label }))
+  .sort((a, b) => a.label.localeCompare(b.label, 'tr'))
+
+const FILTER_KEYS = ['actorId', 'action', 'entityType', 'from', 'to']
+const LIMITS = [10, 20, 50]
+
+// Adres satırındaki sayı; geçersizse varsayılan
+function positiveInt(value, fallback) {
+  const number = Number(value)
+  return Number.isInteger(number) && number > 0 ? number : fallback
+}
 
 function ActorCell({ actor }) {
   if (!actor) return <span className="cell-muted">Sistem</span>
@@ -62,8 +78,8 @@ function AuditDetailModal({ entry, onClose }) {
         </div>
         {metadata.map(([key, value]) => (
           <div key={key} className="detail-list__row">
-            <dt>{METADATA_LABELS[key] ?? key}</dt>
-            <dd>{formatMetadataValue(key, value)}</dd>
+            <dt>{metadataLabel(entry.action, key)}</dt>
+            <dd>{formatMetadataValue(key, value, entry.action)}</dd>
           </div>
         ))}
       </dl>
@@ -73,13 +89,28 @@ function AuditDetailModal({ entry, onClose }) {
 }
 
 export default function AuditLogPage() {
-  const [actorId, setActorId] = useState('')
-  const [action, setAction] = useState('')
-  const [fromInput, setFromInput] = useState('')
-  const [toInput, setToInput] = useState('')
-  const [page, setPage] = useState(1)
-  const [limit, setLimit] = useState(20)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [selected, setSelected] = useState(null)
+  const actorId = searchParams.get('actorId') ?? ''
+  const action = AUDIT_ACTION_LABELS[searchParams.get('action')] ? searchParams.get('action') : ''
+  const entityType = ENTITY_TYPE_LABELS[searchParams.get('entityType')] ? searchParams.get('entityType') : ''
+  const fromInput = searchParams.get('from') ?? ''
+  const toInput = searchParams.get('to') ?? ''
+  const page = positiveInt(searchParams.get('page'), 1)
+  const limit = LIMITS.includes(Number(searchParams.get('limit'))) ? Number(searchParams.get('limit')) : 20
+
+  // Boş değerler adresten silinir; filtre değişince sayfa 1'e döner (page silinir).
+  function updateParams(changes) {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous)
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === '' || value === null || value === undefined) next.delete(key)
+        else next.set(key, String(value))
+      }
+      return next
+    })
+  }
+  const setPage = (value) => updateParams({ page: value === 1 ? null : value })
 
   const from = istanbulInputToIso(fromInput)
   const to = istanbulInputToIso(toInput)
@@ -90,6 +121,7 @@ export default function AuditLogPage() {
     limit,
     actorId: actorId || undefined,
     action: action || undefined,
+    entityType: entityType || undefined,
     from: from || undefined,
     to: to || undefined,
   }
@@ -100,22 +132,15 @@ export default function AuditLogPage() {
   )
   const users = useApiResource((signal) => listAllUsers({}, { signal }), 'audit-actors')
 
-  const hasFilters = Boolean(actorId || action || fromInput || toInput)
+  const hasFilters = Boolean(actorId || action || entityType || fromInput || toInput)
   const entries = data?.data ?? []
 
-  function updateFilter(setter) {
-    return (event) => {
-      setter(event.target.value)
-      setPage(1)
-    }
+  function updateFilter(key) {
+    return (event) => updateParams({ [key]: event.target.value, page: null })
   }
 
   function clearFilters() {
-    setActorId('')
-    setAction('')
-    setFromInput('')
-    setToInput('')
-    setPage(1)
+    updateParams(Object.fromEntries([...FILTER_KEYS, 'page'].map((key) => [key, null])))
   }
 
   function renderContent() {
@@ -187,10 +212,7 @@ export default function AuditLogPage() {
         <Pagination
           pagination={data.pagination}
           onPageChange={setPage}
-          onLimitChange={(value) => {
-            setLimit(value)
-            setPage(1)
-          }}
+          onLimitChange={(value) => updateParams({ limit: value === 20 ? null : value, page: null })}
         />
       </>
     )
@@ -207,7 +229,7 @@ export default function AuditLogPage() {
         <div className="toolbar" role="search">
           <label>
             <span className="visually-hidden">Kullanıcı</span>
-            <select value={actorId} onChange={updateFilter(setActorId)}>
+            <select value={actorId} onChange={updateFilter('actorId')}>
               <option value="">Tüm kullanıcılar</option>
               {(users.data ?? []).map((user) => (
                 <option key={user.id} value={user.id}>{displayName(user)}</option>
@@ -216,20 +238,29 @@ export default function AuditLogPage() {
           </label>
           <label>
             <span className="visually-hidden">Eylem türü</span>
-            <select value={action} onChange={updateFilter(setAction)}>
+            <select value={action} onChange={updateFilter('action')}>
               <option value="">Tüm eylemler</option>
               {ACTION_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
           </label>
+          <label>
+            <span className="visually-hidden">Kaynak türü</span>
+            <select value={entityType} onChange={updateFilter('entityType')}>
+              <option value="">Tüm kaynaklar</option>
+              {ENTITY_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </label>
           <label className="toolbar__date">
             <span>Başlangıç</span>
-            <input type="datetime-local" value={fromInput} onChange={updateFilter(setFromInput)} aria-invalid={Boolean(rangeError)} />
+            <input type="datetime-local" value={fromInput} onChange={updateFilter('from')} aria-invalid={Boolean(rangeError)} />
           </label>
           <label className="toolbar__date">
             <span>Bitiş</span>
-            <input type="datetime-local" value={toInput} onChange={updateFilter(setToInput)} aria-invalid={Boolean(rangeError)} />
+            <input type="datetime-local" value={toInput} onChange={updateFilter('to')} aria-invalid={Boolean(rangeError)} />
           </label>
           {hasFilters && (
             <button type="button" className="btn btn-text" onClick={clearFilters}>Filtreleri temizle</button>

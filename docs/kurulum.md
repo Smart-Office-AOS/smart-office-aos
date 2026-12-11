@@ -96,6 +96,13 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 - Kullanılmayan rezervasyonları otomatik iptal eden görev sunucuyla birlikte başlar; `DISABLE_JOBS=true` ile kapanır. Süreler `.env.example`'daki Hafta 5 bloğundadır.
 - SMTP ayarlıysa kargo kaydında alıcıya e-posta da gider; ayarlı değilse yalnızca uygulama içi bildirim yazılır.
 
+### 2.8 Dashboard ve raporlar (Hafta 6)
+
+- Yeni migration yok. Excel ve PDF için üç paket eklendi (`fflate`, `pdfkit`, `dejavu-fonts-ttf`); güncellemeden sonra `backend` klasöründe `npm install` çalıştırın. Yazı tipi paketle gelir, sisteme yazı tipi kurmak gerekmez.
+- Ekranlar: **Yönetim › Genel bakış** ve **Raporlar**, **Departmanım › Departman raporları**, **Resepsiyon › Raporlar**. Resepsiyonun **Bugünkü ziyaretler** ekranında anlık doluluk kartı var.
+- Rapor sınırları kodda sabittir (`backend/src/config/reports.js`): en fazla 92 günlük aralık, dışa aktarmada en fazla 5000 satır, oda kullanımı için iş günü 08:00–18:00.
+- Genel bakış boş bir veritabanında sıfır gösterir. Örnek görünüm için [Hafta 6 demosuna](demo/hafta6/README.md) bakın.
+
 ## 3. Günlük kullanım
 
 | İş | Komut |
