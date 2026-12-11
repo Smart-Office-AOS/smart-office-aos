@@ -29,6 +29,7 @@ import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
 import DashboardPage from './pages/reports/DashboardPage'
 import ReportsPage from './pages/reports/ReportsPage'
+import EmergencyPage from './pages/emergency/EmergencyPage'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
 // "Bu ekran hazırlanıyor" sayfasını gösterir.
@@ -54,6 +55,8 @@ const PAGE_COMPONENTS = {
   '/reception/packages': ParcelsPage,
   '/portal/packages': MyParcelsPage,
   '/portal/reservations': ReservationsPage,
+  '/admin/emergency': EmergencyPage,
+  '/reception/emergency': EmergencyPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.

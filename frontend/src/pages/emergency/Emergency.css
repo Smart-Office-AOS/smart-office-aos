@@ -1,0 +1,299 @@
+/* Acil durum (Hafta 7, #145). Telefonda tek elle kullanılacak: düğmeler en az 44 px. */
+
+.emergency-page {
+  display: grid;
+  gap: 20px;
+}
+
+.emergency-page .card + .card {
+  margin-top: 0;
+}
+
+.emergency-page .card__header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.emergency-page .card__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.emergency-disclaimer {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border: 1px solid var(--color-warning-border);
+  border-left: 4px solid var(--color-warning);
+  border-radius: 10px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.emergency-disclaimer svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.emergency-disclaimer p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text);
+}
+
+.emergency-idle__text {
+  margin: 0 0 16px;
+  max-width: 60ch;
+  color: var(--color-text-secondary);
+}
+
+.emergency-start {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+}
+
+.emergency-active {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--color-danger-border);
+  border-radius: 12px;
+  background: var(--color-danger-bg);
+}
+
+.emergency-active__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+  color: var(--color-danger);
+}
+
+.emergency-active__head > svg {
+  flex: none;
+}
+
+.emergency-active__head > div {
+  flex: 1 1 240px;
+}
+
+.emergency-active__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.emergency-active__meta,
+.emergency-active__note {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--color-text);
+}
+
+.emergency-active__end {
+  min-height: 44px;
+}
+
+.emergency-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .emergency-counts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.emergency-count {
+  display: grid;
+  gap: 2px;
+  min-height: 72px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.emergency-count[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
+}
+
+.emergency-count__value {
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.emergency-count__label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.emergency-count--warning .emergency-count__value { color: var(--color-warning); }
+.emergency-count--info .emergency-count__value { color: var(--color-primary); }
+.emergency-count--success .emergency-count__value { color: var(--color-success); }
+
+.emergency-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.emergency-person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-divider);
+  border-left: 4px solid transparent;
+}
+
+.emergency-person:last-child {
+  border-bottom: 0;
+}
+
+.emergency-person--unverified { border-left-color: var(--color-warning); }
+.emergency-person--checked { border-left-color: var(--color-primary); }
+.emergency-person--evacuated { border-left-color: var(--color-success); }
+
+.emergency-person__info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.emergency-person__name {
+  margin: 0;
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.emergency-person__type {
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.emergency-person__detail {
+  margin: 2px 0 6px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.emergency-person__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 13px;
+}
+
+.emergency-person__actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1 1 320px;
+  max-width: 440px;
+}
+
+.emergency-mark {
+  min-height: 48px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.emergency-mark:hover:not(:disabled) {
+  background: var(--color-bg-subtle);
+}
+
+.emergency-mark:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.emergency-mark--unverified[aria-pressed='true'] {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.emergency-mark--checked[aria-pressed='true'] {
+  background: var(--color-primary-bg);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.emergency-mark--evacuated[aria-pressed='true'] {
+  background: var(--color-success-bg);
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.emergency-warning {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+@media (max-width: 599px) {
+  .emergency-person {
+    padding: 14px 16px;
+  }
+
+  .emergency-person__actions {
+    max-width: none;
+  }
+}
+
+/* Uygulama kabuğundaki uyarı şeridi (ADMIN ve RECEPTION, olay sürerken) */
+.emergency-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.emergency-banner p {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-weight: 600;
+}
+
+.emergency-banner a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-danger);
+  font-weight: 600;
+  text-decoration: none;
+}

@@ -58,6 +58,7 @@ export const NAV_SECTIONS = [
       { path: '/reception/attendance-reviews', label: 'Devam incelemesi', icon: MapPinned },
       { path: '/reception/packages', label: 'Kargo', icon: Package },
       { path: '/reception/reports', label: 'Raporlar', icon: FileBarChart },
+      { path: '/reception/emergency', label: 'Acil durum', icon: Siren },
     ],
   },
   {
