@@ -110,6 +110,21 @@ async function seedKiosk() {
   console.log(`Kiosk hazir: ${DEV_KIOSK.name}, KVKK ve ISG metinleri (${NOTICES[0].version})`);
 }
 
+// Rezerve edilebilir ornek oda ve masalar (Hafta 5). Sentetik veridir.
+const RESOURCES = [
+  { name: 'Toplanti Odasi 1', type: 'ROOM', capacity: 8, location: '1. kat', equipment: ['projeksiyon', 'beyaz tahta'] },
+  { name: 'Toplanti Odasi 2', type: 'ROOM', capacity: 4, location: '2. kat', equipment: ['ekran'] },
+  { name: 'Masa A-1', type: 'DESK', capacity: 1, location: '1. kat ortak alan', equipment: ['monitor'] },
+  { name: 'Masa A-2', type: 'DESK', capacity: 1, location: '1. kat ortak alan', equipment: [] },
+];
+
+async function seedResources() {
+  for (const resource of RESOURCES) {
+    await prisma.resource.upsert({ where: { name: resource.name }, update: {}, create: resource });
+  }
+  console.log(`Oda ve masalar hazir: ${RESOURCES.map((r) => r.name).join(', ')}`);
+}
+
 async function main() {
   // 1. Roller
   for (const role of ROLES) {
@@ -171,6 +186,9 @@ async function main() {
 
   // 4. Kiosk ve bilgilendirme metinleri (Hafta 4)
   await seedKiosk();
+
+  // 5. Oda ve masalar (Hafta 5)
+  await seedResources();
 }
 
 main()
