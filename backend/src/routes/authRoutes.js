@@ -73,6 +73,14 @@ router.post('/login', loginLimiter, async (req, res, next) => {
       });
     }
 
+    if (error.code === 'EMAIL_NOT_VERIFIED') {
+      return res.status(403).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+    }
+
     // Hesap kilidi (authService.AccountLockedError)
     if (error.statusCode === 429 && error.retryAfterSeconds) {
       res.set('Retry-After', String(error.retryAfterSeconds));
@@ -229,6 +237,28 @@ router.post('/reset-password', accountTokenLimiter, async (req, res, next) => {
     return res.json({
       success: true,
       message: 'Parolanız değiştirildi. Yeni parolanızla giriş yapabilirsiniz.',
+    });
+  } catch (error) {
+    return accountTokenError(error, res, next);
+  }
+});
+
+const verifyEmailSchema = z.object({ token: z.string().min(1).max(200) });
+
+// E-POSTA DOĞRULAMA: tek seferlik bağlantıyla (K22).
+router.post('/verify-email', accountTokenLimiter, async (req, res, next) => {
+  try {
+    const validation = verifyEmailSchema.safeParse(req.body);
+
+    if (!validation.success) {
+      return validationError(res, 'Doğrulama bağlantısı eksik.');
+    }
+
+    await accountTokenService.verifyEmail({ token: validation.data.token, ipAddress: req.ip });
+
+    return res.json({
+      success: true,
+      message: 'E-posta adresiniz doğrulandı. Artık giriş yapabilirsiniz.',
     });
   } catch (error) {
     return accountTokenError(error, res, next);

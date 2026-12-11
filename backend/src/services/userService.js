@@ -2,6 +2,7 @@ const bcrypt = require('bcryptjs');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
+const accountTokenService = require('./accountTokenService');
 
 const { AUDIT_ACTIONS, ENTITY_TYPES } = auditService;
 
@@ -30,6 +31,7 @@ function toPublicUser(user) {
     lastName: user.lastName,
     phone: user.phone,
     status: user.status,
+    emailVerifiedAt: user.emailVerifiedAt ?? null,
     roles: user.roles.map((item) => item.role.name),
     department: user.department || null,
     createdAt: user.createdAt,
@@ -204,7 +206,8 @@ async function createUser(input, actor) {
   const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    // Yeni hesap doğrulanmamış başlar; doğrulama bağlantısı işlem bittikten sonra e-postayla gider (K22).
+    const { user: created, sendVerification } = await prisma.$transaction(async (tx) => {
       await assertDepartmentExists(tx, profile.departmentId);
       const roleIds = await resolveRoleIds(tx, roles);
 
@@ -225,8 +228,18 @@ async function createUser(input, actor) {
         metadata: { roles },
       });
 
-      return toPublicUser(user);
+      return {
+        user: toPublicUser(user),
+        sendVerification: await accountTokenService.prepareVerification(tx, {
+          user,
+          actor,
+          reason: 'USER_CREATED',
+        }),
+      };
     });
+
+    sendVerification();
+    return created;
   } catch (error) {
     throw mapUniqueEmailError(error);
   }
@@ -239,8 +252,10 @@ async function updateUser(id, changes, actor) {
     data.email = data.email.trim().toLowerCase();
   }
 
+  const fields = Object.keys(data);
+
   try {
-    return await prisma.$transaction(async (tx) => {
+    const { user: updated, sendVerification } = await prisma.$transaction(async (tx) => {
       const existing = await tx.user.findUnique({ where: { id } });
 
       if (!existing) {
@@ -249,7 +264,13 @@ async function updateUser(id, changes, actor) {
 
       await assertDepartmentExists(tx, data.departmentId);
 
-      const user = await tx.user.update({ where: { id }, data, include: userInclude });
+      // E-posta değişirse doğrulama sıfırlanır ve yeni adrese bağlantı gider (K22).
+      const emailChanged = Boolean(data.email) && data.email !== existing.email;
+      const user = await tx.user.update({
+        where: { id },
+        data: emailChanged ? { ...data, emailVerifiedAt: null } : data,
+        include: userInclude,
+      });
 
       // Başka departmana taşınan ya da departmandan çıkarılan kullanıcı eski departmanını yönetemez.
       if ('departmentId' in data && data.departmentId !== existing.departmentId) {
@@ -265,11 +286,19 @@ async function updateUser(id, changes, actor) {
         actor,
         action: 'USER_UPDATED',
         entityId: id,
-        metadata: { fields: Object.keys(data) },
+        metadata: { fields },
       });
 
-      return toPublicUser(user);
+      return {
+        user: toPublicUser(user),
+        sendVerification: emailChanged
+          ? await accountTokenService.prepareVerification(tx, { user, actor, reason: 'EMAIL_CHANGED' })
+          : () => {},
+      };
     });
+
+    sendVerification();
+    return updated;
   } catch (error) {
     throw mapUniqueEmailError(error);
   }

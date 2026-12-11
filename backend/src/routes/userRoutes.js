@@ -6,6 +6,7 @@ const {
   authorizeRoles,
 } = require('../middleware/authMiddleware');
 const userService = require('../services/userService');
+const accountTokenService = require('../services/accountTokenService');
 
 const router = express.Router();
 
@@ -184,6 +185,19 @@ router.put('/:id/roles', adminOnly, async (req, res, next) => {
     return res.json({
       data: await userService.setUserRoles(id, body.roles, actorOf(req)),
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Doğrulama bağlantısını yeniden gönderir (K22). Önceki bağlantılar geçersiz olur.
+router.post('/:id/resend-verification', adminOnly, async (req, res, next) => {
+  try {
+    const id = parseIdOr404(req, res);
+    if (!id) return;
+
+    await accountTokenService.resendVerification(id, actorOf(req));
+    return res.json({ success: true, message: 'Doğrulama bağlantısı gönderildi.' });
   } catch (error) {
     next(error);
   }

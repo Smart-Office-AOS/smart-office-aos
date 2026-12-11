@@ -18,6 +18,7 @@ const PURPOSES = Object.freeze({
 const TOKEN_BYTES = 32;
 const PASSWORD_HASH_ROUNDS = 12;
 const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 // Aynı hesaba bir saatte en fazla bu kadar sıfırlama e-postası gider; fazlası sessizce yok sayılır
 // (yanıt aynı kalır, böylece sınırdan hesabın varlığı anlaşılamaz).
 const PASSWORD_RESET_MAX_PER_HOUR = 3;
@@ -191,14 +192,88 @@ async function resetPassword({ token, password, ipAddress }, { now = new Date() 
   });
 }
 
+// E-posta doğrulama bağlantısını işlem içinde hazırlar ve denetime yazar (K22).
+// E-posta, işlem kesinleştikten sonra gönderilsin diye gönderimi yapan bir işlev döner.
+async function prepareVerification(tx, { user, actor, reason, now = new Date() }) {
+  const token = await issueToken(tx, {
+    user,
+    purpose: PURPOSES.EMAIL_VERIFICATION,
+    ttlMs: EMAIL_VERIFICATION_TTL_MS,
+    now,
+  });
+
+  await auditService.recordFor(tx, actor, {
+    action: AUDIT_ACTIONS.VERIFICATION_SENT,
+    entityType: ENTITY_TYPES.USER,
+    entityId: user.id,
+    metadata: { reason },
+  });
+
+  const mail = {
+    userId: user.id,
+    purpose: PURPOSES.EMAIL_VERIFICATION,
+    recipientName: `${user.firstName} ${user.lastName}`,
+    recipientEmail: user.email,
+    link: buildLink(PURPOSES.EMAIL_VERIFICATION, token),
+  };
+
+  return () => mailService.queueAccountEmail(mail);
+}
+
+// POST /api/users/:id/resend-verification (ADMIN). Önceki doğrulama bağlantıları geçersiz olur.
+async function resendVerification(userId, actor, { now = new Date() } = {}) {
+  const send = await prisma.$transaction(async (tx) => {
+    const user = await tx.user.findUnique({ where: { id: userId } });
+
+    if (!user) {
+      throw httpError(404, 'USER_NOT_FOUND', 'Kullanıcı bulunamadı.');
+    }
+    if (user.emailVerifiedAt) {
+      throw httpError(409, 'EMAIL_ALREADY_VERIFIED', 'Bu kullanıcının e-posta adresi zaten doğrulanmış.');
+    }
+    if (user.status !== 'ACTIVE') {
+      throw httpError(409, 'USER_INACTIVE', 'Pasif kullanıcıya doğrulama bağlantısı gönderilemez.');
+    }
+
+    return prepareVerification(tx, { user, actor, reason: 'RESENT', now });
+  });
+
+  send();
+}
+
+// POST /api/auth/verify-email. Bağlantı tek kullanımlıktır; e-posta doğrulanmış olarak işaretlenir.
+async function verifyEmail({ token, ipAddress }, { now = new Date() } = {}) {
+  return prisma.$transaction(async (tx) => {
+    const { user } = await consumeToken(tx, { token, purpose: PURPOSES.EMAIL_VERIFICATION, now });
+
+    await tx.user.update({
+      where: { id: user.id },
+      data: { emailVerifiedAt: user.emailVerifiedAt ?? now },
+    });
+
+    await auditService.recordFor(tx, { id: user.id, ipAddress }, {
+      action: AUDIT_ACTIONS.EMAIL_VERIFIED,
+      entityType: ENTITY_TYPES.USER,
+      entityId: user.id,
+      metadata: null,
+    });
+
+    return { userId: user.id, email: user.email };
+  });
+}
+
 module.exports = {
   PURPOSES,
   PASSWORD_RESET_TTL_MS,
   PASSWORD_RESET_MAX_PER_HOUR,
+  EMAIL_VERIFICATION_TTL_MS,
   hashToken,
   buildLink,
   issueToken,
   consumeToken,
   requestPasswordReset,
   resetPassword,
+  prepareVerification,
+  resendVerification,
+  verifyEmail,
 };
