@@ -23,6 +23,7 @@ import NotificationsPage from './pages/portal/NotificationsPage'
 import ApprovalsPage from './pages/manager/ApprovalsPage'
 import ParcelsPage from './pages/reception/ParcelsPage'
 import MyParcelsPage from './pages/portal/ParcelsPage'
+import ReservationsPage from './pages/portal/ReservationsPage'
 import KioskPage from './pages/kiosk/KioskPage'
 import AttendanceDisplayPage from './pages/kiosk/AttendanceDisplayPage'
 import ToastProvider from './components/ToastProvider'
@@ -46,6 +47,7 @@ const PAGE_COMPONENTS = {
   '/reception/attendance-reviews': AttendanceReviewsPage,
   '/reception/packages': ParcelsPage,
   '/portal/packages': MyParcelsPage,
+  '/portal/reservations': ReservationsPage,
 }
 
 // "/" adresi: kullanıcıyı rolüne göre kendi ana sayfasına gönder.
