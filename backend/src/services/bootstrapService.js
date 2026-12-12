@@ -31,21 +31,35 @@ async function ensureRoles(db) {
   return ROLES.map((role) => role.name);
 }
 
-// Her tür için hiç metin yoksa verilen metni ekler; varsa dokunmaz (onaylanmış metinler
-// kiosk kayıtlarında sürümüyle saklandığı için değiştirilmez, yeni sürüm eklenir).
-async function ensureNotices(db, notices = NOTICES) {
-  const parsed = z.array(noticeSchema).parse(notices);
+// Var olan metin hiçbir zaman değiştirilmez: ziyaretçi onayları metnin sürümüne bağlıdır.
+// - Varsayılan (onlyIfEmpty): bir tür için hiç metin yoksa verilen metni ekler.
+// - onlyIfEmpty: false (onaylı metin dosyası): listedeki her (tür, sürüm) yoksa eklenir ve
+//   en son eklenen sürüm kioskta gösterilir; aynı sürüm ikinci kez eklenmez.
+async function ensureNotices(db, notices = NOTICES, { onlyIfEmpty = true } = {}) {
+  const parsed = z.array(noticeSchema).min(1).parse(notices);
   const result = { created: [], kept: [] };
   for (const type of ['KVKK', 'ISG']) {
-    const existing = await db.noticeVersion.findFirst({ where: { type }, select: { version: true } });
-    if (existing) {
-      result.kept.push(`${type} ${existing.version}`);
-      continue;
+    const ofType = parsed.filter((item) => item.type === type);
+    if (onlyIfEmpty) {
+      const existing = await db.noticeVersion.findFirst({ where: { type }, select: { version: true } });
+      if (existing) {
+        result.kept.push(`${type} ${existing.version}`);
+        continue;
+      }
+      if (!ofType.length) throw new Error(`${type} metni verilmedi`);
     }
-    const notice = parsed.find((item) => item.type === type);
-    if (!notice) throw new Error(`${type} metni verilmedi`);
-    await db.noticeVersion.create({ data: notice });
-    result.created.push(`${type} ${notice.version}`);
+    for (const notice of onlyIfEmpty ? ofType.slice(0, 1) : ofType) {
+      const found = await db.noticeVersion.findUnique({
+        where: { type_version: { type, version: notice.version } },
+        select: { id: true },
+      });
+      if (found) {
+        result.kept.push(`${type} ${notice.version}`);
+      } else {
+        await db.noticeVersion.create({ data: notice });
+        result.created.push(`${type} ${notice.version}`);
+      }
+    }
   }
   return result;
 }

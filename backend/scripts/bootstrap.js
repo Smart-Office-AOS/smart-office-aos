@@ -8,8 +8,9 @@
 // terminal etkileşimliyse sorulur. Docker ile kullanım docs/kurulum.md "Üretim kurulumu"nda.
 //
 // --notices: [{ "type": "KVKK" | "ISG", "version", "title", "body" }] biçiminde, onaylı
-// metinleri içeren JSON dosyası. Verilmezse prisma/baseData.js'teki örnek metinler eklenir
-// ve uyarı yazılır; örnek metinler hukuki metin değildir.
+// metinleri içeren JSON dosyası. Dosyadaki her yeni sürüm eklenir ve kioskta en son eklenen
+// gösterilir; var olan sürüme dokunulmaz. Dosya verilmezse ve hiç metin yoksa
+// prisma/baseData.js'teki örnek metinler eklenir; örnek metinler hukuki metin değildir.
 require('dotenv').config();
 const fs = require('node:fs');
 const readline = require('node:readline');
@@ -66,12 +67,15 @@ async function main() {
   const roles = await ensureRoles(prisma);
   console.log(`Roller hazır: ${roles.join(', ')}`);
 
-  const notices = noticesFile ? JSON.parse(fs.readFileSync(noticesFile, 'utf8')) : NOTICES;
-  const noticeResult = await ensureNotices(prisma, notices);
-  if (noticeResult.created.length) console.log(`Bilgilendirme metni eklendi: ${noticeResult.created.join(', ')}`);
-  if (noticeResult.kept.length) console.log(`Var olan bilgilendirme metni korundu: ${noticeResult.kept.join(', ')}`);
-  if (noticeResult.created.length && !noticesFile) {
-    console.log('UYARI: Örnek KVKK ve İSG metinleri eklendi; hukuki metin değildir. Onaylı metinler yeni sürüm olarak eklenmelidir.');
+  if (noticesFile) {
+    const approved = await ensureNotices(prisma, JSON.parse(fs.readFileSync(noticesFile, 'utf8')), { onlyIfEmpty: false });
+    if (approved.created.length) console.log(`Onaylı metin eklendi: ${approved.created.join(', ')}`);
+    if (approved.kept.length) console.log(`Bu sürüm zaten var, eklenmedi: ${approved.kept.join(', ')}`);
+  }
+  // Hâlâ metni olmayan tür kalırsa kiosk çalışmaz (503); örnek metin eklenir ve uyarılır.
+  const samples = await ensureNotices(prisma, NOTICES);
+  if (samples.created.length) {
+    console.log(`UYARI: Örnek metin eklendi (${samples.created.join(', ')}); hukuki metin değildir. Onaylı metinleri --notices dosyasıyla yeni sürüm olarak ekleyin (docs/kurulum.md).`);
   }
 
   const adminCount = await prisma.userRole.count({ where: { role: { name: 'ADMIN' } } });

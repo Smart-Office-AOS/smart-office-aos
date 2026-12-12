@@ -62,6 +62,22 @@ describe('üretim kurulum adımları (#165)', () => {
     expect(result.rows).toHaveLength(2);
   });
 
+  test('onaylı metin dosyası yeni sürümü ekler; aynı sürüm ikinci kez eklenmez ve eskisi kalır', async () => {
+    const result = await inRolledBackTransaction(async (tx) => {
+      const before = await tx.noticeVersion.count();
+      const file = [{ type: 'KVKK', version: 'int-onayli', title: 'KVKK onaylı', body: 'Onaylı metin' }];
+      const first = await ensureNotices(tx, file, { onlyIfEmpty: false });
+      const second = await ensureNotices(tx, file, { onlyIfEmpty: false });
+      const { currentNotices } = require('../../src/services/kioskService');
+      const current = await currentNotices(tx);
+      return { before, after: await tx.noticeVersion.count(), first, second, current };
+    });
+    expect(result.first.created).toEqual(['KVKK int-onayli']);
+    expect(result.second).toEqual({ created: [], kept: ['KVKK int-onayli'] });
+    expect(result.after).toBe(result.before + 1);
+    expect(result.current.kvkk.version).toBe('int-onayli');
+  });
+
   test('eksik ya da geçersiz metin dosyası reddedilir', async () => {
     await expect(ensureNotices(prisma, [{ type: 'KVKK', version: '1', title: '', body: 'x' }])).rejects.toBeInstanceOf(ZodError);
   });
