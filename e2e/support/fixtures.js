@@ -25,6 +25,14 @@ const ACCOUNTS = {
 };
 
 let counter = 0;
+// Ad alanları yalnızca harf kabul eder; aynı çalıştırmada çakışmasın diye rastgele harf eki.
+function uniqueName(prefix) {
+  const letters = 'abcçdefgğhıijklmnoöprsştuüvyz';
+  let suffix = '';
+  for (let i = 0; i < 6; i += 1) suffix += letters[Math.floor(Math.random() * letters.length)];
+  return `${prefix}${suffix}`;
+}
+
 function uniqueEmail(prefix = 'e2e') {
   counter += 1;
   return `${prefix}-${Date.now()}-${counter}@smartoffice.test`;
@@ -55,6 +63,31 @@ const test = base.test.extend({
       await page.getByRole('main').waitFor();
       return account;
     });
+  },
+
+  // Aynı testte ikinci bir kişi (ör. ev sahibi + resepsiyon): ayrı tarayıcı bağlamında
+  // oturum açmış sayfa döndürür; bağlamlar test sonunda kapanır.
+  pageAs: async ({ browser }, use, testInfo) => {
+    const contexts = [];
+    await use(async (who, { goto, contextOptions = {} } = {}) => {
+      const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = testInfo.project.use;
+      const ctx = await browser.newContext({
+        baseURL: env.BASE_URL, locale: 'tr-TR', timezoneId: 'Europe/Istanbul',
+        viewport, userAgent, deviceScaleFactor, isMobile, hasTouch,
+        ...contextOptions,
+      });
+      contexts.push(ctx);
+      const page = await ctx.newPage();
+      const account = typeof who === 'string' ? ACCOUNTS[who] : who;
+      await apiLogin(page, account);
+      await Promise.all([
+        page.waitForResponse((res) => res.url().endsWith('/api/auth/refresh') && res.ok()),
+        page.goto(goto ?? account.home ?? '/'),
+      ]);
+      await page.getByRole('main').waitFor();
+      return page;
+    });
+    for (const ctx of contexts) await ctx.close();
   },
 
   // ADMIN API'siyle yeni kullanıcı açar ve Mailpit'teki bağlantıyla e-postasını doğrular (K22).
@@ -88,4 +121,31 @@ const test = base.test.extend({
   },
 });
 
-module.exports = { test, expect: base.expect, ACCOUNTS, uniqueEmail };
+// <input type="datetime-local"> için İstanbul saatiyle "YYYY-MM-DDTHH:mm" (şimdiden dakika farkıyla).
+function istanbulInput(minutesFromNow = 0) {
+  const date = new Date(Date.now() + minutesFromNow * 60_000);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(date).map((p) => [p.type, p.value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+}
+
+// Kısa ömürlü bir API oturumu: test hazırlığında (kaynak açma, kayıt oluşturma) kullanılır.
+async function apiSession(playwright, account) {
+  const ctx = await playwright.request.newContext({ baseURL: env.BASE_URL });
+  const res = await ctx.post('/api/auth/login', { data: { email: account.email, password: account.password } });
+  if (!res.ok()) throw new Error(`Giriş başarılı olmadı (${account.email}): ${res.status()}`);
+  const token = (await res.json()).data.accessToken;
+  const headers = { Authorization: `Bearer ${token}` };
+  const call = async (method, url, data) => {
+    const r = await ctx.fetch(url, { method, headers, data });
+    if (!r.ok()) throw new Error(`${method} ${url}: ${r.status()} ${await r.text()}`);
+    return r.status() === 204 ? null : (await r.json()).data;
+  };
+  return { get: (url) => call('GET', url), post: (url, data) => call('POST', url, data), dispose: () => ctx.dispose() };
+}
+
+module.exports = { test, expect: base.expect, ACCOUNTS, uniqueEmail, uniqueName, istanbulInput, apiSession };

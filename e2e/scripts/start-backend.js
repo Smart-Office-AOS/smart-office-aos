@@ -31,8 +31,16 @@ const backendEnv = {
   SMTP_USER: '',
   SMTP_PASS: '',
   MAIL_FROM: 'Smart Office <no-reply@smartoffice.test>',
+  // Testlerin dayandığı iş kuralı ayarları; geliştiricinin backend/.env'indeki değerler geçmez.
   OFFICE_LAT: '41.0370',
   OFFICE_LNG: '28.9850',
+  OFFICE_RADIUS_M: '150',
+  LOCATION_MAX_ACCURACY_M: '100',
+  ATTENDANCE_QR_TTL_S: '30',
+  ATTENDANCE_LATE_AFTER: '09:15',
+  RESERVATION_MAX_MINUTES: '480',
+  RESERVATION_MAX_ADVANCE_DAYS: '30',
+  RESERVATION_NO_SHOW_MINUTES: '15',
   SEED_KIOSK_KEY: env.KIOSK_KEY,
   // Testler aynı IP'den çok sayıda istek atar; sınırların kendisi entegrasyon testlerinde sınanır.
   LOGIN_RATE_LIMIT: '1000',

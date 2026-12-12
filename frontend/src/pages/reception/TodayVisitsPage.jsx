@@ -106,7 +106,7 @@ export default function TodayVisitsPage() {
                       type="button"
                       className="btn btn-primary btn-small btn-with-icon"
                       aria-label={`${visit.visitor.fullName} için giriş`}
-                      onClick={() => setDialog({ type: 'scan', visit, action: 'CHECK_IN' })}
+                      onClick={() => openAction(visit, 'CHECK_IN')}
                     >
                       <LogIn size={16} aria-hidden="true" />
                       Giriş
@@ -117,7 +117,7 @@ export default function TodayVisitsPage() {
                       type="button"
                       className="btn btn-secondary btn-small btn-with-icon"
                       aria-label={`${visit.visitor.fullName} için çıkış`}
-                      onClick={() => setDialog({ type: 'scan', visit, action: 'CHECK_OUT' })}
+                      onClick={() => openAction(visit, 'CHECK_OUT')}
                     >
                       <LogOut size={16} aria-hidden="true" />
                       Çıkış
@@ -130,6 +130,12 @@ export default function TodayVisitsPage() {
         </table>
       </div>
     )
+  }
+
+  // Davetsiz kayıtların QR kodu yoktur: giriş/çıkış doğrudan manuel işlem penceresinde yapılır.
+  // Davetlide önce QR okutma penceresi açılır; okunamazsa oradan manuel işleme geçilir.
+  function openAction(visit, action) {
+    setDialog({ type: visit.source === 'WALK_IN' ? 'manual' : 'scan', visit, action })
   }
 
   return (
