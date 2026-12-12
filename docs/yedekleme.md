@@ -47,6 +47,8 @@ Buradaki `localhost`, kapsayıcının kendi içindeki PostgreSQL'dir. Servis ad�
 
 Bu biçim denendi (§5.5): yedek alındı, geri yüklendi ve karşılaştırmada fark çıkmadı.
 
+Üretim kurulumunda (`docker-compose.prod.yml`) komut ve bağlantı bilgileri farklıdır; bkz. [`kurulum.md` §6.5](kurulum.md#65-yedek). O biçimle de yedek alındı (`BASARILI`).
+
 ## 2. Zamanlama (günlük)
 
 Sunucuda `crontab -e` ile her gece 03:15'te (Türkiye saati sunucu saatine göre ayarlanır):
