@@ -148,7 +148,9 @@ async function list({ status, type, page = 1, limit = 20 } = {}, now = new Date(
     prisma.dataRequest.findMany({
       where,
       include: requestInclude,
-      orderBy: status === 'PENDING' ? [{ dueAt: 'asc' }, { createdAt: 'asc' }] : [{ createdAt: 'desc' }],
+      orderBy: status === 'PENDING'
+        ? [{ dueAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]
+        : [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),

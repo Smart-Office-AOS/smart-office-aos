@@ -192,7 +192,7 @@ function getById(id) {
 async function list({ page = 1, limit = 20 } = {}) {
   const [events, total] = await Promise.all([
     prisma.emergencyEvent.findMany({
-      orderBy: { startedAt: 'desc' },
+      orderBy: [{ startedAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * limit,
       take: limit,
       include: { ...EVENT_INCLUDE, people: { select: { status: true } } },

@@ -1,0 +1,15 @@
+{
+  "name": "smart-office-e2e",
+  "private": true,
+  "description": "Smart Office AOS uçtan uca testleri (Playwright)",
+  "scripts": {
+    "test": "playwright test",
+    "test:desktop": "playwright test --project=masaustu",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "jsqr": "1.4.0",
+    "pngjs": "7.0.0"
+  }
+}

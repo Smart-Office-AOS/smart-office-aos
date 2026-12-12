@@ -1,0 +1,4 @@
+# Betiklerin ürettiği, her çalıştırmada yeniden oluşan dosyalar (tek kullanımlık QR kodları vb.)
+data/
+# Ham örnek ve k6 çıktıları; özet tabloları docs/test/yuk-testi.md içindedir.
+results/raw/

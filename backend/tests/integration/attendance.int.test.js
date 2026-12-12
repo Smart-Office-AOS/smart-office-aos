@@ -225,6 +225,32 @@ describe('Devam API (#100, #101)', () => {
       expect(await prisma.notification.count({ where: { userId: employee.id, type: 'CORRECTION_DECIDED' } })).toBe(1);
     });
 
+    // H8-6 (#157): yönetici ve ADMIN aynı anda (ya da çift tıklamayla) karar verirse yalnızca biri geçer.
+    test('aynı talebe eşzamanlı onay ve ret: biri 200, diğeri 409 ALREADY_DECIDED; tek audit kaydı', async () => {
+      const record = await closedRecord(employee);
+      const created = await request(app).post(`/api/attendance/${record.id}/corrections`).set(authHeaders(employee)).send(correctionBody);
+      const id = created.body.data.id;
+      const decide = (body) =>
+        request(app).post(`/api/attendance/corrections/${id}/decision`).set(authHeaders(manager, ['DEPT_MANAGER'])).send(body);
+
+      const results = await Promise.all([
+        decide({ decision: 'APPROVED' }),
+        decide({ decision: 'REJECTED', note: 'Kayıt doğru.' }),
+        decide({ decision: 'APPROVED' }),
+      ]);
+      const statuses = results.map((res) => res.status).sort();
+      expect(statuses).toEqual([200, 409, 409]);
+      expect(results.filter((res) => res.status === 409).every((res) => res.body.code === 'ALREADY_DECIDED')).toBe(true);
+
+      const winner = results.find((res) => res.status === 200).body.data;
+      const stored = await prisma.attendanceCorrection.findUnique({ where: { id } });
+      expect(stored.status).toBe(winner.status);
+      expect(await prisma.auditLog.count({ where: { entityId: id, action: 'ATTENDANCE_CORRECTION_DECIDED' } })).toBe(1);
+      // Kayıt yalnızca onay kazandıysa değişir.
+      const after = await prisma.attendanceRecord.findUnique({ where: { id: record.id } });
+      expect(after.checkOutAt.toISOString()).toBe(stored.status === 'APPROVED' ? '2026-12-01T14:00:00.000Z' : '2026-12-01T10:00:00.000Z');
+    });
+
     test('kapalı kayıtta çıkışsız düzeltme 400 CHECK_OUT_REQUIRED', async () => {
       const record = await closedRecord(employee);
       const res = await request(app)

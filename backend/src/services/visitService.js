@@ -857,6 +857,20 @@ async function cancelVisit(
 
     const now = new Date();
 
+    // Kilit sırası QR ile girişle aynıdır (önce QR tokenları, sonra ziyaret). Ters sırada
+    // eşzamanlı iptal ve okutma birbirini bekleyip kilitleniyordu (deadlock, 500; H8-6 #157).
+    // Ziyaret güncellenemezse transaction geri alınır, tokenlar da eski haline döner.
+    await tx.qrToken.updateMany({
+      where: {
+        visitId,
+        status: 'ACTIVE',
+      },
+      data: {
+        status: 'REVOKED',
+        revokedAt: now,
+      },
+    });
+
     const updated = await tx.visit.updateMany({
       where: {
         id: visitId,
@@ -870,17 +884,6 @@ async function cancelVisit(
     if (updated.count !== 1) {
       throw invalidState();
     }
-
-    await tx.qrToken.updateMany({
-      where: {
-        visitId,
-        status: 'ACTIVE',
-      },
-      data: {
-        status: 'REVOKED',
-        revokedAt: now,
-      },
-    });
 
     await tx.invitation.updateMany({
       where: {

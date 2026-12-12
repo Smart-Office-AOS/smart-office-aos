@@ -150,3 +150,7 @@ vite.config.ts.timestamp-*
 .env
 dist
 *.log
+
+# Veritabanı yedekleri ve yedekleme kaydı (kişisel veri içerir; depoya girmez, bkz. docs/yedekleme.md)
+backups/
+*.dump

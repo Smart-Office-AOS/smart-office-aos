@@ -288,4 +288,43 @@ describe('Resepsiyon API, gerçek veritabanı', () => {
     expect(ids).not.toContain(tomorrow.id);
     expect(ids).not.toContain(yesterday.id);
   });
+
+  // H8-6 (#157): ev sahibi daveti iptal ederken resepsiyon aynı anda QR'ı okutur. Hangisinin
+  // kazanacağı belirsizdir; her iki durumda da sonuç tutarlı olmalı: ikisi birden başarılı olmaz.
+  describe('iptal ile okutmanın yarışı', () => {
+    test('20 denemede her seferinde yalnızca biri başarılı, ziyaret, QR ve audit tutarlı', async () => {
+      const hostHeaders = authHeaders(host, ['EMPLOYEE']);
+      const outcomes = { cancelled: 0, checkedIn: 0 };
+
+      for (let i = 0; i < 20; i += 1) {
+        const { visit, qr } = await createVisit();
+        const [cancel, checkIn] = await Promise.all([
+          request(app).post(`/api/visits/${visit.id}/cancel`).set(hostHeaders).send(),
+          scan(qr.checkIn.qr, 'CHECK_IN'),
+        ]);
+
+        const stored = await prisma.visit.findUnique({ where: { id: visit.id } });
+        const token = await prisma.qrToken.findFirst({ where: { visitId: visit.id, type: 'CHECK_IN' } });
+        const cancelledAudits = await prisma.auditLog.count({ where: { entityId: visit.id, action: 'VISIT_CANCELLED' } });
+
+        expect([cancel.status, checkIn.status].filter((status) => status === 200)).toHaveLength(1);
+        if (cancel.status === 200) {
+          outcomes.cancelled += 1;
+          expect(checkIn.status).toBeGreaterThanOrEqual(400);
+          expect(stored).toMatchObject({ status: 'CANCELLED', checkedInAt: null });
+          expect(token.status).toBe('REVOKED');
+          expect(cancelledAudits).toBe(1);
+        } else {
+          outcomes.checkedIn += 1;
+          expect(cancel.status).toBe(409);
+          expect(stored.status).toBe('CHECKED_IN');
+          expect(stored.checkedInAt).not.toBeNull();
+          expect(token.status).toBe('USED');
+          expect(cancelledAudits).toBe(0);
+        }
+      }
+
+      expect(outcomes.cancelled + outcomes.checkedIn).toBe(20);
+    });
+  });
 });

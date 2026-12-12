@@ -358,6 +358,17 @@ describe('Dışa aktarma (RPT-05, K17, AUD-01)', () => {
     expect(await prisma.auditLog.count({ where: { action: 'REPORT_EXPORTED', actorId: manager.id } })).toBe(1);
   });
 
+  // H8-6 (#157): yönetici adres satırında başka departmanın kimliğini verse de o departmanın dökümünü alamaz.
+  test('yönetici başka departman için dışa aktarma isteyemez: 404, dosya ve audit yok', async () => {
+    const before = await prisma.auditLog.count({ where: { action: 'REPORT_EXPORTED' } });
+    for (const format of ['xlsx', 'pdf']) {
+      const res = await get(manager, ['DEPT_MANAGER'], '/visits/export', { ...RANGE, format, departmentId: departmentB.id });
+      expect(res.status).toBe(404);
+      expect(res.headers['content-disposition']).toBeUndefined();
+    }
+    expect(await prisma.auditLog.count({ where: { action: 'REPORT_EXPORTED' } })).toBe(before);
+  });
+
   test('yetkisiz dışa aktarma 403 ve audit yazılmaz; geçersiz biçim 400', async () => {
     const before = await prisma.auditLog.count({ where: { action: 'REPORT_EXPORTED' } });
     expect((await get(manager, ['DEPT_MANAGER'], '/parcels/export', { ...RANGE, format: 'xlsx' })).status).toBe(403);

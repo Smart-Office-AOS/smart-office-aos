@@ -14,9 +14,9 @@ Bulut tabanlı ziyaretçi, çalışan devam, kargo ve ofis rezervasyon yönetim 
 
 ## Teknoloji
 
-React (Vite) · Node.js / Express · PostgreSQL · Prisma · Socket.IO · Firebase Cloud Messaging + SMTP · Jest · Supertest · Playwright · k6 · Docker · GitHub Actions
+React (Vite) · Node.js / Express · PostgreSQL · Prisma · SMTP · Jest · Supertest · Playwright · k6 · Docker · GitHub Actions
 
-> Hafta 7 durumu: bildirimler arayüzde periyodik sorguyla gelir (K11); Socket.IO ve Firebase Cloud Messaging bağlanmadı. Playwright ve k6 Hafta 8 testlerinde kullanılacak.
+> Bildirimler arayüzde 60 saniyelik sorguyla gelir (K11). Socket.IO ve Firebase Cloud Messaging bağlanmadı; Hafta 7 sonunda özellik geliştirme durduğu için bağlanmayacak. Kullanılmayan `socket.io` paketi Hafta 8'de kaldırıldı (#153): kurulu ama bağlı olmayan paket, bağımlılık güvenlik uyarılarının da kaynağıydı. Uçtan uca testler Playwright ile (`e2e/`), yük testi k6 ile yapılır (`loadtest/`).
 
 Mimari: **modüler monolit** (tek backend, tek veritabanı). Mobil için PWA/responsive web; native uygulama yok.
 
@@ -26,6 +26,8 @@ Mimari: **modüler monolit** (tek backend, tek veritabanı). Mobil için PWA/res
 smart-office-aos/
 ├── backend/            # Express + Prisma
 ├── frontend/           # React
+├── e2e/                # Uçtan uca testler (Playwright), bkz. docs/kurulum.md §5
+├── loadtest/           # Yük testi (k6) senaryosu ve veri hazırlığı, bkz. docs/test/yuk-testi.md
 ├── docs/               # SRS, UML, ER, API dokümanları
 ├── .github/workflows/  # CI/CD
 ├── docker-compose.yml
@@ -117,7 +119,7 @@ npm run dev
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir
 - [x] Dashboard verileri veritabanıyla tutarlıdır
 - [x] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder ([Hafta 7 demosu](docs/demo/hafta7/README.md))
-- [ ] Audit log, bildirim ve yedek geri yükleme test edilmiştir
+- [x] Audit log, bildirim ve yedek geri yükleme test edilmiştir (entegrasyon testleri, E2E akışlarında audit log doğrulaması, [yedekten geri yükleme provası](docs/yedekleme.md); [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md))
 - [ ] Kurulum ve demo başka bir bilgisayarda tekrarlanabilir
 
 ## Sınırlar ve Uyarılar

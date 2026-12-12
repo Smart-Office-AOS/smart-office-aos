@@ -1,7 +1,7 @@
 // Hesap bağlantıları (Hafta 7, K21–K22): parola sıfırlama ve e-posta doğrulama.
 // Bağlantıdaki token rastgele 32 bayttır; veritabanında yalnızca SHA-256 özeti tutulur,
 // token düz metin olarak hiçbir yere (veritabanı, log, denetim kaydı) yazılmaz.
-const bcrypt = require('bcryptjs');
+const passwordHasher = require('./passwordHasher');
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
@@ -156,7 +156,7 @@ async function requestPasswordReset(
 // POST /api/auth/reset-password. Parola değişir, tüm oturumlar kapanır, işlem denetime yazılır.
 // Bağlantı e-postaya geldiği için e-posta adresi de doğrulanmış sayılır.
 async function resetPassword({ token, password, ipAddress }, { now = new Date() } = {}) {
-  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
+  const passwordHash = await passwordHasher.hash(password, PASSWORD_HASH_ROUNDS);
 
   return prisma.$transaction(async (tx) => {
     const record = await consumeToken(tx, { token, purpose: PURPOSES.PASSWORD_RESET, now });

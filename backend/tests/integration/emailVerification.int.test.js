@@ -169,3 +169,18 @@ test('Süresi dolmuş ya da uydurma bağlantı reddedilmeli; pasif hesaba yenide
   expect(res.status).toBe(409);
   expect(res.body.code).toBe('USER_INACTIVE');
 });
+
+// H8-6 (#157): aynı bağlantının eşzamanlı kullanımı. Belirteç koşullu güncellemeyle tek kez tüketilir.
+test('Aynı doğrulama bağlantısı eşzamanlı 5 kez açılırsa yalnızca biri başarılı olmalı, tek audit kaydı kalmalı', async () => {
+  const user = await createViaApi();
+  const token = tokenOf(lastMail());
+
+  const results = await Promise.all(Array.from({ length: 5 }, () => verify(token)));
+  const statuses = results.map((res) => res.status).sort();
+
+  expect(statuses).toEqual([200, 400, 400, 400, 400]);
+  expect(results.filter((res) => res.status === 400).every((res) => res.body.code === 'TOKEN_INVALID')).toBe(true);
+  expect(await prisma.auditLog.count({ where: { entityId: user.id, action: 'EMAIL_VERIFIED' } })).toBe(1);
+  const stored = await prisma.accountToken.findFirst({ where: { userId: user.id, purpose: 'EMAIL_VERIFICATION' } });
+  expect(stored.usedAt).not.toBeNull();
+});

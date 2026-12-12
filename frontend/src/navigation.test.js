@@ -44,4 +44,16 @@ describe('rol bazlı menü ve yetki', () => {
     expect(sectionIds([])).toEqual([])
     expect(canAccessPath(['ADMIN'], '/olmayan-sayfa')).toBe(false)
   })
+
+  // #153: ADMIN'in menüsünde aynı iş iki kez görünmez; adres erişimi değişmez.
+  it('ADMIN menüsünde "Acil durum" tek kez görünür; resepsiyon ekranına adresle erişebilir', () => {
+    const labels = (roles) => sectionsForRoles(roles).flatMap((section) => section.items.map((item) => item.label))
+    expect(labels(['ADMIN']).filter((label) => label === 'Acil durum')).toHaveLength(1)
+    expect(labels(['RECEPTION'])).toContain('Acil durum')
+    expect(canAccessPath(['ADMIN'], '/reception/emergency')).toBe(true)
+    // Tekrarlanan tek ad "Raporlar": yönetim ve resepsiyon raporları farklı sayfalardır.
+    const all = labels(['ADMIN'])
+    const repeated = [...new Set(all.filter((label, index) => all.indexOf(label) !== index))]
+    expect(repeated).toEqual(['Raporlar'])
+  })
 })

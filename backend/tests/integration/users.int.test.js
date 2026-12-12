@@ -35,6 +35,25 @@ describe('Kullanıcı yönetimi, gerçek veritabanı', () => {
     await prisma.$disconnect();
   });
 
+  describe('Sayfalama, aynı adı taşıyan kullanıcılar', () => {
+    // Sıralama yalnızca ad-soyada göreyken eşit adlı kayıtların sırası sayfadan sayfaya
+    // değişebiliyordu: bir kullanıcı iki sayfada görünüyor, bir başkası hiç görünmüyordu.
+    test('bütün sayfalar dolaşılınca her kullanıcı tam bir kez gelir', async () => {
+      await Promise.all(Array.from({ length: 40 }, () => createUser({ roles: ['EMPLOYEE'] })));
+      const limit = 7;
+      const first = await userService.listUsers({ page: 1, limit, search: 'Entegrasyon' });
+      const ids = [...first.data.map((user) => user.id)];
+      for (let page = 2; page <= first.pagination.totalPages; page += 1) {
+        const body = await userService.listUsers({ page, limit, search: 'Entegrasyon' });
+        ids.push(...body.data.map((user) => user.id));
+      }
+
+      expect(first.pagination.total).toBeGreaterThanOrEqual(41);
+      expect(ids).toHaveLength(first.pagination.total);
+      expect(new Set(ids).size).toBe(first.pagination.total);
+    });
+  });
+
   describe('Son aktif ADMIN koruması (Serializable transaction)', () => {
     // Mock'lu testler bunu kanıtlayamaz: iki istek aynı anda "başka aktif admin var"
     // görürse ikisi de geçer ve sistemde hiç admin kalmaz.

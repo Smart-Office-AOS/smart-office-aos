@@ -223,3 +223,22 @@ describe('Acil durum', () => {
     expect((await api(admin, ['ADMIN']).patch(`/${body.data.id}/people/${missing}`, { status: 'GONE' })).status).toBe(400);
   });
 });
+
+// H8-6 (#157): kişi kimliği yalnızca kendi olayında geçerlidir. Kapanmış bir olaydaki kişinin
+// kimliği açık olayın adresiyle gönderilirse o kişi işaretlenmez.
+test('başka (kapanmış) olaydaki kişinin kimliği açık olayda kullanılamaz: 404, kayıt değişmez', async () => {
+  await checkIn(insideA, new Date(Date.now() - HOUR));
+  const first = await api(admin, ['ADMIN']).post('');
+  const oldPerson = first.body.data.people[0];
+  expect((await api(admin, ['ADMIN']).post(`/${first.body.data.id}/end`)).status).toBe(200);
+
+  const second = await api(admin, ['ADMIN']).post('');
+  expect(second.status).toBe(201);
+  const res = await api(reception, ['RECEPTION']).patch(`/${second.body.data.id}/people/${oldPerson.id}`, { status: 'EVACUATED' });
+  expect(res.status).toBe(404);
+  expect(res.body.code).toBe('EMERGENCY_PERSON_NOT_FOUND');
+
+  const stored = await prisma.emergencyPerson.findUnique({ where: { id: oldPerson.id } });
+  expect(stored.status).toBe('UNVERIFIED');
+  expect(await prisma.emergencyStatusChange.count({ where: { personId: oldPerson.id } })).toBe(0);
+});

@@ -1,5 +1,6 @@
 
 const bcrypt = require('bcryptjs');
+const passwordHasher = require('./passwordHasher');
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
 
@@ -21,6 +22,7 @@ const FAILED_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 
 // Kayıtlı olmayan e-postada karşılaştırılacak sahte hash (kullanıcı parolalarıyla aynı maliyet).
+// Modül yüklenirken bir kez üretilir.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 12);
 
 // K22: e-postası doğrulanmamış hesap giriş yapamaz. Yalnızca parola doğruysa döner,
@@ -129,7 +131,8 @@ async function login({ email, password, ipAddress, userAgent }) {
   });
 
   // Kullanıcı yoksa da bcrypt çalıştırılır: yanıt süresi hesabın varlığını ele vermesin.
-  const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+  // Doğrulama iş parçacığında yapılır (#163); sahte hash de aynı yoldan geçer.
+  const passwordMatches = await passwordHasher.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
   const success = Boolean(
     user && passwordMatches && user.status === 'ACTIVE'

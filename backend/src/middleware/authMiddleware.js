@@ -2,8 +2,11 @@ const {
   jwt,
   JWT_SECRET,
 } = require('../config/jwt');
+const accountStatus = require('../services/accountStatus');
 
-function authenticateToken(req, res, next) {
+// Belirteci doğrular; sahibinin hesabı aktif değilse (pasif ya da silinmiş) isteği reddeder (AUTH-10).
+// Roller belirteçten okunur: rol değişikliği belirtecin süresi dolunca (en çok 15 dk) yansır.
+async function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -14,21 +17,32 @@ function authenticateToken(req, res, next) {
 
   const token = authHeader.split(' ')[1];
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-
-    req.user = {
-      id: decoded.sub,
-      email: decoded.email,
-      roles: decoded.roles || [],
-    };
-
-    next();
+    decoded = jwt.verify(token, JWT_SECRET);
   } catch (error) {
     return res.status(401).json({
       message: 'Geçersiz veya süresi dolmuş token.',
     });
   }
+
+  try {
+    if (!(await accountStatus.isActive(decoded.sub))) {
+      return res.status(401).json({
+        message: 'Oturum geçersiz. Lütfen yeniden giriş yapın.',
+      });
+    }
+  } catch (error) {
+    return next(error);
+  }
+
+  req.user = {
+    id: decoded.sub,
+    email: decoded.email,
+    roles: decoded.roles || [],
+  };
+
+  return next();
 }
 
 function authorizeRoles(...allowedRoles) {

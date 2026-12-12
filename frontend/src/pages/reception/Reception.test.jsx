@@ -132,6 +132,20 @@ describe('QR tarama: 7 sonuç durumu', () => {
   })
 })
 
+describe('Bugünkü ziyaretler › davetsiz kayıt', () => {
+  // #155: davetsiz kaydın QR kodu yok; Giriş düğmesi QR penceresi yerine manuel işlemi açar.
+  it('davetsiz kayıtta Giriş doğrudan Manuel işlem penceresini açar', async () => {
+    const state = receptionApi()
+    state.visits.push(visit('k1', 'Kiosk Misafir', 'PLANNED', { source: 'WALK_IN' }))
+    const { user } = renderApp('/reception')
+
+    await user.click(await screen.findByRole('button', { name: 'Kiosk Misafir için giriş' }))
+    const manual = await screen.findByRole('dialog', { name: 'Manuel işlem' })
+    expect(within(manual).getByText(/Kiosk Misafir/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Giriş: Kiosk Misafir' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Manuel işlem', () => {
   async function openFromRejection() {
     const state = receptionApi({ scan: () => json(422, { message: 'x', code: 'QR_EXPIRED' }) })

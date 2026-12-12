@@ -1,4 +1,4 @@
-const bcrypt = require('bcryptjs');
+const passwordHasher = require('./passwordHasher');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
@@ -152,7 +152,8 @@ async function listUsers({ page, limit, search, status }) {
     prisma.user.findMany({
       where,
       include: userInclude,
-      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      // id son sıralama ölçütü: eşit adlarda sıra sabit kalır, sayfalar örtüşmez.
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),
@@ -203,7 +204,7 @@ async function getCurrentUser(id) {
 async function createUser(input, actor) {
   const { password, roles, ...profile } = input;
   const email = profile.email.trim().toLowerCase();
-  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
+  const passwordHash = await passwordHasher.hash(password, PASSWORD_HASH_ROUNDS);
 
   try {
     // Yeni hesap doğrulanmamış başlar; doğrulama bağlantısı işlem bittikten sonra e-postayla gider (K22).
