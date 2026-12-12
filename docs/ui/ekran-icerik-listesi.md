@@ -102,7 +102,9 @@ Bağlantıdaki token adres çubuğundan hemen silinir. **API:** `POST /auth/forg
 ### 3.3 Resepsiyon (issue #15)
 **Rol:** RECEPTION (+ ADMIN) · **Çerçeve:** tablet yatay ve masaüstü
 
-**Menü:** Bugünkü ziyaretler · QR tarama · Davetsiz kayıt · Devam incelemesi · Kargo · Raporlar · Acil durum · KVKK talebi
+**Menü:** Bugünkü ziyaretler · QR tarama · Davetsiz kayıt · Devam incelemesi · Kargo · Raporlar · Acil durum · Ziyaretçi KVKK talebi
+
+*Hafta 8 (#153):* ADMIN bu bölümü de görür, ama resepsiyonun "Acil durum" bağlantısı ADMIN'in menüsünde gösterilmez (ADMIN kendi Acil durum ekranını kullanır; adresle erişim sürer). "KVKK talebi" menü adı, yönetimin "KVKK talepleri" ekranıyla karışmasın diye "Ziyaretçi KVKK talebi" oldu. Telefonda (640 px altı) **Bugünkü ziyaretler** tablosu kart görünümüne geçer: ziyaretçi adı başlık, şirket, ev sahibi, saat ve durum etiketli satırlar, Giriş/Çıkış düğmesi kartın altında tam genişlikte.
 
 **a) Bugünkü ziyaretler**
 - Tablo/kart listesi: ziyaretçi adı, şirket, ev sahibi, planlanan saat, **durum rozeti**, hızlı eylem (**Giriş**, **Çıkış**)
@@ -131,7 +133,7 @@ Bağlantıdaki token adres çubuğundan hemen silinir. **API:** `POST /auth/forg
 
 **f) Acil durum** (Hafta 7, #145) — yöneticinin ekranıyla aynı kişi listesi ve işaret düğmeleri; başlatma, sonlandırma ve geçmiş yok. Olay yoksa "Aktif acil durum yok".
 
-**g) KVKK talebi** (Hafta 7, #146) — ziyaretçi arama (ad, e-posta ya da şirket; en az 2 karakter; e-posta maskeli, son ziyaret tarihi); sonuçta **Talep aç** → tür ve açıklama formu; altta "Açtığım ziyaretçi talepleri" (durum, yönetici notu).
+**g) Ziyaretçi KVKK talebi** (Hafta 7, #146) — ziyaretçi arama (ad, e-posta ya da şirket; en az 2 karakter; e-posta maskeli, son ziyaret tarihi); sonuçta **Talep aç** → tür ve açıklama formu; altta "Açtığım ziyaretçi talepleri" (durum, yönetici notu).
 
 **API:** `GET /reception/today`, `POST /reception/scan`, `POST /reception/manual`, `POST /reception/walk-ins`, `POST/GET /parcels`, `POST /parcels/:id/deliver|return|cancel` (Hafta 5), `GET /reports/occupancy`, ziyaret ve kargo raporları (Hafta 6).
 

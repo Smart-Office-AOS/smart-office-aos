@@ -58,7 +58,7 @@ Bu maddeler yeni özellik değil; test haftasında ele alınacak doğrulama ve k
    - Acil durum: başlatma, kişi işaretleme, sonlandırma, PDF raporu.
    - KVKK: çalışan talebi, ziyaretçi talebi, yönetici onayı ve erişim dökümü.
    - İzin ve mesai düzeltme onay akışı (yönetici).
-2. **Frontend birim testi olmayan ekranlar:** `ApprovalsPage`/`DecisionModal` (yönetici onayları) ve `privacy` klasöründeki dört KVKK ekranı. API tarafları entegrasyon testleriyle kapsanıyor; ekranlar Playwright akışlarıyla kapsanmalı.
+2. **Frontend birim testi olmayan ekranlar:** `ApprovalsPage`/`DecisionModal` (yönetici onayları) ve `privacy` klasöründeki dört KVKK ekranı. API tarafları entegrasyon testleriyle kapsanıyor; ekranlar Playwright akışlarıyla kapsanmalı. *Düzeltme (Hafta 8, #153):* bu madde eksik incelemeden çıkmıştı; tarama yalnızca aynı klasördeki test dosyasına bakmıştı. Bu ekranlar uygulama rotası üzerinden `pages/account/Account.test.jsx` (KVKK) ve `pages/portal/Hafta4Portal.test.jsx` (onay) içinde testliydi. Eksik olan ret, boş ve hata yolları #153'te `pages/manager/Approvals.test.jsx` ve `pages/privacy/Privacy.test.jsx` ile eklendi.
 3. **Yük testi (k6):** kiosk ve giriş uçlarında hız sınırının ve yanıt sürelerinin ölçülmesi.
 4. **Kabul kriterlerinde açık iki madde:** "Audit log, bildirim ve yedek geri yükleme test edilmiştir" (yedek alma ve geri yükleme provası yapılmadı) ve "Kurulum ve demo başka bir bilgisayarda tekrarlanabilir" (temiz veritabanında denendi, başka bir makinede denenmedi).
 5. **Kullanılmayan bağımlılık:** `socket.io` paketi kurulu ama bağlı değil (K11). Takım kaldırma ya da teslimde bağlama kararını vermeli.

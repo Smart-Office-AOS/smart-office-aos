@@ -1,0 +1,244 @@
+# Yük testi (PERF-01, PERF-02)
+
+**Issue:** [#158](https://github.com/Smart-Office-AOS/smart-office-aos/issues/158) · **SRS:** PERF-01, PERF-02 · **Tarih:** 12 Aralık 2026, 11:55–12:17 UTC
+
+PERF-01, 30–40 eşzamanlı kullanıcıyla yanıt süresi, hata oranı ve kaynak kullanımının **ölçülüp raporlanmasını** ister; bir hedef değer vermez. Bu belgede hedef ya da "yeterli/yetersiz" yargısı yoktur. Ölçülen değerler, ortam ve tekrar komutlarıyla birlikte verilir. Yapılan dört koşunun hepsi aşağıdadır.
+
+## 1. Özet
+
+- 30 ve 40 sanal kullanıcıyla ikişer koşu yapıldı; her koşu 5 dakika sürdü. Toplam 98 653 istek gönderildi, hiçbiri hata vermedi (HTTP 4xx/5xx ya da bağlantı hatası %0).
+- Giriş dışındaki uç noktalarda ortanca (p50) süre 2–66 ms, p95 süre 5–88 ms arasında kaldı.
+- **Bulgu Y1: Eşzamanlı girişler sunucuyu kilitliyor.** Parola özeti `bcryptjs` ile Node'un tek iş parçacığında hesaplanıyor. Bir giriş tek başına 0,28–0,30 sn sürüyor; N giriş aynı anda gelince hepsi yaklaşık N × 0,28 sn sonra bitiyor (30 girişte 8,1 sn, 40 girişte 10,7–11,0 sn). Bu sürede diğer istekler de bekliyor: 10 eşzamanlı giriş sırasında `GET /api/health` 2,1–2,3 sn sürdü (tek başına 1 ms). Hafta 8 özellik dondurması nedeniyle düzeltilmedi; ayrıntı ve öneri §5.1'de.
+- Rapor özeti (`GET /reports/summary`) çalıştırma sırasıyla yavaşladı (p50 26 → 66 ms). Olası neden koşuların test haftasına veri eklemesi. Sorgu planı incelendi; indeks bu sorguya yardım etmez (§6).
+
+## 2. Ortam
+
+| Alan | Değer |
+|---|---|
+| Makine | Bulut geliştirme kapsayıcısı: Intel Xeon @ 2,30 GHz, 4 vCPU, 16 GB RAM |
+| İşletim sistemi | Ubuntu 24.04.5, çekirdek 6.18 |
+| Yazılım | Node.js 22.23.5, PostgreSQL 16.15, Prisma 6.19.3, Express 5.3.0, k6 1.4.2 |
+| Uygulama kodu | Ölçüm `cde62e0` koduyla yapıldı. Sonraki tek kod değişikliği (`8596d71`, sayfalı listelerde `id` ile sıralama) kullanıcı listesi, KVKK talepleri ve acil durum geçmişi uçlarını etkiler; bunların hiçbiri senaryoda yok |
+| Arka uç | `NODE_ENV=production`, tek Node süreci, Prisma bağlantı havuzu varsayılan (9 bağlantı, `num_cpus × 2 + 1`) |
+| E-posta | Davet e-postaları yerel Mailpit'e (SMTP 1025) gitti; dışarı posta gönderilmedi |
+| Hız sınırı | `LOGIN_RATE_LIMIT=100000`. Bütün sanal kullanıcılar aynı IP'den (127.0.0.1) geldiği için yükseltildi; giriş sınırı zaten yalnızca başarısız denemeleri sayar. Senaryodaki diğer uçlarda hız sınırı yok |
+
+**Önemli sınır:** Yük üreten k6, arka uç ve PostgreSQL aynı kapsayıcıda, aynı 4 çekirdeği paylaşarak çalıştı. İstekler yerel ağ üzerinden (loopback) gitti; TLS, ters vekil sunucu ve gerçek ağ gecikmesi yok. Sonuçlar bulut kurulumundaki gerçek yanıt sürelerini göstermez. Aynı senaryo Hafta 9'da bulut ortamında yeniden çalıştırılacak.
+
+## 3. Senaryo ve veri
+
+### 3.1 Kullanıcı akışı (`loadtest/scenario.js`)
+
+Sanal kullanıcıların yaklaşık %10'u resepsiyon, kalanı karma akıştır (30 kullanıcıda 27 + 3, 40 kullanıcıda 36 + 4). Karma akıştaki her 10. kullanıcı ADMIN, diğerleri çalışandır. Her sanal kullanıcı:
+
+1. Koşu başında bir kez giriş yapar (`POST /api/auth/login`). Oturum 10 dakikada bir yenilenir; 5 dakikalık koşuda yenileme olmaz.
+2. Her yinelemede sırayla şunları çağırır, sonra 1–3 sn bekler:
+   - **Çalışan:** `GET /users/me`, `GET /notifications/unread-count`, `GET /visits?page=1&limit=20`, %30 olasılıkla `POST /visits` (davet; e-posta gönderimi dahil), `GET /reservations/me?scope=upcoming`, `GET /notifications?page=1&limit=20`.
+   - **ADMIN:** `GET /users/me`, `GET /notifications/unread-count`, `GET /reports/summary` (son 7 gün), `GET /reports/occupancy`, ziyaret ve bildirim listeleri.
+   - **Resepsiyon:** `POST /reception/scan` ile bir davetin QR kodunu okutur (giriş). Her okutma farklı, kullanılmamış bir QR kullanır.
+
+**Senaryonun sınırı:** Bütün girişler koşunun ilk saniyelerinde, diğer trafikten önce olur. Bu yüzden uç nokta tabloları "giriş yokken" ölçülmüş sürelerdir. Giriş tablosundaki süreler ise 30–40 kişinin aynı anda giriş yaptığı bir anı gösterir (Y1). Koşu özetindeki "Maks" sütunu da bu girişlerden gelir.
+
+### 3.2 Veri (`loadtest/prepare.js`)
+
+Ayrı bir veritabanı kullanıldı (`smart_office_load`). Betik yalnızca adında `load` geçen veritabanında çalışır ve hiçbir kaydı silmez. Bütün veri sentetiktir: adlar ve adresler uydurmadır, ziyaretçi adresleri `example.com` alan adındadır.
+
+- 48 kullanıcı: 40 çalışan, 4 ADMIN, 4 resepsiyon (`yuk-<rol>-NN@smartoffice.test`), parola özeti uygulamadaki gibi bcrypt maliyet 12. Seed hesaplarıyla birlikte 52 kullanıcı.
+- 60 günlük geçmiş: devam kayıtları, ziyaretler, bildirimler ve rezervasyonlar.
+- Her koşudan önce resepsiyon için 1500 yeni ziyaret ve tek kullanımlık QR kodu.
+
+Veri her koşuda büyüdü: hazırlık 1500 ziyaret ekledi, davet oluşturma da 1028–1377 ziyaret ekledi. İlk koşu başında yaklaşık 4 100 ziyaret vardı. Son koşu bittiğinde satır sayıları şöyleydi: ziyaret 13 364, QR kodu 24 968, audit log 6 888, bildirim 2 654, devam kaydı 1 760, rezervasyon 360.
+
+## 4. Sonuçlar
+
+Koşular şu sırayla, aralarında 20 sn bekleyerek çalıştırıldı: vu30-1, vu40-1, vu30-2, vu40-2. Tablolarda aynı kullanıcı sayısındaki koşular yan yanadır.
+
+Süreler k6'nın ölçtüğü istek süreleridir (`http_req_duration`, milisaniye). "Hata %", 2xx dışı yanıt ya da bağlantı hatası oranıdır. Kaynak örnekleri 2 saniyede bir `/proc` üzerinden alındı (`loadtest/sample.js`); CPU yüzdesi çekirdek cinsindendir (100 = bir çekirdeğin tamamı, 4 çekirdek = 400).
+
+### 4.1 Koşu özeti
+
+| Koşu | Sanal kullanıcı (karma + resepsiyon) | Süre | İstek | İstek/sn | Hata % | p50 ms | p95 ms | Maks ms |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| vu30-1 | 30 (27 + 3) | 5m | 21272 | 70.3 | 0.00 | 4.2 | 22.1 | 8149.4 |
+| vu30-2 | 30 (27 + 3) | 5m | 21325 | 70.4 | 0.00 | 4.3 | 26.0 | 8143.5 |
+| vu40-1 | 40 (36 + 4) | 5m | 28046 | 92.6 | 0.00 | 4.4 | 27.1 | 10694.9 |
+| vu40-2 | 40 (36 + 4) | 5m | 28010 | 92.4 | 0.00 | 4.4 | 29.6 | 10977.1 |
+
+### 4.2 Sunucu kaynakları (2 sn aralıklı örnek; CPU % = çekirdek yüzdesi, 4 çekirdek = 400)
+
+| Koşu | Node CPU ort. | Node CPU maks. | Node RSS maks. MB | PostgreSQL CPU ort. | PostgreSQL CPU maks. | PostgreSQL RSS maks. MB | DB bağlantısı maks. | Örnek |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| vu30-1 | 39.8 | 100.4 | 244 | 5.2 | 10.0 | 470 | 9 | 155 |
+| vu30-2 | 44.9 | 113.4 | 209 | 6.2 | 12.0 | 626 | 9 | 155 |
+| vu40-1 | 55.8 | 102.4 | 266 | 7.7 | 11.5 | 548 | 9 | 155 |
+| vu40-2 | 61.1 | 117.5 | 286 | 8.2 | 16.0 | 686 | 9 | 155 |
+
+### 4.3 Uç noktalar: vu30-1
+
+| Uç nokta | İstek | Hata % | p50 ms | p95 ms | Maks ms |
+|---|---:|---:|---:|---:|---:|
+| Giriş (POST /auth/login) | 30 | 0.00 | 8146.8 | 8149.1 | 8149.4 |
+| GET /users/me | 3872 | 0.00 | 4.2 | 12.9 | 48.8 |
+| GET /notifications/unread-count | 3872 | 0.00 | 2.4 | 5.0 | 51.1 |
+| Genel bakış: GET /reports/summary (ADMIN) | 424 | 0.00 | 25.6 | 37.3 | 146.2 |
+| Genel bakış: GET /reports/occupancy (ADMIN) | 424 | 0.00 | 7.9 | 17.2 | 89.4 |
+| GET /visits (ziyaret listesi) | 3872 | 0.00 | 6.0 | 11.8 | 169.0 |
+| POST /visits (davet oluşturma) | 1028 | 0.00 | 10.6 | 20.1 | 230.3 |
+| GET /reservations/me | 3448 | 0.00 | 3.1 | 27.0 | 173.0 |
+| GET /notifications | 3872 | 0.00 | 3.6 | 7.8 | 109.0 |
+| POST /reception/scan (QR okutma) | 430 | 0.00 | 12.2 | 28.7 | 168.5 |
+
+### 4.4 Uç noktalar: vu30-2
+
+| Uç nokta | İstek | Hata % | p50 ms | p95 ms | Maks ms |
+|---|---:|---:|---:|---:|---:|
+| Giriş (POST /auth/login) | 30 | 0.00 | 4994.6 | 8103.8 | 8143.5 |
+| GET /users/me | 3881 | 0.00 | 4.1 | 15.5 | 824.8 |
+| GET /notifications/unread-count | 3881 | 0.00 | 2.4 | 4.9 | 825.8 |
+| Genel bakış: GET /reports/summary (ADMIN) | 419 | 0.00 | 49.3 | 66.7 | 821.7 |
+| Genel bakış: GET /reports/occupancy (ADMIN) | 419 | 0.00 | 17.2 | 34.8 | 994.9 |
+| GET /visits (ziyaret listesi) | 3881 | 0.00 | 6.4 | 16.7 | 934.6 |
+| POST /visits (davet oluşturma) | 1036 | 0.00 | 10.7 | 28.5 | 2692.7 |
+| GET /reservations/me | 3462 | 0.00 | 3.0 | 28.2 | 823.8 |
+| GET /notifications | 3881 | 0.00 | 3.8 | 8.7 | 835.5 |
+| POST /reception/scan (QR okutma) | 435 | 0.00 | 11.7 | 27.9 | 2818.4 |
+
+### 4.5 Uç noktalar: vu40-1
+
+| Uç nokta | İstek | Hata % | p50 ms | p95 ms | Maks ms |
+|---|---:|---:|---:|---:|---:|
+| Giriş (POST /auth/login) | 40 | 0.00 | 9984.2 | 10677.2 | 10694.9 |
+| GET /users/me | 5107 | 0.00 | 4.2 | 17.3 | 809.0 |
+| GET /notifications/unread-count | 5107 | 0.00 | 2.4 | 5.6 | 289.6 |
+| Genel bakış: GET /reports/summary (ADMIN) | 559 | 0.00 | 40.5 | 56.2 | 152.2 |
+| Genel bakış: GET /reports/occupancy (ADMIN) | 559 | 0.00 | 13.5 | 29.5 | 276.8 |
+| GET /visits (ziyaret listesi) | 5107 | 0.00 | 6.6 | 16.6 | 240.2 |
+| POST /visits (davet oluşturma) | 1343 | 0.00 | 11.1 | 29.9 | 391.1 |
+| GET /reservations/me | 4548 | 0.00 | 3.2 | 29.0 | 238.9 |
+| GET /notifications | 5107 | 0.00 | 3.8 | 9.4 | 238.5 |
+| POST /reception/scan (QR okutma) | 569 | 0.00 | 12.3 | 31.3 | 1127.6 |
+
+### 4.6 Uç noktalar: vu40-2
+
+| Uç nokta | İstek | Hata % | p50 ms | p95 ms | Maks ms |
+|---|---:|---:|---:|---:|---:|
+| Giriş (POST /auth/login) | 40 | 0.00 | 10962.3 | 10976.7 | 10977.1 |
+| GET /users/me | 5096 | 0.00 | 4.1 | 20.2 | 67.7 |
+| GET /notifications/unread-count | 5096 | 0.00 | 2.4 | 6.0 | 117.5 |
+| Genel bakış: GET /reports/summary (ADMIN) | 544 | 0.00 | 65.8 | 87.3 | 221.5 |
+| Genel bakış: GET /reports/occupancy (ADMIN) | 544 | 0.00 | 25.1 | 44.8 | 226.8 |
+| GET /visits (ziyaret listesi) | 5096 | 0.00 | 6.5 | 21.7 | 222.6 |
+| POST /visits (davet oluşturma) | 1377 | 0.00 | 10.8 | 33.5 | 305.4 |
+| GET /reservations/me | 4552 | 0.00 | 3.2 | 29.9 | 220.5 |
+| GET /notifications | 5096 | 0.00 | 3.8 | 11.1 | 125.2 |
+| POST /reception/scan (QR okutma) | 569 | 0.00 | 11.8 | 33.5 | 361.3 |
+
+### 4.7 Gözlemler
+
+- Dört koşunun hepsinde hata oranı %0. Aynı kullanıcı sayısındaki iki koşunun istek sayıları birbirine çok yakın (30'da 21 272 / 21 325, 40'ta 28 046 / 28 010).
+- 30'dan 40 kullanıcıya geçişte istek hızı %32 arttı (70 → 92 istek/sn). Giriş dışı uçların p50 değerleri neredeyse değişmedi; p95 değerleri biraz yükseldi.
+- Node ortalama CPU'su 40–61 (bir çekirdeğin %40–61'i). En yüksek değerler (100–118) dört koşuda da örneklemenin ilk 12 saniyesinde, yani koşu başındaki giriş anında ölçüldü (`results/raw/*.csv`). PostgreSQL ortalama CPU'su 5–8 kaldı. Veritabanı bağlantısı en çok 9'du; Prisma havuzunun tamamı kullanıldı.
+- vu30-2'de birçok uçta en yüksek süre 800 ms ile 2,8 sn arasında. Bu koşuda giriş ortancası daha düşük (5,0 sn): olası açıklama, girişini erken bitiren kullanıcılar trafiğe başlarken diğerlerinin girişinin sürmesidir. k6 istek başına zaman kaydı tutulmadığı için bu doğrudan gösterilemedi; §4.8'deki ölçüm (giriş sürerken başka isteğin beklemesi) bu açıklamayla tutarlı.
+
+### 4.8 Giriş ölçümü (koşulardan sonra, aynı arka uç)
+
+| Ölçüm | Sonuç |
+|---|---|
+| Tek giriş (3 deneme) | 0,302 / 0,280 / 0,280 sn |
+| 4 eşzamanlı giriş | hepsi 1,115–1,117 sn |
+| 10 eşzamanlı giriş | hepsi 2,924–2,935 sn |
+| `GET /api/health`, tek başına (2 deneme) | 0,001 sn |
+| `GET /api/health`, 10 giriş sürerken (2 deneme) | 2,334 / 2,130 sn |
+
+## 5. Bulgular
+
+### 5.1 Y1: Eşzamanlı girişler bütün istekleri bekletiyor
+
+- **Neden:** `backend` parola doğrulamasında `bcryptjs` kullanıyor (`authService.js`, `bcrypt.compare`). Bu kütüphane saf JavaScript'tir ve Node'un tek olay döngüsünde çalışır. Maliyet 12'de bir doğrulama ~0,28 sn işlemci zamanı alır. Eşzamanlı doğrulamalar parça parça sırayla işlenir, aralarına giren diğer istekler de bekler.
+- **Etki:** N kişi aynı anda giriş yaparsa her biri yaklaşık N × 0,28 sn bekler. O sürede sistemin geri kalanı da yavaşlar. Sabah giriş saatinde birkaç kişinin aynı anda giriş yapması bu duruma yol açabilir. Hata oluşmadı; yalnızca bekleme oluştu.
+- **Neden şimdi düzeltilmedi:** Hafta 8 özellik dondurması ve kurulum provası (H8-10) öncesinde kimlik doğrulama yoluna yerel derleme gerektiren bir bağımlılık (`bcrypt`) eklemek risklidir. Maliyeti düşürmek parola güvenliğini zayıflatır.
+- **Öneri (Hafta 9):** Parola doğrulamasını olay döngüsü dışına taşımak. Seçenekler: yerel `bcrypt` paketi (libuv iş parçacığı havuzunda çalışır; Windows ve macOS kurulumunda denenmeli), mevcut özetlerle uyumlu kalarak doğrulamayı `worker_threads` havuzuna almak, ya da Node'un yerleşik `crypto.scrypt` işlevine kademeli geçiş. Seçilen çözüm aynı senaryoyla yeniden ölçülmeli. Takip: [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163).
+
+## 6. PERF-02: sayfalama ve indeksler
+
+**Sayfalama:** Liste uç noktaları `page` ve `limit` alır; geçersiz değerler 400 döner (`securityEdges.int.test.js`, altı liste rotası). Senaryodaki listeler (`/visits`, `/notifications`) sayfalı çağrıldı.
+
+**Sayfalamasız sabit sınırlar (gözlem):** Bazı listeler sayfalama yerine sabit bir üst sınırla döner: `leaveService` (200 ve 500), `reservationService` (200 ve 500), `attendanceService` (100 ve 200), `parcelService` (200), `dataRequestService` (100). Bu sınırlar yanıt boyutunu kısıtlar, ama sınırı aşan kayıtlar listede görünmez. Hafta 8 dondurması nedeniyle değiştirilmedi; Hafta 9 girdisi olarak not edildi.
+
+**İndeksler:** Senaryodaki sorguların süzdüğü alanlarda bileşik indeksler var:
+
+| Tablo | İndeks | Kullanan uç |
+|---|---|---|
+| `visits` | `(hostId, scheduledStart)`, `(status, scheduledStart)` | ziyaret listesi, süre dolumu |
+| `notifications` | `(userId, readAt, createdAt)` | bildirim listesi ve okunmamış sayısı |
+| `reservations` | `(userId, startAt)`, `(resourceId, startAt)` | rezervasyonlarım, çakışma kontrolü |
+| `attendance_records` | `(userId, workDate)`, `(workDate)` | devam, doluluk |
+| `qr_tokens` | `(visitId, type)`, `(status, validUntil)`; özet alanı tekil | QR okutma |
+| `audit_logs` | `(actorId, createdAt)`, `(entityType, entityId)`, `(createdAt)` | audit log |
+
+**Rapor özetindeki yavaşlama:** `GET /reports/summary` p50 süresi çalıştırma sırasıyla arttı: vu30-1 25,6, vu40-1 40,5, vu30-2 49,3, vu40-2 65,8 ms. Özet birkaç sorgudan oluşur; yalnızca ziyaret bölümünün sorgusu, son koşudan sonra `EXPLAIN (ANALYZE, BUFFERS)` ile incelendi. Tarih aralığı elle yazıldı (`now()` − 7 gün … + 1 gün); uygulama İstanbul gününe göre son 7 günü kullanır, aralık bundan birkaç saat farklıdır:
+
+```
+Seq Scan on visits  (actual time=0.022..6.195 rows=10097 loops=1)
+  Filter: (("scheduledStart" >= (now() - '7 days'::interval)) AND ("scheduledStart" < (now() + '1 day'::interval)))
+  Rows Removed by Filter: 3267
+Execution Time: 6.646 ms
+```
+
+Son 7 günde 13 364 ziyaretin 10 097'si (%76) var, çünkü koşuların eklediği ziyaretler bu haftaya düşüyor. Satırların çoğunu döndüren bir sorguda sıralı tarama doğru plandır; `scheduledStart` üzerine indeks eklemek yardım etmez. Bu sorgu 7 ms'de bitiyor. Uç noktanın kalan süresinin diğer bölümlerden (devam, kargo, rezervasyon) ve 10 000 satırın uygulamaya taşınıp JavaScript'te sayılmasından geldiği tahmin ediliyor; bölüm bölüm süre ölçülmedi. Gerçek kullanımda bir haftadaki ziyaret sayısı bundan çok daha az olacağı için indeks ya da kod değişikliği yapılmadı. Ziyaret sayısı büyürse sayımın veritabanında (`groupBy`) yapılması Hafta 9 girdisi olarak not edildi.
+
+## 7. Tekrar etme
+
+Depo kökünden, PostgreSQL çalışırken:
+
+```bash
+createdb -h localhost -U aos -O aos smart_office_load
+```
+
+```bash
+cd backend && DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office_load npx prisma migrate deploy && DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office_load npm run db:seed && cd ..
+```
+
+```bash
+DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office_load node loadtest/prepare.js --qr 1500
+```
+
+Arka ucu ayrı bir terminalde başlatın (port 3200). Davet e-postaları için Mailpit açık olmalıdır (`docker compose up -d mailpit`):
+
+```bash
+bash loadtest/start-backend.sh
+```
+
+k6'yı kurun ([kurulum belgesi](https://grafana.com/docs/k6/latest/set-up/install-k6/)) ya da GitHub sürüm sayfasından tek dosya olarak indirin:
+
+```bash
+curl -sL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz | tar xz
+```
+
+Koşular (her biri 5 dakika, bu sırayla; `run.sh` her koşudan önce yeni QR kodları üretir):
+
+```bash
+K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 30 vu30-1 5m
+```
+
+```bash
+K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 40 vu40-1 5m
+```
+
+```bash
+K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 30 vu30-2 5m
+```
+
+```bash
+K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 40 vu40-2 5m
+```
+
+Tablolar:
+
+```bash
+node loadtest/summarize.js vu30-1 vu30-2 vu40-1 vu40-2
+```
+
+Özet dosyaları `loadtest/results/*.json` depoda tutulur. Ham kaynak örnekleri (`results/raw/`) ve hazırlık çıktıları (`data/`) depoya girmez.
+
+`run.sh` arka uç sürecini `pgrep -f 'node src/index.js'` ile bulur. Aynı makinede başka bir arka uç çalışıyorsa önce onu kapatın.

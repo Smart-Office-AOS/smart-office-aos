@@ -152,7 +152,8 @@ async function listUsers({ page, limit, search, status }) {
     prisma.user.findMany({
       where,
       include: userInclude,
-      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      // id son sıralama ölçütü: eşit adlarda sıra sabit kalır, sayfalar örtüşmez.
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }, { id: 'asc' }],
       skip: (page - 1) * limit,
       take: limit,
     }),

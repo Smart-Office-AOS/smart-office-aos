@@ -1,6 +1,8 @@
 // Uygulamadaki tüm sayfalar ve menü yapısı tek yerde.
 // Kaynak: docs/ui/ekran-icerik-listesi.md (her bölümün "Menü" satırı).
 // Bir bölümü yalnızca `roles` listesindeki rollerden birine sahip kullanıcı görür.
+// `hideInMenuFor`: sayfa bu rollerden birine sahip kullanıcının menüsünde gösterilmez
+// (aynı işin kendi bölümünde bağlantısı varsa tekrarı önlemek için); adres erişimi değişmez.
 // Yeni bir ekran eklemek için ilgili bölüme bir satır eklemek yeterlidir.
 
 import {
@@ -60,8 +62,9 @@ export const NAV_SECTIONS = [
       { path: '/reception/attendance-reviews', label: 'Devam incelemesi', icon: MapPinned },
       { path: '/reception/packages', label: 'Kargo', icon: Package },
       { path: '/reception/reports', label: 'Raporlar', icon: FileBarChart },
-      { path: '/reception/emergency', label: 'Acil durum', icon: Siren },
-      { path: '/reception/data-requests', label: 'KVKK talebi', icon: ShieldCheck },
+      // ADMIN acil durumu Yönetim bölümündeki kendi ekranından yönetir.
+      { path: '/reception/emergency', label: 'Acil durum', icon: Siren, hideInMenuFor: [ROLES.ADMIN] },
+      { path: '/reception/data-requests', label: 'Ziyaretçi KVKK talebi', icon: ShieldCheck },
     ],
   },
   {
@@ -94,8 +97,12 @@ export const NAV_SECTIONS = [
 ]
 
 // Kullanıcının rollerine göre görünen menü bölümleri (çoklu rolde birleşim).
+// hideInMenuFor ile gizlenen sayfalar listeden çıkarılır.
 export function sectionsForRoles(userRoles) {
-  return NAV_SECTIONS.filter((section) => hasAnyRole(userRoles, section.roles))
+  return NAV_SECTIONS.filter((section) => hasAnyRole(userRoles, section.roles)).map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !item.hideInMenuFor || !hasAnyRole(userRoles, item.hideInMenuFor)),
+  }))
 }
 
 // Verilen adrese ait sayfa ve bölüm; bilinmeyen adreste null.

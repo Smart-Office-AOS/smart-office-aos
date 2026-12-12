@@ -76,7 +76,7 @@ Authorization: Bearer <accessToken>
 | HTTP | Ne zaman |
 |---:|---|
 | 400 | Gövde ya da sorgu geçersiz; iş kuralına aykırı girdi (ör. geçmiş tarih) |
-| 401 | Token yok, geçersiz ya da süresi dolmuş; yanlış e-posta/parola |
+| 401 | Token yok, geçersiz ya da süresi dolmuş; token sahibinin hesabı pasif ya da silinmiş (her istekte veritabanından bakılır, AUTH-10); yanlış e-posta/parola |
 | 403 | Kimlik doğrulandı ama rol yetmiyor; CSRF kontrolünden geçmeyen istek |
 | 404 | Kayıt yok **ya da kullanıcının görme yetkisi yok** (başkasının ziyareti 403 değil 404 döner) |
 | 409 | Durum çakışması: geçersiz sıra, kullanılmış QR, yinelenen kayıt, son ADMIN koruması, eşzamanlı işlem çakışması |
@@ -1021,7 +1021,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 - **`GET /departments/:id/users`**: Yok. Departmandaki kullanıcılar `GET /users` ile listelenir (yalnızca ADMIN).
 - **Liste sıralama parametreleri** (`sortBy`, `sortOrder`): Yok; her liste sabit sırada döner.
 - **Kullanıcı ve departman hatalarında `code`**: Şimdilik yalnızca `message` dönüyor.
-- **Bildirim tercihleri** (NTF-05) ve anlık gönderim (Socket.IO / FCM): sonraki haftalar (K11).
+- **Bildirim tercihleri** (NTF-05) ve anlık gönderim (Socket.IO / FCM): uygulanmadı. Özellik geliştirme Hafta 7 sonunda durdu; bildirimler 60 sn'lik sorguyla gelir (K11). Kullanılmayan `socket.io` paketi Hafta 8'de kaldırıldı (#153).
 - **Rezervasyon analitiği** (RES-07; kaynak başına doluluk, en çok kullanılan oda): Hafta 6'da yalnızca toplam oda kullanım oranı var (16.3).
 - **Zamanlanmış rapor e-postası** ve CSV: yok; raporlar ekrandan indirilir.
 - **Tekrarlayan rezervasyon** ve hafta görünümü: kapsam dışı; takvim gün görünümüdür.

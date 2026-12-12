@@ -73,7 +73,7 @@ export default function TodayVisitsPage() {
 
     return (
       <div className="table-wrap">
-        <table className={`data-table ${isLoading ? 'is-refreshing' : ''}`} aria-busy={isLoading}>
+        <table className={`data-table data-table--stack ${isLoading ? 'is-refreshing' : ''}`} aria-busy={isLoading}>
           <thead>
             <tr>
               <th scope="col">Ziyaretçi</th>
@@ -91,22 +91,22 @@ export default function TodayVisitsPage() {
                   <span className="cell-strong">{visit.visitor.fullName}</span>
                   {visit.source === 'WALK_IN' && <span className="cell-muted"> · davetsiz</span>}
                 </td>
-                <td>{visit.visitor.company ?? <span className="cell-muted">—</span>}</td>
-                <td>{displayName(visit.host)}</td>
-                <td className="cell-nowrap">
+                <td data-label="Şirket">{visit.visitor.company ?? <span className="cell-muted">—</span>}</td>
+                <td data-label="Ev sahibi">{displayName(visit.host)}</td>
+                <td data-label="Saat" className="cell-nowrap">
                   {/* Davetsiz kayıtta başlangıç = bitiş = kayıt anı */}
                   {visit.scheduledEnd && visit.scheduledEnd !== visit.scheduledStart
                     ? `${formatTime(visit.scheduledStart)} – ${formatTime(visit.scheduledEnd)}`
                     : formatTime(visit.scheduledStart)}
                 </td>
-                <td><VisitStatusBadge status={visit.status} /></td>
+                <td data-label="Durum"><VisitStatusBadge status={visit.status} /></td>
                 <td className="cell-actions">
                   {visit.status === 'PLANNED' && (
                     <button
                       type="button"
                       className="btn btn-primary btn-small btn-with-icon"
                       aria-label={`${visit.visitor.fullName} için giriş`}
-                      onClick={() => setDialog({ type: 'scan', visit, action: 'CHECK_IN' })}
+                      onClick={() => openAction(visit, 'CHECK_IN')}
                     >
                       <LogIn size={16} aria-hidden="true" />
                       Giriş
@@ -117,7 +117,7 @@ export default function TodayVisitsPage() {
                       type="button"
                       className="btn btn-secondary btn-small btn-with-icon"
                       aria-label={`${visit.visitor.fullName} için çıkış`}
-                      onClick={() => setDialog({ type: 'scan', visit, action: 'CHECK_OUT' })}
+                      onClick={() => openAction(visit, 'CHECK_OUT')}
                     >
                       <LogOut size={16} aria-hidden="true" />
                       Çıkış
@@ -130,6 +130,12 @@ export default function TodayVisitsPage() {
         </table>
       </div>
     )
+  }
+
+  // Davetsiz kayıtların QR kodu yoktur: giriş/çıkış doğrudan manuel işlem penceresinde yapılır.
+  // Davetlide önce QR okutma penceresi açılır; okunamazsa oradan manuel işleme geçilir.
+  function openAction(visit, action) {
+    setDialog({ type: visit.source === 'WALK_IN' ? 'manual' : 'scan', visit, action })
   }
 
   return (
