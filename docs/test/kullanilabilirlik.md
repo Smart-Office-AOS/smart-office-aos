@@ -51,14 +51,27 @@ Hesaplar seed'den gelir (`docs/kurulum.md` §2.5). Her görevin başlangıç ekr
 |---|---|---|---|---|---|
 | G1 | Çalışan | "Yarın saat 14:00'te Deniz Örnek adlı bir ziyaretçiniz gelecek. Onu sisteme davet edin." | Panel | Davet listede, durum "Planlandı" | VIS-01 |
 | G2 | Ziyaretçi | "Bir şirkete randevusuz geldiniz. Tabletten kendinizi kaydedin ve Test Calisan'i görmek istediğinizi belirtin." | Kiosk açılış ekranı | Kayıt tamamlandı ekranı göründü | KSK-01, UI-03 |
-| G3 | Resepsiyon | "Ziyaretçi telefonundaki QR kodu gösteriyor. Girişini yapın." (moderatör G1'de oluşan davetin QR kodunu ikinci cihazda gösterir. Yerel kurulumda davet e-postası Mailpit'e düşer: http://localhost:8025) | Resepsiyon paneli | Ziyaret "İçeride" | QR-05 |
+| G3 | Resepsiyon | "Ziyaretçi telefonundaki QR kodu gösteriyor. Girişini yapın." (moderatör, hazırlıkta oluşturulan davetin QR kodunu ikinci cihazda gösterir) | Resepsiyon paneli | Ziyaret "İçeride" | QR-05 |
 | G4 | Resepsiyon (telefon) | "Bugünkü ziyaretçilerden içeride olan birinin çıkışını yapın." | Telefonda bugünkü ziyaretler | Ziyaret "Ayrıldı" | QR-05, VIS-06 |
 | G5 | Çalışan | "Gelecek hafta pazartesi için bir günlük yıllık izin talebi açın." | Panel | Talep "Bekliyor" | LEA-01 |
 | G6 | Yönetici | "Ekibinizden gelen izin talebini onaylayın." | Panel | Talep "Onaylandı" | LEA-02 |
 | G7 | Resepsiyon | "Test Calisan adına bir kargo geldi. Kaydını oluşturun." | Resepsiyon paneli | Kargo listede, durum "Bekliyor" | PRC-01 |
 | G8 | Çalışan | "Kargonuz geldi bildirimi aldınız. Kargonuzu nerede göreceğinizi bulun." | Panel | Kargo sayfası açık, kargo görünüyor | PRC-02, PRC-05 |
-| G9 | Çalışan | "Yarın 10:00–11:00 arası için bir toplantı odası ayırın." | Panel | Rezervasyon listede | RES-02 |
+| G9 | Çalışan | "Yarın [saat] arası için bir toplantı odası ayırın." (her katılımcıya hazırlık listesindeki farklı bir saat okunur) | Panel | Rezervasyon listede | RES-02 |
 | G10 | Admin | "Binada acil durum başlatın, sonra sonlandırın." | Admin paneli | Olay geçmişinde bitiş saati görünüyor ("Sürüyor" etiketi kalktı) | EMG-01 |
+
+**Oturum öncesi hazırlık (her katılımcı için, moderatör yapar):**
+
+| Görev | Gereken durum | Nasıl hazırlanır |
+|---|---|---|
+| G3 | Şu an geçerli bir davet ve QR'ı | Oturumdan hemen önce, başlangıcı 15 dakika sonra olan bir davet oluşturulur (giriş QR'ı başlangıçtan 30 dk önce geçerli olur, K2). QR kodu davet e-postasından alınır; yerel kurulumda e-posta Mailpit'e düşer: http://localhost:8025. G1'deki davet ertesi güne olduğu için G3'te kullanılamaz |
+| G4 | İçeride bir ziyaretçi | G3 yapıldıysa o ziyaret; yapılmadıysa aynı yolla bir davet hazırlanıp moderatör tarafından içeri alınır |
+| G6 | Yöneticinin ekibinden bekleyen bir izin talebi | Test Calisan hesabıyla (Bilgi Teknolojileri) bir izin talebi açılır |
+| G8 | Çalışana gelmiş bir kargo | Resepsiyon hesabıyla Test Calisan adına kargo kaydı açılır (G7 yapıldıysa o kargo) |
+| G9 | Boş bir oda saati | Her katılımcıya ayrı saat verilir (K01 09:00, K02 10:00 …); aynı saat ikinci kez seçilirse çakışma kuralı (RES-03) reddeder |
+| G10 | Açık acil durum olmaması | Önceki katılımcının olayı sonlandırılmış olmalı |
+
+Katılımcılar arasında: önceki katılımcının açık bıraktığı işlemler (taslak formlar, açık pencereler) kapatılır, tarayıcıdan çıkış yapılır, kiosk açılış ekranına döner. Katılımcının oluşturduğu kayıtlar silinmez; raporda yalnızca süre ve başarı kullanılır.
 
 Gereksinim kodları `docs/srs/srs.md` ile, tırnak içindeki durum adları arayüzdeki etiketlerle aynıdır. Her katılımcıya kendi rolünün görevleri ve G2 verilir.
 

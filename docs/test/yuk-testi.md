@@ -9,7 +9,7 @@ PERF-01, 30–40 eşzamanlı kullanıcıyla yanıt süresi, hata oranı ve kayna
 - 30 ve 40 sanal kullanıcıyla ikişer koşu yapıldı; her koşu 5 dakika sürdü. Toplam 98 653 istek gönderildi, hiçbiri hata vermedi (HTTP 4xx/5xx ya da bağlantı hatası %0).
 - Giriş dışındaki uç noktalarda ortanca (p50) süre 2–66 ms, p95 süre 5–88 ms arasında kaldı.
 - **Bulgu Y1: Eşzamanlı girişler sunucuyu kilitliyor.** Parola özeti `bcryptjs` ile Node'un tek iş parçacığında hesaplanıyor. Bir giriş tek başına 0,28–0,30 sn sürüyor; N giriş aynı anda gelince hepsi yaklaşık N × 0,28 sn sonra bitiyor (30 girişte 8,1 sn, 40 girişte 10,7–11,0 sn). Bu sürede diğer istekler de bekliyor: 10 eşzamanlı giriş sırasında `GET /api/health` 2,1–2,3 sn sürdü (tek başına 1 ms). Hafta 8 özellik dondurması nedeniyle düzeltilmedi; ayrıntı ve öneri §5.1'de.
-- Rapor özeti (`GET /reports/summary`) koşudan koşuya yavaşladı (p50 26 → 66 ms). Nedeni koşuların test haftasına veri eklemesi. Sorgu planı incelendi; indeks bu sorguya yardım etmez (§6).
+- Rapor özeti (`GET /reports/summary`) çalıştırma sırasıyla yavaşladı (p50 26 → 66 ms). Olası neden koşuların test haftasına veri eklemesi. Sorgu planı incelendi; indeks bu sorguya yardım etmez (§6).
 
 ## 2. Ortam
 
@@ -50,6 +50,8 @@ Ayrı bir veritabanı kullanıldı (`smart_office_load`). Betik yalnızca adınd
 Veri her koşuda büyüdü: hazırlık 1500 ziyaret ekledi, davet oluşturma da 1028–1377 ziyaret ekledi. İlk koşu başında yaklaşık 4 100 ziyaret vardı. Son koşu bittiğinde satır sayıları şöyleydi: ziyaret 13 364, QR kodu 24 968, audit log 6 888, bildirim 2 654, devam kaydı 1 760, rezervasyon 360.
 
 ## 4. Sonuçlar
+
+Koşular şu sırayla, aralarında 20 sn bekleyerek çalıştırıldı: vu30-1, vu40-1, vu30-2, vu40-2. Tablolarda aynı kullanıcı sayısındaki koşular yan yanadır.
 
 Süreler k6'nın ölçtüğü istek süreleridir (`http_req_duration`, milisaniye). "Hata %", 2xx dışı yanıt ya da bağlantı hatası oranıdır. Kaynak örnekleri 2 saniyede bir `/proc` üzerinden alındı (`loadtest/sample.js`); CPU yüzdesi çekirdek cinsindendir (100 = bir çekirdeğin tamamı, 4 çekirdek = 400).
 
@@ -135,8 +137,8 @@ Süreler k6'nın ölçtüğü istek süreleridir (`http_req_duration`, milisaniy
 
 - Dört koşunun hepsinde hata oranı %0. Aynı kullanıcı sayısındaki iki koşunun istek sayıları birbirine çok yakın (30'da 21 272 / 21 325, 40'ta 28 046 / 28 010).
 - 30'dan 40 kullanıcıya geçişte istek hızı %32 arttı (70 → 92 istek/sn). Giriş dışı uçların p50 değerleri neredeyse değişmedi; p95 değerleri biraz yükseldi.
-- Node ortalama CPU'su 40–61 (bir çekirdeğin %40–61'i). En yüksek değerler (100–118) koşu başındaki giriş anına denk geliyor. PostgreSQL ortalama CPU'su 5–8 kaldı. Veritabanı bağlantısı en çok 9'du; Prisma havuzunun tamamı kullanıldı.
-- vu30-2'de birçok uçta en yüksek süre 800 ms ile 2,8 sn arasında. Bu koşuda giriş ortancası daha düşük (5,0 sn): girişini erken bitiren kullanıcılar trafiğe başlarken diğerlerinin girişi sürüyordu. O isteklerin aynı anda gecikmesi Y1 ile tutarlı.
+- Node ortalama CPU'su 40–61 (bir çekirdeğin %40–61'i). En yüksek değerler (100–118) dört koşuda da örneklemenin ilk 12 saniyesinde, yani koşu başındaki giriş anında ölçüldü (`results/raw/*.csv`). PostgreSQL ortalama CPU'su 5–8 kaldı. Veritabanı bağlantısı en çok 9'du; Prisma havuzunun tamamı kullanıldı.
+- vu30-2'de birçok uçta en yüksek süre 800 ms ile 2,8 sn arasında. Bu koşuda giriş ortancası daha düşük (5,0 sn): olası açıklama, girişini erken bitiren kullanıcılar trafiğe başlarken diğerlerinin girişinin sürmesidir. k6 istek başına zaman kaydı tutulmadığı için bu doğrudan gösterilemedi; §4.8'deki ölçüm (giriş sürerken başka isteğin beklemesi) bu açıklamayla tutarlı.
 
 ### 4.8 Giriş ölçümü (koşulardan sonra, aynı arka uç)
 
@@ -174,7 +176,7 @@ Süreler k6'nın ölçtüğü istek süreleridir (`http_req_duration`, milisaniy
 | `qr_tokens` | `(visitId, type)`, `(status, validUntil)`; özet alanı tekil | QR okutma |
 | `audit_logs` | `(actorId, createdAt)`, `(entityType, entityId)`, `(createdAt)` | audit log |
 
-**Rapor özetindeki yavaşlama:** `GET /reports/summary` p50 süresi koşudan koşuya arttı (25,6 → 49,3 → 40,5 → 65,8 ms). Ziyaret bölümünün sorgusu `EXPLAIN (ANALYZE, BUFFERS)` ile son koşudan sonra incelendi:
+**Rapor özetindeki yavaşlama:** `GET /reports/summary` p50 süresi çalıştırma sırasıyla arttı: vu30-1 25,6, vu40-1 40,5, vu30-2 49,3, vu40-2 65,8 ms. Özet birkaç sorgudan oluşur; yalnızca ziyaret bölümünün sorgusu, son koşudan sonra `EXPLAIN (ANALYZE, BUFFERS)` ile incelendi. Tarih aralığı elle yazıldı (`now()` − 7 gün … + 1 gün); uygulama İstanbul gününe göre son 7 günü kullanır, aralık bundan birkaç saat farklıdır:
 
 ```
 Seq Scan on visits  (actual time=0.022..6.195 rows=10097 loops=1)
@@ -183,7 +185,7 @@ Seq Scan on visits  (actual time=0.022..6.195 rows=10097 loops=1)
 Execution Time: 6.646 ms
 ```
 
-Son 7 günde 13 364 ziyaretin 10 097'si (%76) var, çünkü koşuların eklediği ziyaretler bu haftaya düşüyor. Satırların çoğunu döndüren bir sorguda sıralı tarama doğru plandır; `scheduledStart` üzerine indeks eklemek yardım etmez. Sorgu 7 ms'de bitiyor; sürenin geri kalanı 10 000 satırın uygulamaya taşınması ve JavaScript'te sayılmasından geliyor. Gerçek kullanımda bir haftadaki ziyaret sayısı bundan çok daha az olacağı için indeks ya da kod değişikliği yapılmadı. Ziyaret sayısı büyürse sayımın veritabanında (`groupBy`) yapılması Hafta 9 girdisi olarak not edildi.
+Son 7 günde 13 364 ziyaretin 10 097'si (%76) var, çünkü koşuların eklediği ziyaretler bu haftaya düşüyor. Satırların çoğunu döndüren bir sorguda sıralı tarama doğru plandır; `scheduledStart` üzerine indeks eklemek yardım etmez. Bu sorgu 7 ms'de bitiyor. Uç noktanın kalan süresinin diğer bölümlerden (devam, kargo, rezervasyon) ve 10 000 satırın uygulamaya taşınıp JavaScript'te sayılmasından geldiği tahmin ediliyor; bölüm bölüm süre ölçülmedi. Gerçek kullanımda bir haftadaki ziyaret sayısı bundan çok daha az olacağı için indeks ya da kod değişikliği yapılmadı. Ziyaret sayısı büyürse sayımın veritabanında (`groupBy`) yapılması Hafta 9 girdisi olarak not edildi.
 
 ## 7. Tekrar etme
 

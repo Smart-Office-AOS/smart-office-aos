@@ -15,7 +15,7 @@ Hafta 8'de yeni özellik eklenmedi; yalnızca test, düzeltme ve belge çalışm
 | [#156](https://github.com/Smart-Office-AOS/smart-office-aos/issues/156) H8-5 | E2E: acil durum, KVKK, onaylar, raporlar | Tamam | `emergency`, `privacy`, `approvals-reports` spec dosyaları |
 | [#157](https://github.com/Smart-Office-AOS/smart-office-aos/issues/157) H8-6 | Eşzamanlılık, IDOR ve güvenlik testleri | Tamam | [guvenlik-testleri.md](guvenlik-testleri.md) |
 | [#158](https://github.com/Smart-Office-AOS/smart-office-aos/issues/158) H8-7 | k6 yük testi (30–40 kullanıcı) | Tamam | [yuk-testi.md](yuk-testi.md) |
-| [#159](https://github.com/Smart-Office-AOS/smart-office-aos/issues/159) H8-8 | Yedekleme ve geri yükleme provası | Tamam | [../yedekleme.md](../yedekleme.md) |
+| [#159](https://github.com/Smart-Office-AOS/smart-office-aos/issues/159) H8-8 | Yedekleme ve geri yükleme provası | Tamam (günlük zamanlama belgede; sunucuda kurulumu Hafta 9) | [../yedekleme.md](../yedekleme.md) |
 | [#160](https://github.com/Smart-Office-AOS/smart-office-aos/issues/160) H8-9 | Kullanılabilirlik testi (SUS) | **Materyal hazır, oturumlar yapılmadı** | [kullanilabilirlik.md](kullanilabilirlik.md) |
 | [#161](https://github.com/Smart-Office-AOS/smart-office-aos/issues/161) H8-10 | Başka bilgisayarda kurulum provası | **Şablon hazır, prova yapılmadı** | [kurulum-provasi.md](kurulum-provasi.md) |
 | [#162](https://github.com/Smart-Office-AOS/smart-office-aos/issues/162) H8-11 | Bu rapor | Tamam | Bu belge |
@@ -29,7 +29,7 @@ Son çalıştırma: 12 Aralık 2026, dalın son hâli (`39c6076` ve bu rapor). P
 | Tür | Araç | Dosya | Test | Sonuç | Hafta 7 sonu |
 |---|---|---:|---:|---|---|
 | Backend birim | Jest | 29 | 400 | 400 geçti | 398 |
-| Backend entegrasyon | Jest + Supertest, gerçek PostgreSQL | 27 | 219 | 219 geçti | 193 |
+| Backend entegrasyon | Jest + Supertest, gerçek PostgreSQL | 27 | 220 | 220 geçti | 193 |
 | Frontend birim | Vitest + Testing Library | 20 | 132 | 132 geçti | 123 |
 | Frontend statik | ESLint, `npm run build` | — | — | temiz, derleme başarılı | aynı |
 | Uçtan uca | Playwright: `masaustu` (1280 px) ve `telefon` (iPhone 13) | 9 | 62 (31 × 2 görünüm) | 59 geçti, 3 bilerek atlandı | yoktu |
@@ -85,6 +85,7 @@ Ortam: 4 vCPU, 16 GB; k6, arka uç ve PostgreSQL aynı kapsayıcıda. Bulut orta
 
 Ayrıntı: [../yedekleme.md](../yedekleme.md) §5.
 
+- Docker Compose biçimi (kapsayıcı içinde `pg_dump` ve `pg_restore`) de denendi; fark çıkmadı.
 - `backup-db.sh` iki kez başarılı, bir kez (olmayan veritabanı) hatalı çalıştı; üçü de yedekleme kaydına yazıldı. Saklama sayısı (`KEEP`) denendi.
 - Yedek boş bir veritabanına 0,8 sn'de geri yüklendi. Dolu veritabanına geri yükleme reddedildi.
 - 28 tablonun satır sayıları ve içerik özetleri kaynakla aynı (0 fark). Karşılaştırma betiğinin farkı yakaladığı ayrıca denendi.
@@ -101,6 +102,7 @@ Ayrıntı: [../yedekleme.md](../yedekleme.md) §5.
 | 5 | H8-6 (B1) | Pasife alınan ya da silinen kullanıcının erişim belirteci 15 dakikaya kadar çalışmaya devam ediyordu (AUTH-10) | Her istekte hesap durumu kontrol ediliyor |
 | 6 | H8-6 (B2) | Davet iptali ile QR okutması aynı anda olunca PostgreSQL deadlock'ı oluşuyor, istek 500 alıyordu | Kilit sırası eşitlendi; yarışı kaybeden 409 alıyor |
 | 7 | H8-8 | Yedekleme kaydı satırlarının sonunda fazladan boşluk vardı | Betik düzeltildi |
+| 8 | H8-11 (E2E günlüğündeki React uyarısı) | Kullanıcı listesi yalnızca ad-soyada göre sıralanıyordu. Aynı adı taşıyan kullanıcılarda sayfalar örtüşüyordu: bir kullanıcı iki sayfada görünüyor, bir başkası hiç görünmüyordu. Audit log ekranındaki kişi seçicisinde aynı kişi iki kez çıkıyordu | Sıralamaya `id` eklendi; KVKK talepleri ve acil durum geçmişi listelerine de. `users.int.test.js`: 41 aynı adlı kullanıcı 7'şerli sayfalarla dolaşılır, her biri tam bir kez gelmeli (düzeltmeden önce kırmızı: 40 farklı kullanıcı) |
 
 **Düzeltilmeyen bulgu:** H8-7 Y1, eşzamanlı girişlerde parola doğrulaması olay döngüsünü kilitliyor. 10 giriş sırasında başka bir istek 2,1–2,3 sn bekledi. Kimlik doğrulama yolunda bağımlılık değişikliği gerektirdiği için Hafta 8 dondurmasında ele alınmadı: [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163).
 
@@ -110,7 +112,7 @@ Ayrıca bağımlılıklarda: kullanılmayan `socket.io` kaldırıldı; Prisma CL
 
 | Kriter | Önce | Şimdi | Kanıt |
 |---|---|---|---|
-| Audit log, bildirim ve yedek geri yükleme test edilmiştir (README) | ☐ | ☑ | `notifications.int.test.js`, audit kaydını doğrulayan 17 entegrasyon test dosyası, E2E akışlarında audit log doğrulaması, [yedekleme provası](../yedekleme.md) |
+| Audit log, bildirim ve yedek geri yükleme test edilmiştir (README) | ☐ | ☑ | `notifications.int.test.js`, audit kaydını okuyup doğrulayan 16 entegrasyon test dosyası, E2E akışlarında audit log doğrulaması, [yedekleme provası](../yedekleme.md) |
 | Bildirim, audit log, veri saklama ve yedekleme akışları test edilmiş (SRS, NTF, AUD, REL-03) | ☐ | ☑ | Aynı, ayrıca `retention.int.test.js` |
 | 30–40 eşzamanlı kullanıcı senaryosu çalıştırılmış ve raporlanmış (SRS, PERF-01) | ☐ | ☑ | [yuk-testi.md](yuk-testi.md) |
 | Yetkisiz kullanıcı API üzerinden başka rolün/kullanıcının verisine erişemiyor (SRS, SEC-01) | ☐ (README'de ☑) | ☑ | `routeAccess.int.test.js`, [guvenlik-testleri.md](guvenlik-testleri.md) §5. README ile SRS arasındaki uyumsuzluk giderildi |
@@ -123,7 +125,7 @@ SRS açık madde 7 (performans hedefleri) için hedef konmadı. Ölçümler rapo
 **Teslim işleri**
 - Bulut ortamına kurulum (deploy). Kurulumdan sonra:
   - yük testinin aynı senaryoyla yeniden çalıştırılması,
-  - günlük yedek zamanlamasının sunucuda kurulması ([yedekleme.md](../yedekleme.md) §2) ve Docker Compose biçiminin denenmesi,
+  - günlük yedek zamanlamasının sunucuda kurulması ([yedekleme.md](../yedekleme.md) §2),
   - sunucu dışı yedek kopyasının şifreleme kararı.
 - Kullanıcı kılavuzu: rol başına kısa anlatım. Kullanılabilirlik görev senaryoları ([kullanilabilirlik.md](kullanilabilirlik.md) §A3) iskelet olarak kullanılabilir.
 - OpenAPI: `docs/api/api-sozlesmesi.md` ve rota erişim testindeki uç listesi kaynak alınabilir.

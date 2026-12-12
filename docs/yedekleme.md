@@ -45,7 +45,7 @@ DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office \
 
 Buradaki `localhost`, kapsayıcının kendi içindeki PostgreSQL'dir. Servis adı (`db`) ve kullanıcı bilgileri `docker-compose.yml` ile aynıdır.
 
-> Bu Docker Compose biçimi prova ortamında **denenmedi** (ortamda Docker servisi yoktu; prova aynı makinedeki PostgreSQL 16 ile yapıldı, bkz. §5). İlk kullanımda bir kez elle çalıştırılıp kayıt dosyasında `BASARILI` satırı ve `pg_restore --list` ile dosyanın okunabildiği kontrol edilmelidir.
+Bu biçim denendi (§5.5): yedek alındı, geri yüklendi ve karşılaştırmada fark çıkmadı.
 
 ## 2. Zamanlama (günlük)
 
@@ -71,6 +71,8 @@ Bulut kurulumu Hafta 9'da yapılacak; zamanlama o sunucuda bu satırla kurulur v
 
 ## 4. Geri yükleme
 
+`restore-db.sh` ve `createdb` makinede PostgreSQL istemci araçlarını (`createdb`, `psql`, `pg_restore`, sürüm 16) gerektirir. Veritabanı Docker Compose ile çalışıyor ve makinede bu araçlar yoksa §4.1'deki komutlar kullanılır.
+
 1. Boş bir veritabanı oluşturun (var olan veritabanının üzerine yüklenmez):
 
    ```bash
@@ -94,10 +96,24 @@ Bulut kurulumu Hafta 9'da yapılacak; zamanlama o sunucuda bu satırla kurulur v
 
 4. Uygulamanın `.env` dosyasında `DATABASE_URL`'i geri yüklenen veritabanına çevirip arka ucu başlatın, giriş yapın. Göç geçmişi (`_prisma_migrations`) yedekte olduğu için `npx prisma migrate status` "Database schema is up to date" demelidir.
 
+### 4.1 Docker Compose ortamında (makinede PostgreSQL araçları olmadan)
+
+Araçlar kapsayıcının içinde çalışır; yedek dosyası standart girdiden verilir:
+
+```bash
+docker compose exec -T db createdb -U aos smart_office_restore
+```
+
+```bash
+docker compose exec -T db pg_restore -U aos -d smart_office_restore --no-owner --exit-on-error < backups/smart_office-20261212-031500.dump
+```
+
+Bu yolda `restore-db.sh`'nin "hedef boş mu" denetimi yoktur: hedef veritabanının yeni oluşturulduğundan emin olun.
+
 ## 5. Geri yükleme provası
 
 **Tarih:** 12 Aralık 2026, 12:19 UTC (15:19 İstanbul)
-**Ortam:** Yerel geliştirme kapsayıcısı, Ubuntu 24.04, PostgreSQL 16.15, `pg_dump`/`pg_restore` 16.15. Docker yoktu; veritabanı aynı makinede çalışıyordu.
+**Ortam:** Yerel geliştirme kapsayıcısı, Ubuntu 24.04, PostgreSQL 16.15, `pg_dump`/`pg_restore` 16.15. §5.1–5.4 aynı makinedeki PostgreSQL ile, §5.5 Docker Compose ile yapıldı.
 **Kaynak:** `smart_office_load`, yük testinden ([`docs/test/yuk-testi.md`](test/yuk-testi.md)) sonra kalan sentetik veri (42 MB, 28 tablo). Prova öncesinde bu veritabanına bağlı arka uç durduruldu; böylece yedek ile karşılaştırma arasında zamanlanmış görevler veriyi değiştirmedi.
 
 ### 5.1 Yedek alma
@@ -179,4 +195,13 @@ Karşılaştırmanın farkı gerçekten yakaladığı da denendi. Hedefte bir de
 - REL-02: Yedek betiği ve kayıt dosyası çalışıyor. Kayıtta iki ardışık `BASARILI` satırı ve bir `HATA` satırı var. Günlük zamanlama (§2) bulut sunucusunda Hafta 9'da kurulacak; bu prova elle çalıştırıldı.
 - REL-03: Geri yükleme bir kez uygulandı. 28 tablonun satır sayıları ve içerik özetleri aynı çıktı ve uygulama geri yüklenen veriyle çalıştı.
 - Prova aynı makinede ve aynı PostgreSQL sürümüyle yapıldı. Başka bir sunucuya ya da farklı bir ana sürüme geri yükleme denenmedi.
-- Docker Compose biçimi (§1) denenmedi.
+- Docker Compose biçimi §5.5'te denendi.
+
+### 5.5 Docker Compose biçimi
+
+12 Aralık 2026, 12:44 UTC. Docker 29.9.3, `docker-compose.yml`'deki `db` servisi (`postgres:16`). Makinedeki PostgreSQL 5432 portunu kullandığı için servis ayrı bir proje adıyla (`-p aosyedek`) ve 55432 portuyla başlatıldı. Port dışında servis tanımı değiştirilmedi.
+
+1. Kapsayıcıdaki `smart_office` veritabanına §5.1'deki yedek yüklendi.
+2. `PG_DUMP="docker compose … exec -T db pg_dump"` ve kapsayıcı içi adres (`localhost:5432/smart_office`) ile `backup-db.sh`: `BASARILI`, 4 678 515 bayt.
+3. Bu yedek makinedeki boş bir veritabanına `restore-db.sh` ile geri yüklendi. `compare-db.js` (kapsayıcı ile makine): 28 tablo, 0 fark.
+4. Aynı yedek, makine araçları kullanılmadan, §4.1'deki komutlarla kapsayıcının içinde yeni bir veritabanına geri yüklendi. `compare-db.js`: 28 tablo, 0 fark.
