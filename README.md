@@ -16,7 +16,7 @@ Bulut tabanlı ziyaretçi, çalışan devam, kargo ve ofis rezervasyon yönetim 
 
 React (Vite) · Node.js / Express · PostgreSQL · Prisma · SMTP · Jest · Supertest · Playwright · k6 · Docker · GitHub Actions
 
-> Bildirimler arayüzde 60 saniyelik sorguyla gelir (K11). Socket.IO ve Firebase Cloud Messaging bağlanmadı; Hafta 7 sonunda özellik geliştirme durduğu için bağlanmayacak. Kullanılmayan `socket.io` paketi Hafta 8'de kaldırıldı (#153): kurulu ama bağlı olmayan paket, bağımlılık güvenlik uyarılarının da kaynağıydı. Uçtan uca testler Playwright ile (`e2e/`), yük testi k6 ile yapılır.
+> Bildirimler arayüzde 60 saniyelik sorguyla gelir (K11). Socket.IO ve Firebase Cloud Messaging bağlanmadı; Hafta 7 sonunda özellik geliştirme durduğu için bağlanmayacak. Kullanılmayan `socket.io` paketi Hafta 8'de kaldırıldı (#153): kurulu ama bağlı olmayan paket, bağımlılık güvenlik uyarılarının da kaynağıydı. Uçtan uca testler Playwright ile (`e2e/`), yük testi k6 ile yapılır (`loadtest/`).
 
 Mimari: **modüler monolit** (tek backend, tek veritabanı). Mobil için PWA/responsive web; native uygulama yok.
 
@@ -27,6 +27,7 @@ smart-office-aos/
 ├── backend/            # Express + Prisma
 ├── frontend/           # React
 ├── e2e/                # Uçtan uca testler (Playwright), bkz. docs/kurulum.md §5
+├── loadtest/           # Yük testi (k6) senaryosu ve veri hazırlığı, bkz. docs/test/yuk-testi.md
 ├── docs/               # SRS, UML, ER, API dokümanları
 ├── .github/workflows/  # CI/CD
 ├── docker-compose.yml

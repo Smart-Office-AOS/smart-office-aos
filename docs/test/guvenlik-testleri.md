@@ -72,12 +72,13 @@ Rol düzeyindeki erişim (oturumsuz 401, yanlış rol 403) bütün uç noktalar 
 | KVKK | `GET /api/data-requests/:id/export` | Talep sahibi; ADMIN | aynı test (başkası 404) |
 | Rapor | `GET /api/reports/summary?departmentId=` | Yönetici yalnızca kendi departmanı | `reports.int.test.js` › ADMIN departman filtresi (yöneticinin başka departmanı 404) |
 | Rapor | `GET /api/reports/:type/export?departmentId=` | aynı | `reports.int.test.js` › yönetici başka departman için dışa aktarma isteyemez (**H8-6'da eklendi**; kapsam kontrolü kaldırılınca 200) |
+| Departman | `GET /api/departments/:id` | ADMIN; departman yöneticisi yalnızca yönettiği departman | `departmentService.test.js` › DEPT_MANAGER yönettiği departmanı görebilmeli; başka departman 404 (servis düzeyinde, rol kapsamı `routeAccess.int.test.js`) |
 | Acil durum | `PATCH /api/emergencies/:id/people/:personId` | Kişi o olayın listesinde olmalı | `emergency.int.test.js` › başka (kapanmış) olaydaki kişinin kimliği açık olayda kullanılamaz (**H8-6'da eklendi**; olay şartı kaldırılınca 200) |
 
-Yalnızca rol gerektiren (sahiplik kavramı olmayan) kimlikli uçlar: `users/:id*` ve `departments/:id*` (ADMIN), `resources/:id` değiştirme (ADMIN), `parcels/:id/*` ve `attendance/:id/review` (resepsiyon, ADMIN), `emergencies/:id`, `/end`, `/report` (rol tablosuna göre), `data-requests/:id/decide` (ADMIN). Bunların rol kapsamı `routeAccess.int.test.js` ile doğrulanır.
+Yalnızca rol gerektiren (sahiplik kavramı olmayan) kimlikli uçlar: `users/:id*` ve `departments/:id` değiştirme uçları (ADMIN), `resources/:id` değiştirme (ADMIN), `parcels/:id/*` ve `attendance/:id/review` (resepsiyon, ADMIN), `emergencies/:id`, `/end`, `/report` (rol tablosuna göre), `data-requests/:id/decide` (ADMIN). Bunların rol kapsamı `routeAccess.int.test.js` ile doğrulanır.
 
 ## 6. Bilinen sınırlar
 
 - **Rol değişikliği:** roller erişim belirtecinden okunur. Bir kullanıcının rolü kaldırılırsa eski belirteç en çok 15 dakika eski rolle çalışır. Hesabın pasife alınması (B1) hemen etkilidir. Rolleri de her istekte veritabanından okumak bu haftanın kapsamı dışında bırakıldı.
-- **Her istekte bir sorgu:** B1 düzeltmesi korumalı her istekte kullanıcı tablosuna birincil anahtarla bir sorgu ekler. Etkisi H8-7 yük testinde ölçülür.
+- **Her istekte bir sorgu:** B1 düzeltmesi korumalı her istekte kullanıcı tablosuna birincil anahtarla bir sorgu ekler. [Yük testi](yuk-testi.md) sonuçları bu sorguyu içerir.
 - **Claude Security taraması:** taramanın bu oturumda çalışması için gereken Workflow aracı yoktu; otomatik tarama yapılmadı. Bu belgedeki bulgular el ile yazılan testlerden çıktı.
