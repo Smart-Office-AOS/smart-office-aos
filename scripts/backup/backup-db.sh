@@ -35,7 +35,7 @@ log() { # sonuc mesaj boyut
   ended="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   size="${3:-0}"
   # Mesajdaki virgül ve satır sonları CSV'yi bozmasın; parola içerebilecek bağlantı adresi yazılmaz.
-  echo "$STARTED,$ended,$DB_NAME,$(basename "$FILE"),$size,$1,$(echo "$2" | tr ',\n' '; ' | cut -c1-300)" >> "$LOG"
+  echo "$STARTED,$ended,$DB_NAME,$(basename "$FILE"),$size,$1,$(printf '%s' "$2" | tr ',\n' '; ' | cut -c1-300)" >> "$LOG"
 }
 
 # Çıktı stdout'tan alınır: PG_DUMP="docker compose exec -T db pg_dump" ile de aynı komut çalışır.
