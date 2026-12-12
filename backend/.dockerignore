@@ -1,0 +1,14 @@
+# İmaja girmeyenler (H9-1, #165)
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+tests
+coverage
+jest.integration.config.js
+*.md
+Dockerfile
+.dockerignore
+# Geliştirme seed'i bilinen test parolalarını ve geliştirme kiosk anahtarını içerir.
+prisma/seed.js
