@@ -139,6 +139,40 @@ Aynı görev, davetsiz ziyaretçinin kaydı, iki yolla yapılır ve süresi öl�
 
 Kâğıt formda resepsiyonun ev sahibine haber vermesi gibi sonraki adımlar süreye dahil değildir; raporda bu sınır belirtilir.
 
+**Basılı form (A6 kâğıt yolu):** Aşağıdaki form katılımcı sayısı kadar basılır. Üstteki katılımcı kodu moderatör tarafından yazılır; form rapora eklenmez, yalnızca süre ve hata sayısı gözlem formuna geçirilir.
+
+```
+                    ZİYARETÇİ KAYIT DEFTERİ                Katılımcı: K__
+
+Ad soyad            : ________________________________________________
+Telefon             : ________________________________________________
+E-posta             : ________________________________________________
+Ziyaret edilen kişi : ________________________________________________
+Ziyaret nedeni      : ________________________________________________
+Giriş saati         : ____ : ____
+İmza                : ____________________
+
+[ ] KVKK aydınlatma metnini okudum.   [ ] İSG bilgilendirmesini okudum.
+```
+
+KVKK ve İSG kutuları kiosktaki onay adımının kâğıttaki karşılığıdır; metinler kâğıt yolunda da masada basılı durur ve okunması süreye dahildir.
+
+### A7. Sonuçların girilmesi ve hesaplanması
+
+Gözlem formları oturumdan sonra üç CSV dosyasına geçirilir. Boş şablonlar [`scripts/usability/sablon/`](../../scripts/usability/sablon/) klasöründedir; bir klasöre kopyalanıp doldurulur. Excel'de noktalı virgülle kaydetmek de olur.
+
+| Dosya | Sütunlar | Değerler |
+|---|---|---|
+| `katilimcilar.csv` | `kod,rol,yas_araligi,sus1…sus10` | kod `K01` biçimi; rol `calisan`, `yonetici`, `resepsiyon`, `admin`, `ziyaretci`; yaş `18-24`, `25-34`, `35-44`, `45+`; SUS maddeleri 1–5, boş bırakılan madde boş hücre |
+| `gorevler.csv` | `kod,gorev,basari,sure_sn,hata` | görev `G1`…`G10`; başarı `B`, `Y`, `X`; süre ve hata tam sayı |
+| `kagit.csv` | `kod,once,kagit_sure_sn,kagit_hata,sistem_sure_sn,sistem_hata` | `once`: `kagit` ya da `sistem` |
+
+```bash
+node scripts/usability/sus-ozet.js <klasör>
+```
+
+Betik satırları denetler. Hatalı satır varsa dosya adı ve satır numarasıyla bildirir ve tablo yazmaz. Hata yoksa B2–B5 tablolarını Markdown olarak yazar; tablolar rapora olduğu gibi kopyalanır, elle sayı yazılmaz. SUS, A4'teki formülle hesaplanır. Standart sapma örneklem standart sapmasıdır (n − 1). Boş maddesi olan katılımcının SUS'u hesaplanmaz ve ayrıca listelenir. A6 sırasına uymayan satırlar ile 15'ten az katılımcı uyarı olarak gösterilir. Betiğin testleri: `node --test scripts/usability/sus-ozet.test.js`.
+
 ---
 
 ## B. Rapor (oturumlardan sonra doldurulacak)
