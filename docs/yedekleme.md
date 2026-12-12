@@ -52,9 +52,10 @@ Bu biçim denendi (§5.5): yedek alındı, geri yüklendi ve karşılaştırmada
 Sunucuda `crontab -e` ile her gece 03:15'te (Türkiye saati sunucu saatine göre ayarlanır):
 
 ```cron
-15 3 * * * cd /opt/smart-office-aos && DATABASE_URL=postgresql://aos:PAROLA@localhost:5432/smart_office bash scripts/backup/backup-db.sh >> backups/cron.log 2>&1
+15 3 * * * cd /opt/smart-office-aos && mkdir -p backups && DATABASE_URL=postgresql://aos:PAROLA@localhost:5432/smart_office bash scripts/backup/backup-db.sh >> backups/cron.log 2>&1
 ```
 
+- `mkdir -p backups` gerekli: çıktı yönlendirmesi (`>> backups/cron.log`) betikten önce açılır, klasör yoksa komut hiç çalışmaz.
 - Parola crontab'a yazılmak istenmiyorsa PostgreSQL'in `~/.pgpass` dosyası kullanılır (izin `600`) ve adresten parola çıkarılır.
 - Docker Compose kurulumunda aynı satıra `PG_DUMP="docker compose exec -T db pg_dump"` eklenir.
 - Kayıt dosyası haftalık kontrol edilir: son satır `BASARILI` değilse ya da son satırın tarihi bir günden eskiyse yedek alınmamıştır.

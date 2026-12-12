@@ -18,7 +18,7 @@ PERF-01, 30–40 eşzamanlı kullanıcıyla yanıt süresi, hata oranı ve kayna
 | Makine | Bulut geliştirme kapsayıcısı: Intel Xeon @ 2,30 GHz, 4 vCPU, 16 GB RAM |
 | İşletim sistemi | Ubuntu 24.04.5, çekirdek 6.18 |
 | Yazılım | Node.js 22.23.5, PostgreSQL 16.15, Prisma 6.19.3, Express 5.3.0, k6 1.4.2 |
-| Uygulama kodu | `backend/src` commit `cde62e0` ile aynı (sonraki commit'ler yalnızca belge ve betik) |
+| Uygulama kodu | Ölçüm `cde62e0` koduyla yapıldı. Sonraki tek kod değişikliği (`8596d71`, sayfalı listelerde `id` ile sıralama) kullanıcı listesi, KVKK talepleri ve acil durum geçmişi uçlarını etkiler; bunların hiçbiri senaryoda yok |
 | Arka uç | `NODE_ENV=production`, tek Node süreci, Prisma bağlantı havuzu varsayılan (9 bağlantı, `num_cpus × 2 + 1`) |
 | E-posta | Davet e-postaları yerel Mailpit'e (SMTP 1025) gitti; dışarı posta gönderilmedi |
 | Hız sınırı | `LOGIN_RATE_LIMIT=100000`. Bütün sanal kullanıcılar aynı IP'den (127.0.0.1) geldiği için yükseltildi; giriş sınırı zaten yalnızca başarısız denemeleri sayar. Senaryodaki diğer uçlarda hız sınırı yok |
@@ -215,7 +215,7 @@ k6'yı kurun ([kurulum belgesi](https://grafana.com/docs/k6/latest/set-up/instal
 curl -sL https://github.com/grafana/k6/releases/download/v1.4.2/k6-v1.4.2-linux-amd64.tar.gz | tar xz
 ```
 
-Koşular (her biri 5 dakika; `run.sh` her koşudan önce yeni QR kodları üretir):
+Koşular (her biri 5 dakika, bu sırayla; `run.sh` her koşudan önce yeni QR kodları üretir):
 
 ```bash
 K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 30 vu30-1 5m
@@ -223,6 +223,14 @@ K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 30 vu30-1 5m
 
 ```bash
 K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 40 vu40-1 5m
+```
+
+```bash
+K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 30 vu30-2 5m
+```
+
+```bash
+K6=./k6-v1.4.2-linux-amd64/k6 bash loadtest/run.sh 40 vu40-2 5m
 ```
 
 Tablolar:

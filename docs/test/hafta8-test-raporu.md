@@ -24,7 +24,7 @@ H8-9 ve H8-10 açık kalır. İkisi de insan katılımı gerektiriyor: 15–20 g
 
 ## 2. Otomatik testler
 
-Son çalıştırma: 12 Aralık 2026, dalın son hâli (`39c6076` ve bu rapor). PostgreSQL 16.15, Node.js 22.23.5.
+Son çalıştırma: 12 Aralık 2026, `8596d71` (yerel). Aynı commit'te CI'daki dört iş de (backend birim, backend entegrasyon, frontend, e2e) başarılı. PostgreSQL 16.15, Node.js 22.23.5.
 
 | Tür | Araç | Dosya | Test | Sonuç | Hafta 7 sonu |
 |---|---|---:|---:|---|---|

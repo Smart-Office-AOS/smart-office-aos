@@ -2,7 +2,7 @@
 
 Bu belge [#157](https://github.com/Smart-Office-AOS/smart-office-aos/issues/157) kapsamında eklenen güvenlik testlerini, sahiplik (IDOR) kapsamının tamamını ve bulunup düzeltilen açıkları toplar. Var olan testler tekrar yazılmadı; tabloda var olan test dosyası gösterilir.
 
-Testler yerelde `DATABASE_URL=…/smart_office_test npx jest -c jest.integration.config.js --runInBand` ile çalışır (PostgreSQL 16). Sonuç: birim 400/400, entegrasyon 219/219 (Hafta 8 öncesi 193).
+Testler yerelde `DATABASE_URL=…/smart_office_test npx jest -c jest.integration.config.js --runInBand` ile çalışır (PostgreSQL 16). Sonuç (H8-6 sonunda): birim 400/400, entegrasyon 219/219 (Hafta 8 öncesi 193). Hafta 8 sonundaki sayılar [Hafta 8 test raporunda](hafta8-test-raporu.md).
 
 ## 1. Bulunan ve düzeltilen açıklar
 
