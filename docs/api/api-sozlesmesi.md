@@ -76,7 +76,7 @@ Authorization: Bearer <accessToken>
 | HTTP | Ne zaman |
 |---:|---|
 | 400 | Gövde ya da sorgu geçersiz; iş kuralına aykırı girdi (ör. geçmiş tarih) |
-| 401 | Token yok, geçersiz ya da süresi dolmuş; yanlış e-posta/parola |
+| 401 | Token yok, geçersiz ya da süresi dolmuş; token sahibinin hesabı pasif ya da silinmiş (her istekte veritabanından bakılır, AUTH-10); yanlış e-posta/parola |
 | 403 | Kimlik doğrulandı ama rol yetmiyor; CSRF kontrolünden geçmeyen istek |
 | 404 | Kayıt yok **ya da kullanıcının görme yetkisi yok** (başkasının ziyareti 403 değil 404 döner) |
 | 409 | Durum çakışması: geçersiz sıra, kullanılmış QR, yinelenen kayıt, son ADMIN koruması, eşzamanlı işlem çakışması |

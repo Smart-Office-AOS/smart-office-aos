@@ -7,6 +7,7 @@ jest.mock('../src/config/jwt', () => ({
 }));
 
 const { jwt } = require('../src/config/jwt');
+const accountStatus = require('../src/services/accountStatus');
 
 const {
   authenticateToken,
@@ -32,23 +33,23 @@ describe('Authentication Middleware Tests', () => {
   });
 
   describe('authenticateToken', () => {
-    test('Token yoksa 401 dönmeli', () => {
-      authenticateToken(req, res, next);
+    test('Token yoksa 401 dönmeli', async () => {
+      await authenticateToken(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
       expect(next).not.toHaveBeenCalled();
     });
 
-    test('Bearer formatı yoksa 401 dönmeli', () => {
+    test('Bearer formatı yoksa 401 dönmeli', async () => {
       req.headers.authorization = 'InvalidToken';
 
-      authenticateToken(req, res, next);
+      await authenticateToken(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
       expect(next).not.toHaveBeenCalled();
     });
 
-    test('Geçerli token kabul edilmeli', () => {
+    test('Geçerli token kabul edilmeli', async () => {
       req.headers.authorization = 'Bearer valid-token';
 
       jwt.verify.mockReturnValue({
@@ -57,7 +58,7 @@ describe('Authentication Middleware Tests', () => {
         roles: ['ADMIN'],
       });
 
-      authenticateToken(req, res, next);
+      await authenticateToken(req, res, next);
 
       expect(req.user).toEqual({
         id: 'user-123',
@@ -68,14 +69,14 @@ describe('Authentication Middleware Tests', () => {
       expect(next).toHaveBeenCalledTimes(1);
     });
 
-    test('Geçersiz token 401 dönmeli', () => {
+    test('Geçersiz token 401 dönmeli', async () => {
       req.headers.authorization = 'Bearer invalid-token';
 
       jwt.verify.mockImplementation(() => {
         throw new Error('Invalid token');
       });
 
-      authenticateToken(req, res, next);
+      await authenticateToken(req, res, next);
 
       expect(res.status).toHaveBeenCalledWith(401);
       expect(res.json).toHaveBeenCalledWith({
@@ -85,7 +86,7 @@ describe('Authentication Middleware Tests', () => {
       expect(next).not.toHaveBeenCalled();
     });
 
-    test('Roller bulunmayan token boş rol listesi oluşturmalı', () => {
+    test('Roller bulunmayan token boş rol listesi oluşturmalı', async () => {
       req.headers.authorization = 'Bearer valid-token';
 
       jwt.verify.mockReturnValue({
@@ -93,10 +94,34 @@ describe('Authentication Middleware Tests', () => {
         email: 'employee@test.com',
       });
 
-      authenticateToken(req, res, next);
+      await authenticateToken(req, res, next);
 
       expect(req.user.roles).toEqual([]);
       expect(next).toHaveBeenCalledTimes(1);
+    });
+    test('Pasif ya da silinmiş kullanıcının geçerli tokenı 401 dönmeli (AUTH-10)', async () => {
+      req.headers.authorization = 'Bearer valid-token';
+      jwt.verify.mockReturnValue({ sub: 'user-789', email: 'pasif@test.com', roles: ['EMPLOYEE'] });
+      accountStatus.isActive.mockResolvedValueOnce(false);
+
+      await authenticateToken(req, res, next);
+
+      expect(accountStatus.isActive).toHaveBeenCalledWith('user-789');
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(req.user).toBeUndefined();
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    test('Hesap durumu okunamazsa hata bir sonraki katmana iletilmeli, istek geçmemeli', async () => {
+      req.headers.authorization = 'Bearer valid-token';
+      jwt.verify.mockReturnValue({ sub: 'user-789', roles: [] });
+      const failure = new Error('veritabanı yok');
+      accountStatus.isActive.mockRejectedValueOnce(failure);
+
+      await authenticateToken(req, res, next);
+
+      expect(next).toHaveBeenCalledWith(failure);
+      expect(req.user).toBeUndefined();
     });
   });
 
