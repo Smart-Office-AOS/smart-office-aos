@@ -11,9 +11,12 @@ info:
 
     **Kaynaklar.** Yol, yöntem ve roller uygulamanın kendisinden çıkarıldı (`app.js`'te bağlı yönlendiriciler ve
     `routeAccess.int.test.js` yetki taraması). İstek gövdeleri ve sorgu parametreleri route dosyalarındaki Zod
-    şemalarından üretildi. Yanıt şemaları entegrasyon testlerinin gerçek yanıtlarından çıkarıldı; örneklerde yalnızca
-    `null` görülen alanların türü Prisma şemasından alındı. `backend/tests/openapi.test.js` bu dosyadaki uç listesini
-    uygulamanınkiyle karşılaştırır.
+    şemalarından üretildi. Yanıt şemaları entegrasyon testlerinin gerçek yanıtlarından (örneklerden) çıkarıldı: yanıt
+    şemalarındaki `required`, o alanın gözlenen bütün örneklerde bulunduğunu söyler ve tek örneği olan uçlarda kesin bir
+    sözleşme değildir. Örneklerde yalnızca `null` görülen alanların türü Prisma şemasından alındı; Prisma'da isteğe
+    bağlı olan aynı adlı alanlar örneklerde hep dolu görülse de `null` alabilir diye yazıldı. Durum alanlarının değer
+    listeleri ve iş kuralları sözleşmededir. `backend/tests/openapi.test.js` bu dosyadaki uç listesini uygulamanınkiyle
+    karşılaştırır.
 
 
     **Kimlik doğrulama.** Korumalı uçlar `Authorization: Bearer <accessToken>` ister (`bearerAuth`). Erişim belirteci 15
@@ -89,10 +92,10 @@ paths:
                     properties:
                       accessToken: { type: string }
                       user:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           firstName: { type: string }
                           lastName: { type: string }
                           roles:
@@ -257,7 +260,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      email: { type: string }
+                      email: { type: [ string, "null" ] }
                       firstName: { type: string }
                       lastName: { type: string }
                       roles:
@@ -285,7 +288,7 @@ paths:
                   data:
                     type: object
                     properties:
-                      userId: { type: string, format: uuid }
+                      userId: { type: [ string, "null" ], format: uuid }
                       roles:
                         type: array
                         items: { type: string }
@@ -326,7 +329,7 @@ paths:
                       type: object
                       properties:
                         id: { type: string, format: uuid }
-                        email: { type: string }
+                        email: { type: [ string, "null" ] }
                         firstName: { type: string }
                         lastName: { type: string }
                         phone: { type: [ string, "null" ] }
@@ -393,7 +396,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      email: { type: string }
+                      email: { type: [ string, "null" ] }
                       firstName: { type: string }
                       lastName: { type: string }
                       phone: { type: [ string, "null" ] }
@@ -433,12 +436,12 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      email: { type: string }
+                      email: { type: [ string, "null" ] }
                       firstName: { type: string }
                       lastName: { type: string }
                       phone: { type: [ string, "null" ] }
                       status: { type: string }
-                      emailVerifiedAt: { type: string, format: date-time }
+                      emailVerifiedAt: { type: [ string, "null" ], format: date-time }
                       roles:
                         type: array
                         items: { type: string }
@@ -461,7 +464,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -491,7 +494,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      email: { type: string }
+                      email: { type: [ string, "null" ] }
                       firstName: { type: string }
                       lastName: { type: string }
                       phone: { type: [ string, "null" ] }
@@ -542,12 +545,12 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      email: { type: string }
+                      email: { type: [ string, "null" ] }
                       firstName: { type: string }
                       lastName: { type: string }
                       phone: { type: [ string, "null" ] }
                       status: { type: string }
-                      emailVerifiedAt: { type: string, format: date-time }
+                      emailVerifiedAt: { type: [ string, "null" ], format: date-time }
                       roles:
                         type: array
                         items: { type: string }
@@ -596,12 +599,12 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      email: { type: string }
+                      email: { type: [ string, "null" ] }
                       firstName: { type: string }
                       lastName: { type: string }
                       phone: { type: [ string, "null" ] }
                       status: { type: string }
-                      emailVerifiedAt: { type: string, format: date-time }
+                      emailVerifiedAt: { type: [ string, "null" ], format: date-time }
                       roles:
                         type: array
                         items: { type: string }
@@ -682,7 +685,7 @@ paths:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
                             lastName: { type: string }
-                            email: { type: string }
+                            email: { type: [ string, "null" ] }
                           required: [ id, firstName, lastName, email ]
                         memberCount: { type: integer }
                         createdAt: { type: string, format: date-time }
@@ -734,7 +737,7 @@ paths:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, email ]
                       memberCount: { type: integer }
                       createdAt: { type: string, format: date-time }
@@ -770,12 +773,12 @@ paths:
                       name: { type: string }
                       isActive: { type: boolean }
                       manager:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, email ]
                       memberCount: { type: integer }
                       createdAt: { type: string, format: date-time }
@@ -796,7 +799,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -825,7 +828,7 @@ paths:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, email ]
                       memberCount: { type: integer }
                       createdAt: { type: string, format: date-time }
@@ -875,12 +878,12 @@ paths:
                       name: { type: string }
                       isActive: { type: boolean }
                       manager:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, email ]
                       memberCount: { type: integer }
                       createdAt: { type: string, format: date-time }
@@ -1071,7 +1074,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      visitorId: { type: string, format: uuid }
+                      visitorId: { type: [ string, "null" ], format: uuid }
                       hostId: { type: string, format: uuid }
                       source: { type: string }
                       purpose: { type: string }
@@ -1083,11 +1086,11 @@ paths:
                       createdAt: { type: string, format: date-time }
                       updatedAt: { type: string, format: date-time }
                       visitor:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           fullName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           phone: { type: [ string, "null" ] }
                           company: { type: [ string, "null" ] }
                           anonymizedAt: { type: [ string, "null" ], format: date-time }
@@ -1099,14 +1102,14 @@ paths:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           departmentId: { type: [ string, "null" ], format: uuid }
                         required: [ id, firstName, lastName, email, departmentId ]
                       invitation:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitId: { type: string, format: uuid }
+                          visitId: { type: [ string, "null" ], format: uuid }
                           status: { type: string }
                           sentAt: { type: [ string, "null" ], format: date-time }
                           resendCount: { type: integer }
@@ -1179,7 +1182,7 @@ paths:
                       type: object
                       properties:
                         id: { type: string, format: uuid }
-                        visitorId: { type: string, format: uuid }
+                        visitorId: { type: [ string, "null" ], format: uuid }
                         hostId: { type: string, format: uuid }
                         source: { type: string }
                         purpose: { type: string }
@@ -1191,11 +1194,11 @@ paths:
                         createdAt: { type: string, format: date-time }
                         updatedAt: { type: string, format: date-time }
                         visitor:
-                          type: object
+                          type: [ object, "null" ]
                           properties:
                             id: { type: string, format: uuid }
                             fullName: { type: string }
-                            email: { type: string }
+                            email: { type: [ string, "null" ] }
                             phone: { type: [ string, "null" ] }
                             company: { type: [ string, "null" ] }
                             anonymizedAt: { type: [ string, "null" ], format: date-time }
@@ -1207,14 +1210,14 @@ paths:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
                             lastName: { type: string }
-                            email: { type: string }
+                            email: { type: [ string, "null" ] }
                             departmentId: { type: [ string, "null" ], format: uuid }
                           required: [ id, firstName, lastName, email, departmentId ]
                         invitation:
-                          type: object
+                          type: [ object, "null" ]
                           properties:
                             id: { type: string, format: uuid }
-                            visitId: { type: string, format: uuid }
+                            visitId: { type: [ string, "null" ], format: uuid }
                             status: { type: string }
                             sentAt: { type: [ string, "null" ], format: date-time }
                             resendCount: { type: integer }
@@ -1273,7 +1276,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      visitorId: { type: string, format: uuid }
+                      visitorId: { type: [ string, "null" ], format: uuid }
                       hostId: { type: string, format: uuid }
                       source: { type: string }
                       purpose: { type: string }
@@ -1285,11 +1288,11 @@ paths:
                       createdAt: { type: string, format: date-time }
                       updatedAt: { type: string, format: date-time }
                       visitor:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           fullName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           phone: { type: [ string, "null" ] }
                           company: { type: [ string, "null" ] }
                           anonymizedAt: { type: [ string, "null" ], format: date-time }
@@ -1301,14 +1304,14 @@ paths:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           departmentId: { type: [ string, "null" ], format: uuid }
                         required: [ id, firstName, lastName, email, departmentId ]
                       invitation:
                         type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitId: { type: string, format: uuid }
+                          visitId: { type: [ string, "null" ], format: uuid }
                           status: { type: string }
                           sentAt: { type: [ string, "null" ], format: date-time }
                           resendCount: { type: integer }
@@ -1334,11 +1337,11 @@ paths:
                                 type: object
                                 properties:
                                   id: { type: string, format: uuid }
-                                  scannedById: { type: string, format: uuid }
+                                  scannedById: { type: [ string, "null" ], format: uuid }
                                   scanType: { type: string }
                                   result: { type: string }
-                                  reason: { type: string }
-                                  ipAddress: { type: string }
+                                  reason: { type: [ string, "null" ] }
+                                  ipAddress: { type: [ string, "null" ] }
                                   createdAt: { type: string, format: date-time }
                                 required: [ id, scannedById, scanType, result, reason, ipAddress, createdAt ]
                           required: [ id, type, status, validFrom, validUntil, usedAt, revokedAt, createdAt, scanLogs ]
@@ -1389,7 +1392,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      visitorId: { type: string, format: uuid }
+                      visitorId: { type: [ string, "null" ], format: uuid }
                       hostId: { type: string, format: uuid }
                       source: { type: string }
                       purpose: { type: string }
@@ -1401,11 +1404,11 @@ paths:
                       createdAt: { type: string, format: date-time }
                       updatedAt: { type: string, format: date-time }
                       visitor:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           fullName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           phone: { type: [ string, "null" ] }
                           company: { type: [ string, "null" ] }
                           anonymizedAt: { type: [ string, "null" ], format: date-time }
@@ -1417,14 +1420,14 @@ paths:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           departmentId: { type: [ string, "null" ], format: uuid }
                         required: [ id, firstName, lastName, email, departmentId ]
                       invitation:
                         type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitId: { type: string, format: uuid }
+                          visitId: { type: [ string, "null" ], format: uuid }
                           status: { type: string }
                           sentAt: { type: [ string, "null" ], format: date-time }
                           resendCount: { type: integer }
@@ -1476,12 +1479,12 @@ paths:
                   data:
                     type: object
                     properties:
-                      visitId: { type: string, format: uuid }
+                      visitId: { type: [ string, "null" ], format: uuid }
                       invitation:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitId: { type: string, format: uuid }
+                          visitId: { type: [ string, "null" ], format: uuid }
                           status: { type: string }
                           sentAt: { type: [ string, "null" ], format: date-time }
                           resendCount: { type: integer }
@@ -1528,22 +1531,22 @@ paths:
                     type: object
                     properties:
                       visit:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitorId: { type: string, format: uuid }
+                          visitorId: { type: [ string, "null" ], format: uuid }
                           hostId: { type: string, format: uuid }
                           source: { type: string }
                           purpose: { type: string }
                           scheduledStart: { type: string, format: date-time }
                           scheduledEnd: { type: string, format: date-time }
                           status: { type: string }
-                          checkedInAt: { type: string, format: date-time }
+                          checkedInAt: { type: [ string, "null" ], format: date-time }
                           checkedOutAt: { type: [ string, "null" ], format: date-time }
                           createdAt: { type: string, format: date-time }
                           updatedAt: { type: string, format: date-time }
                           visitor:
-                            type: object
+                            type: [ object, "null" ]
                             properties:
                               id: { type: string, format: uuid }
                               fullName: { type: string }
@@ -1559,14 +1562,14 @@ paths:
                               id: { type: string, format: uuid }
                               firstName: { type: string }
                               lastName: { type: string }
-                              email: { type: string }
+                              email: { type: [ string, "null" ] }
                               departmentId: { type: [ string, "null" ], format: uuid }
                             required: [ id, firstName, lastName, email, departmentId ]
                           invitation:
                             type: [ object, "null" ]
                             properties:
                               id: { type: string, format: uuid }
-                              visitId: { type: string, format: uuid }
+                              visitId: { type: [ string, "null" ], format: uuid }
                               status: { type: string }
                               sentAt: { type: [ string, "null" ], format: date-time }
                               resendCount: { type: integer }
@@ -1629,26 +1632,26 @@ paths:
                     type: object
                     properties:
                       visit:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitorId: { type: string, format: uuid }
+                          visitorId: { type: [ string, "null" ], format: uuid }
                           hostId: { type: string, format: uuid }
                           source: { type: string }
                           purpose: { type: string }
                           scheduledStart: { type: string, format: date-time }
                           scheduledEnd: { type: string, format: date-time }
                           status: { type: string }
-                          checkedInAt: { type: string, format: date-time }
+                          checkedInAt: { type: [ string, "null" ], format: date-time }
                           checkedOutAt: { type: [ string, "null" ], format: date-time }
                           createdAt: { type: string, format: date-time }
                           updatedAt: { type: string, format: date-time }
                           visitor:
-                            type: object
+                            type: [ object, "null" ]
                             properties:
                               id: { type: string, format: uuid }
                               fullName: { type: string }
-                              email: { type: string }
+                              email: { type: [ string, "null" ] }
                               phone: { type: [ string, "null" ] }
                               company: { type: [ string, "null" ] }
                               anonymizedAt: { type: [ string, "null" ], format: date-time }
@@ -1660,14 +1663,14 @@ paths:
                               id: { type: string, format: uuid }
                               firstName: { type: string }
                               lastName: { type: string }
-                              email: { type: string }
+                              email: { type: [ string, "null" ] }
                               departmentId: { type: [ string, "null" ], format: uuid }
                             required: [ id, firstName, lastName, email, departmentId ]
                           invitation:
                             type: [ object, "null" ]
                             properties:
                               id: { type: string, format: uuid }
-                              visitId: { type: string, format: uuid }
+                              visitId: { type: [ string, "null" ], format: uuid }
                               status: { type: string }
                               sentAt: { type: [ string, "null" ], format: date-time }
                               resendCount: { type: integer }
@@ -1734,22 +1737,22 @@ paths:
                     type: object
                     properties:
                       visit:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
-                          visitorId: { type: string, format: uuid }
+                          visitorId: { type: [ string, "null" ], format: uuid }
                           hostId: { type: string, format: uuid }
                           source: { type: string }
                           purpose: { type: string }
                           scheduledStart: { type: string, format: date-time }
                           scheduledEnd: { type: string, format: date-time }
                           status: { type: string }
-                          checkedInAt: { type: string, format: date-time }
+                          checkedInAt: { type: [ string, "null" ], format: date-time }
                           checkedOutAt: { type: [ string, "null" ], format: date-time }
                           createdAt: { type: string, format: date-time }
                           updatedAt: { type: string, format: date-time }
                           visitor:
-                            type: object
+                            type: [ object, "null" ]
                             properties:
                               id: { type: string, format: uuid }
                               fullName: { type: string }
@@ -1765,14 +1768,14 @@ paths:
                               id: { type: string, format: uuid }
                               firstName: { type: string }
                               lastName: { type: string }
-                              email: { type: string }
+                              email: { type: [ string, "null" ] }
                               departmentId: { type: [ string, "null" ], format: uuid }
                             required: [ id, firstName, lastName, email, departmentId ]
                           invitation:
                             type: [ object, "null" ]
                             properties:
                               id: { type: string, format: uuid }
-                              visitId: { type: string, format: uuid }
+                              visitId: { type: [ string, "null" ], format: uuid }
                               status: { type: string }
                               sentAt: { type: [ string, "null" ], format: date-time }
                               resendCount: { type: integer }
@@ -1827,7 +1830,7 @@ paths:
                           type: object
                           properties:
                             id: { type: string, format: uuid }
-                            visitorId: { type: string, format: uuid }
+                            visitorId: { type: [ string, "null" ], format: uuid }
                             hostId: { type: string, format: uuid }
                             source: { type: string }
                             purpose: { type: string }
@@ -1839,11 +1842,11 @@ paths:
                             createdAt: { type: string, format: date-time }
                             updatedAt: { type: string, format: date-time }
                             visitor:
-                              type: object
+                              type: [ object, "null" ]
                               properties:
                                 id: { type: string, format: uuid }
                                 fullName: { type: string }
-                                email: { type: string }
+                                email: { type: [ string, "null" ] }
                                 phone: { type: [ string, "null" ] }
                                 company: { type: [ string, "null" ] }
                                 anonymizedAt: { type: [ string, "null" ], format: date-time }
@@ -1855,7 +1858,7 @@ paths:
                                 id: { type: string, format: uuid }
                                 firstName: { type: string }
                                 lastName: { type: string }
-                                email: { type: string }
+                                email: { type: [ string, "null" ] }
                               required: [ id, firstName, lastName, email ]
                           required:
                             [
@@ -1876,8 +1879,18 @@ paths:
                             ]
                     required: [ visits ]
                 required: [ success, data ]
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+          description: Ziyaretçi adı, e-postası, şirketi ya da ev sahibinin adında arar.
+        - name: status
+          in: query
+          schema: { type: string, enum: [ PLANNED, CHECKED_IN, CHECKED_OUT, CANCELLED, EXPIRED ] }
+          description: Geçersiz değer `400 INVALID_STATUS` döner.
   /reception/hosts:
     get:
       tags: [ reception ]
@@ -1968,7 +1981,7 @@ paths:
                           id: { type: string, format: uuid }
                           type: { type: string }
                           version: { type: string }
-                          title: { type: string }
+                          title: { type: [ string, "null" ] }
                           body: { type: string }
                           publishedAt: { type: string, format: date-time }
                         required: [ id, type, version, title, body, publishedAt ]
@@ -1978,7 +1991,7 @@ paths:
                           id: { type: string, format: uuid }
                           type: { type: string }
                           version: { type: string }
-                          title: { type: string }
+                          title: { type: [ string, "null" ] }
                           body: { type: string }
                           publishedAt: { type: string, format: date-time }
                         required: [ id, type, version, title, body, publishedAt ]
@@ -2014,6 +2027,11 @@ paths:
                 required: [ success, data ]
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+          description: Ev sahibi adında arar; ilk 60 karakter kullanılır.
   /kiosk/walk-ins:
     post:
       tags: [ kiosk ]
@@ -2136,9 +2154,9 @@ paths:
                       properties:
                         id: { type: string, format: uuid }
                         type: { type: string }
-                        title: { type: string }
+                        title: { type: [ string, "null" ] }
                         body: { type: string }
-                        link: { type: string }
+                        link: { type: [ string, "null" ] }
                         readAt: { type: [ string, "null" ], format: date-time }
                         createdAt: { type: string, format: date-time }
                       required: [ id, type, title, body, link, readAt, createdAt ]
@@ -2224,10 +2242,10 @@ paths:
                     properties:
                       id: { type: string, format: uuid }
                       type: { type: string }
-                      title: { type: string }
+                      title: { type: [ string, "null" ] }
                       body: { type: string }
-                      link: { type: string }
-                      readAt: { type: string, format: date-time }
+                      link: { type: [ string, "null" ] }
+                      readAt: { type: [ string, "null" ], format: date-time }
                       createdAt: { type: string, format: date-time }
                     required: [ id, type, title, body, link, readAt, createdAt ]
                 required: [ success, data ]
@@ -2308,10 +2326,10 @@ paths:
                           id: { type: string, format: uuid }
                           workDate: { type: string, format: date }
                           checkInAt: { type: string, format: date-time }
-                          checkOutAt: { type: string, format: date-time }
+                          checkOutAt: { type: [ string, "null" ], format: date-time }
                           checkInMethod: { type: string }
-                          checkOutMethod: { type: string }
-                          checkInAccuracyM: { type: integer }
+                          checkOutMethod: { type: [ string, "null" ] }
+                          checkInAccuracyM: { type: [ integer, "null" ] }
                           reviewStatus: { type: string }
                           reviewNote: { type: [ string, "null" ] }
                           workMinutes: { type: integer }
@@ -2418,7 +2436,7 @@ paths:
                         checkOutAt: { type: [ string, "null" ], format: date-time }
                         checkInMethod: { type: string }
                         checkOutMethod: { type: [ string, "null" ] }
-                        checkInAccuracyM: { type: integer }
+                        checkInAccuracyM: { type: [ integer, "null" ] }
                         reviewStatus: { type: string }
                         reviewNote: { type: [ string, "null" ] }
                         workMinutes: { type: [ integer, "null" ] }
@@ -2453,7 +2471,7 @@ paths:
                           checkOutAt: { type: [ string, "null" ], format: date-time }
                           checkInMethod: { type: string }
                           checkOutMethod: { type: [ string, "null" ] }
-                          checkInAccuracyM: { type: integer }
+                          checkInAccuracyM: { type: [ integer, "null" ] }
                           reviewStatus: { type: string }
                           reviewNote: { type: [ string, "null" ] }
                           workMinutes: { type: [ integer, "null" ] }
@@ -2525,7 +2543,7 @@ paths:
                         isLate: { type: boolean }
                         pendingCorrection: { type: boolean }
                         user:
-                          type: object
+                          type: [ object, "null" ]
                           properties:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
@@ -2586,12 +2604,12 @@ paths:
                         isLate: { type: boolean }
                         pendingCorrection: { type: boolean }
                         user:
-                          type: object
+                          type: [ object, "null" ]
                           properties:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
                             lastName: { type: string }
-                            department: { type: string }
+                            department: { type: [ string, "null" ] }
                           required: [ id, firstName, lastName, department ]
                       required:
                         [
@@ -2635,10 +2653,10 @@ paths:
                         id: { type: string, format: uuid }
                         recordId: { type: string, format: uuid }
                         previousCheckInAt: { type: string, format: date-time }
-                        previousCheckOutAt: { type: string, format: date-time }
+                        previousCheckOutAt: { type: [ string, "null" ], format: date-time }
                         requestedCheckInAt: { type: string, format: date-time }
-                        requestedCheckOutAt: { type: string, format: date-time }
-                        reason: { type: string }
+                        requestedCheckOutAt: { type: [ string, "null" ], format: date-time }
+                        reason: { type: [ string, "null" ] }
                         status: { type: string }
                         decisionNote: { type: [ string, "null" ] }
                         decidedAt: { type: [ string, "null" ], format: date-time }
@@ -2659,7 +2677,7 @@ paths:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
                             lastName: { type: string }
-                            department: { type: string }
+                            department: { type: [ string, "null" ] }
                           required: [ id, firstName, lastName, department ]
                         canDecide: { type: boolean }
                       required:
@@ -2708,10 +2726,10 @@ paths:
                         id: { type: string, format: uuid }
                         recordId: { type: string, format: uuid }
                         previousCheckInAt: { type: string, format: date-time }
-                        previousCheckOutAt: { type: string, format: date-time }
+                        previousCheckOutAt: { type: [ string, "null" ], format: date-time }
                         requestedCheckInAt: { type: string, format: date-time }
-                        requestedCheckOutAt: { type: string, format: date-time }
-                        reason: { type: string }
+                        requestedCheckOutAt: { type: [ string, "null" ], format: date-time }
+                        reason: { type: [ string, "null" ] }
                         status: { type: string }
                         decisionNote: { type: [ string, "null" ] }
                         decidedAt: { type: [ string, "null" ], format: date-time }
@@ -2732,7 +2750,7 @@ paths:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
                             lastName: { type: string }
-                            department: { type: string }
+                            department: { type: [ string, "null" ] }
                           required: [ id, firstName, lastName, department ]
                         canDecide: { type: boolean }
                       required:
@@ -2795,13 +2813,13 @@ paths:
                       previousCheckOutAt: { type: [ string, "null" ], format: date-time }
                       requestedCheckInAt: { type: string, format: date-time }
                       requestedCheckOutAt: { type: [ string, "null" ], format: date-time }
-                      reason: { type: string }
+                      reason: { type: [ string, "null" ] }
                       status: { type: string }
                       decisionNote: { type: [ string, "null" ] }
-                      decidedAt: { type: string, format: date-time }
+                      decidedAt: { type: [ string, "null" ], format: date-time }
                       createdAt: { type: string, format: date-time }
                       decidedBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -2813,7 +2831,7 @@ paths:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          department: { type: string }
+                          department: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, department ]
                     required:
                       [
@@ -2879,17 +2897,17 @@ paths:
                       checkOutMethod: { type: [ string, "null" ] }
                       checkInAccuracyM: { type: [ integer, "null" ] }
                       reviewStatus: { type: string }
-                      reviewNote: { type: string }
+                      reviewNote: { type: [ string, "null" ] }
                       workMinutes: { type: [ integer, "null" ] }
                       isLate: { type: boolean }
                       pendingCorrection: { type: boolean }
                       user:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          department: { type: string }
+                          department: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, department ]
                     required:
                       [
@@ -2953,7 +2971,7 @@ paths:
                       previousCheckOutAt: { type: [ string, "null" ], format: date-time }
                       requestedCheckInAt: { type: string, format: date-time }
                       requestedCheckOutAt: { type: [ string, "null" ], format: date-time }
-                      reason: { type: string }
+                      reason: { type: [ string, "null" ] }
                       status: { type: string }
                       decisionNote: { type: [ string, "null" ] }
                       decidedAt: { type: [ string, "null" ], format: date-time }
@@ -3088,7 +3106,7 @@ paths:
                         startDate: { type: string, format: date }
                         endDate: { type: string, format: date }
                         days: { type: integer }
-                        description: { type: string }
+                        description: { type: [ string, "null" ] }
                         status: { type: string }
                         decisionNote: { type: [ string, "null" ] }
                         decidedAt: { type: [ string, "null" ], format: date-time }
@@ -3133,7 +3151,7 @@ paths:
                         startDate: { type: string, format: date }
                         endDate: { type: string, format: date }
                         days: { type: integer }
-                        description: { type: string }
+                        description: { type: [ string, "null" ] }
                         status: { type: string }
                         decisionNote: { type: [ string, "null" ] }
                         decidedAt: { type: [ string, "null" ], format: date-time }
@@ -3197,9 +3215,9 @@ paths:
                           - { type: "null" }
                       status: { type: string }
                       decisionNote: { type: [ string, "null" ] }
-                      decidedAt: { type: string, format: date-time }
+                      decidedAt: { type: [ string, "null" ], format: date-time }
                       decidedBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -3207,12 +3225,12 @@ paths:
                         required: [ id, firstName, lastName ]
                       createdAt: { type: string, format: date-time }
                       user:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
-                          department: { type: string }
+                          department: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, department ]
                       canDecide: { type: boolean }
                     required:
@@ -3324,9 +3342,9 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      carrier: { type: string }
-                      trackingNumber: { type: string }
-                      description: { type: string }
+                      carrier: { type: [ string, "null" ] }
+                      trackingNumber: { type: [ string, "null" ] }
+                      description: { type: [ string, "null" ] }
                       arrivedAt: { type: string, format: date-time }
                       status: { type: string }
                       deliveredAt: { type: [ string, "null" ], format: date-time }
@@ -3348,7 +3366,7 @@ paths:
                           departmentName: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, departmentName ]
                       registeredBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -3419,9 +3437,9 @@ paths:
                       type: object
                       properties:
                         id: { type: string, format: uuid }
-                        carrier: { type: string }
-                        trackingNumber: { type: string }
-                        description: { type: string }
+                        carrier: { type: [ string, "null" ] }
+                        trackingNumber: { type: [ string, "null" ] }
+                        description: { type: [ string, "null" ] }
                         arrivedAt: { type: string, format: date-time }
                         status: { type: string }
                         deliveredAt: { type: [ string, "null" ], format: date-time }
@@ -3443,7 +3461,7 @@ paths:
                             departmentName: { type: [ string, "null" ] }
                           required: [ id, firstName, lastName, departmentName ]
                         registeredBy:
-                          type: object
+                          type: [ object, "null" ]
                           properties:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
@@ -3498,9 +3516,9 @@ paths:
                       type: object
                       properties:
                         id: { type: string, format: uuid }
-                        carrier: { type: string }
-                        trackingNumber: { type: string }
-                        description: { type: string }
+                        carrier: { type: [ string, "null" ] }
+                        trackingNumber: { type: [ string, "null" ] }
+                        description: { type: [ string, "null" ] }
                         arrivedAt: { type: string, format: date-time }
                         status: { type: string }
                         deliveredAt: { type: [ string, "null" ], format: date-time }
@@ -3548,14 +3566,14 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      carrier: { type: string }
-                      trackingNumber: { type: string }
-                      description: { type: string }
+                      carrier: { type: [ string, "null" ] }
+                      trackingNumber: { type: [ string, "null" ] }
+                      description: { type: [ string, "null" ] }
                       arrivedAt: { type: string, format: date-time }
                       status: { type: string }
-                      deliveredAt: { type: string, format: date-time }
-                      deliveredToName: { type: string }
-                      statusChangedAt: { type: string, format: date-time }
+                      deliveredAt: { type: [ string, "null" ], format: date-time }
+                      deliveredToName: { type: [ string, "null" ] }
+                      statusChangedAt: { type: [ string, "null" ], format: date-time }
                       note: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
                       recipient:
@@ -3567,14 +3585,14 @@ paths:
                           departmentName: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, departmentName ]
                       registeredBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
                         required: [ id, firstName, lastName ]
                       handedOverBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -3616,7 +3634,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -3636,9 +3654,9 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      carrier: { type: string }
-                      trackingNumber: { type: string }
-                      description: { type: string }
+                      carrier: { type: [ string, "null" ] }
+                      trackingNumber: { type: [ string, "null" ] }
+                      description: { type: [ string, "null" ] }
                       arrivedAt: { type: string, format: date-time }
                       status: { type: string }
                       deliveredAt: { type: [ string, "null" ], format: date-time }
@@ -3648,8 +3666,8 @@ paths:
                           - type: array
                             items: { type: string }
                           - { type: "null" }
-                      statusChangedAt: { type: string, format: date-time }
-                      note: { type: string }
+                      statusChangedAt: { type: [ string, "null" ], format: date-time }
+                      note: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
                       recipient:
                         type: object
@@ -3660,7 +3678,7 @@ paths:
                           departmentName: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, departmentName ]
                       registeredBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -3721,9 +3739,9 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      carrier: { type: string }
-                      trackingNumber: { type: string }
-                      description: { type: string }
+                      carrier: { type: [ string, "null" ] }
+                      trackingNumber: { type: [ string, "null" ] }
+                      description: { type: [ string, "null" ] }
                       arrivedAt: { type: string, format: date-time }
                       status: { type: string }
                       deliveredAt: { type: [ string, "null" ], format: date-time }
@@ -3733,7 +3751,7 @@ paths:
                           - type: array
                             items: { type: string }
                           - { type: "null" }
-                      statusChangedAt: { type: string, format: date-time }
+                      statusChangedAt: { type: [ string, "null" ], format: date-time }
                       note: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
                       recipient:
@@ -3745,7 +3763,7 @@ paths:
                           departmentName: { type: [ string, "null" ] }
                         required: [ id, firstName, lastName, departmentName ]
                       registeredBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -3776,10 +3794,19 @@ paths:
                         handedOverBy
                       ]
                 required: [ success, data ]
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
       x-error-codes: [ PARCEL_NOT_FOUND ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500 }
   /resources:
     get:
       tags: [ resources ]
@@ -3933,7 +3960,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -3967,7 +3994,7 @@ paths:
                       name: { type: string }
                       type: { type: string }
                       capacity: { type: integer }
-                      location: { type: string }
+                      location: { type: [ string, "null" ] }
                       equipment:
                         type: array
                         items: { type: string }
@@ -4021,7 +4048,7 @@ paths:
                           name: { type: string }
                           type: { type: string }
                           capacity: { type: integer }
-                          location: { type: string }
+                          location: { type: [ string, "null" ] }
                           equipment:
                             type: array
                             items: { type: string }
@@ -4035,7 +4062,7 @@ paths:
                                 startAt: { type: string, format: date-time }
                                 endAt: { type: string, format: date-time }
                                 isMine: { type: boolean }
-                                title: { type: string }
+                                title: { type: [ string, "null" ] }
                               required: [ id, startAt, endAt, isMine, title ]
                         required: [ id, name, type, capacity, location, equipment, status, slots ]
                       slots:
@@ -4047,7 +4074,7 @@ paths:
                             startAt: { type: string, format: date-time }
                             endAt: { type: string, format: date-time }
                             isMine: { type: boolean }
-                            title: { type: string }
+                            title: { type: [ string, "null" ] }
                           required: [ id, startAt, endAt, isMine, title ]
                     required: [ date, resource, slots ]
                 required: [ success, data ]
@@ -4086,7 +4113,7 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      title: { type: string }
+                      title: { type: [ string, "null" ] }
                       startAt: { type: string, format: date-time }
                       endAt: { type: string, format: date-time }
                       status: { type: string }
@@ -4100,7 +4127,7 @@ paths:
                           id: { type: string, format: uuid }
                           name: { type: string }
                           type: { type: string }
-                          location: { type: string }
+                          location: { type: [ string, "null" ] }
                           capacity: { type: integer }
                         required: [ id, name, type, location, capacity ]
                       cancelledByOther: { type: boolean }
@@ -4169,7 +4196,7 @@ paths:
                       type: object
                       properties:
                         id: { type: string, format: uuid }
-                        title: { type: string }
+                        title: { type: [ string, "null" ] }
                         startAt: { type: string, format: date-time }
                         endAt: { type: string, format: date-time }
                         status: { type: string }
@@ -4183,11 +4210,11 @@ paths:
                             id: { type: string, format: uuid }
                             name: { type: string }
                             type: { type: string }
-                            location: { type: string }
+                            location: { type: [ string, "null" ] }
                             capacity: { type: integer }
                           required: [ id, name, type, location, capacity ]
                         user:
-                          type: object
+                          type: [ object, "null" ]
                           properties:
                             id: { type: string, format: uuid }
                             firstName: { type: string }
@@ -4271,9 +4298,9 @@ paths:
                                   startAt: { type: string, format: date-time }
                                   endAt: { type: string, format: date-time }
                                   isMine: { type: boolean }
-                                  title: { type: string }
+                                  title: { type: [ string, "null" ] }
                                   user:
-                                    type: object
+                                    type: [ object, "null" ]
                                     properties:
                                       id: { type: string, format: uuid }
                                       firstName: { type: string }
@@ -4311,7 +4338,7 @@ paths:
                       type: object
                       properties:
                         id: { type: string, format: uuid }
-                        title: { type: string }
+                        title: { type: [ string, "null" ] }
                         startAt: { type: string, format: date-time }
                         endAt: { type: string, format: date-time }
                         status: { type: string }
@@ -4325,7 +4352,7 @@ paths:
                             id: { type: string, format: uuid }
                             name: { type: string }
                             type: { type: string }
-                            location: { type: string }
+                            location: { type: [ string, "null" ] }
                             capacity: { type: integer }
                           required: [ id, name, type, location, capacity ]
                         cancelledByOther: { type: boolean }
@@ -4358,7 +4385,7 @@ paths:
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -4378,12 +4405,12 @@ paths:
                     type: object
                     properties:
                       id: { type: string, format: uuid }
-                      title: { type: string }
+                      title: { type: [ string, "null" ] }
                       startAt: { type: string, format: date-time }
                       endAt: { type: string, format: date-time }
                       status: { type: string }
                       checkedInAt: { type: [ string, "null" ], format: date-time }
-                      cancelledAt: { type: string, format: date-time }
+                      cancelledAt: { type: [ string, "null" ], format: date-time }
                       cancelReason: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
                       resource:
@@ -4392,19 +4419,19 @@ paths:
                           id: { type: string, format: uuid }
                           name: { type: string }
                           type: { type: string }
-                          location: { type: string }
+                          location: { type: [ string, "null" ] }
                           capacity: { type: integer }
                         required: [ id, name, type, location, capacity ]
                       cancelledByOther: { type: boolean }
                       user:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
                           lastName: { type: string }
                         required: [ id, firstName, lastName ]
                       cancelledBy:
-                        type: object
+                        type: [ object, "null" ]
                         properties:
                           id: { type: string, format: uuid }
                           firstName: { type: string }
@@ -4445,7 +4472,7 @@ paths:
                       startAt: { type: string, format: date-time }
                       endAt: { type: string, format: date-time }
                       status: { type: string }
-                      checkedInAt: { type: string, format: date-time }
+                      checkedInAt: { type: [ string, "null" ], format: date-time }
                       cancelledAt: { type: [ string, "null" ], format: date-time }
                       cancelReason: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
@@ -4455,7 +4482,7 @@ paths:
                           id: { type: string, format: uuid }
                           name: { type: string }
                           type: { type: string }
-                          location: { type: string }
+                          location: { type: [ string, "null" ] }
                           capacity: { type: integer }
                         required: [ id, name, type, location, capacity ]
                       cancelledByOther: { type: boolean }
@@ -4530,7 +4557,7 @@ paths:
                         items:
                           type: object
                           properties:
-                            departmentId: { type: string, format: uuid }
+                            departmentId: { type: [ string, "null" ], format: uuid }
                             employees: { type: integer }
                             visitors: { type: integer }
                             name: { type: string }
@@ -4753,16 +4780,16 @@ paths:
                         visitorName: { type: string }
                         visitorCompany: { type: string }
                         hostName: { type: string }
-                        department: { type: string }
+                        department: { type: [ string, "null" ] }
                         purpose: { type: string }
                         source: { type: string }
                         status: { type: string }
-                        checkedInAt: { type: string, format: date-time }
-                        checkedOutAt: { type: string, format: date-time }
+                        checkedInAt: { type: [ string, "null" ], format: date-time }
+                        checkedOutAt: { type: [ string, "null" ], format: date-time }
                         durationMinutes: { type: integer }
                         employeeName: { type: string }
                         checkInAt: { type: string, format: date-time }
-                        checkOutAt: { type: string, format: date-time }
+                        checkOutAt: { type: [ string, "null" ], format: date-time }
                         workMinutes: { type: [ integer, "null" ] }
                         isLate: { type: boolean }
                         method: { type: string }
@@ -4797,7 +4824,7 @@ paths:
       operationId: postEmergencies
       x-roles: [ ADMIN ]
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -4820,7 +4847,7 @@ paths:
                       status: { type: string }
                       note: { type: [ string, "null" ] }
                       startedAt: { type: string, format: date-time }
-                      startedBy: { type: string }
+                      startedBy: { type: [ string, "null" ] }
                       endedAt: { type: [ string, "null" ], format: date-time }
                       endedBy: { type: [ string, "null" ] }
                       endNote: { type: [ string, "null" ] }
@@ -4843,11 +4870,11 @@ paths:
                             markedAt: { type: [ string, "null" ], format: date-time }
                             markedBy: { type: [ string, "null" ] }
                             changeCount: { type: integer }
-                            userId: { type: string, format: uuid }
+                            userId: { type: [ string, "null" ], format: uuid }
                             name: { type: string }
                             department: { type: [ string, "null" ] }
-                            visitId: { type: string, format: uuid }
-                            company: { type: string }
+                            visitId: { type: [ string, "null" ], format: uuid }
+                            company: { type: [ string, "null" ] }
                             hostName: { type: string }
                           required: [ id, personType, status, markedAt, markedBy, changeCount, name, department ]
                     required: [ id, status, note, startedAt, startedBy, endedAt, endedBy, endNote, counts, people ]
@@ -4887,7 +4914,7 @@ paths:
                         status: { type: string }
                         note: { type: [ string, "null" ] }
                         startedAt: { type: string, format: date-time }
-                        startedBy: { type: string }
+                        startedBy: { type: [ string, "null" ] }
                         endedAt: { type: [ string, "null" ], format: date-time }
                         endedBy: { type: [ string, "null" ] }
                         endNote: { type: [ string, "null" ] }
@@ -4935,7 +4962,7 @@ paths:
                       status: { type: string }
                       note: { type: [ string, "null" ] }
                       startedAt: { type: string, format: date-time }
-                      startedBy: { type: string }
+                      startedBy: { type: [ string, "null" ] }
                       endedAt: { type: [ string, "null" ], format: date-time }
                       endedBy: { type: [ string, "null" ] }
                       endNote: { type: [ string, "null" ] }
@@ -4958,11 +4985,11 @@ paths:
                             markedAt: { type: [ string, "null" ], format: date-time }
                             markedBy: { type: [ string, "null" ] }
                             changeCount: { type: integer }
-                            userId: { type: string, format: uuid }
+                            userId: { type: [ string, "null" ], format: uuid }
                             name: { type: string }
                             department: { type: [ string, "null" ] }
-                            visitId: { type: string, format: uuid }
-                            company: { type: string }
+                            visitId: { type: [ string, "null" ], format: uuid }
+                            company: { type: [ string, "null" ] }
                             hostName: { type: string }
                           required: [ id, personType, status, markedAt, markedBy, changeCount, name, department ]
                     required: [ id, status, note, startedAt, startedBy, endedAt, endedBy, endNote, counts, people ]
@@ -5017,9 +5044,9 @@ paths:
                     properties:
                       id: { type: string, format: uuid }
                       status: { type: string }
-                      note: { type: string }
+                      note: { type: [ string, "null" ] }
                       startedAt: { type: string, format: date-time }
-                      startedBy: { type: string }
+                      startedBy: { type: [ string, "null" ] }
                       endedAt: { type: [ string, "null" ], format: date-time }
                       endedBy: { type: [ string, "null" ] }
                       endNote: { type: [ string, "null" ] }
@@ -5042,11 +5069,11 @@ paths:
                             markedAt: { type: [ string, "null" ], format: date-time }
                             markedBy: { type: [ string, "null" ] }
                             changeCount: { type: integer }
-                            userId: { type: string, format: uuid }
+                            userId: { type: [ string, "null" ], format: uuid }
                             name: { type: string }
                             department: { type: [ string, "null" ] }
-                            visitId: { type: string, format: uuid }
-                            company: { type: string }
+                            visitId: { type: [ string, "null" ], format: uuid }
+                            company: { type: [ string, "null" ] }
                             hostName: { type: string }
                           required: [ id, personType, status, markedAt, markedBy, changeCount, name, department ]
                     required: [ id, status, note, startedAt, startedBy, endedAt, endedBy, endNote, counts, people ]
@@ -5095,7 +5122,7 @@ paths:
                       status: { type: string }
                       note: { type: [ string, "null" ] }
                       startedAt: { type: string, format: date-time }
-                      startedBy: { type: string }
+                      startedBy: { type: [ string, "null" ] }
                       endedAt: { type: [ string, "null" ], format: date-time }
                       endedBy: { type: [ string, "null" ] }
                       endNote: { type: [ string, "null" ] }
@@ -5118,11 +5145,11 @@ paths:
                             markedAt: { type: [ string, "null" ], format: date-time }
                             markedBy: { type: [ string, "null" ] }
                             changeCount: { type: integer }
-                            userId: { type: string, format: uuid }
+                            userId: { type: [ string, "null" ], format: uuid }
                             name: { type: string }
                             department: { type: [ string, "null" ] }
-                            visitId: { type: string, format: uuid }
-                            company: { type: string }
+                            visitId: { type: [ string, "null" ], format: uuid }
+                            company: { type: [ string, "null" ] }
                             hostName: { type: string }
                           required: [ id, personType, status, markedAt, markedBy, changeCount, name, department ]
                     required: [ id, status, note, startedAt, startedBy, endedAt, endedBy, endNote, counts, people ]
@@ -5160,9 +5187,9 @@ paths:
                       status: { type: string }
                       note: { type: [ string, "null" ] }
                       startedAt: { type: string, format: date-time }
-                      startedBy: { type: string }
-                      endedAt: { type: string, format: date-time }
-                      endedBy: { type: string }
+                      startedBy: { type: [ string, "null" ] }
+                      endedAt: { type: [ string, "null" ], format: date-time }
+                      endedBy: { type: [ string, "null" ] }
                       endNote: { type: [ string, "null" ] }
                       counts:
                         type: object
@@ -5183,20 +5210,29 @@ paths:
                             markedAt: { type: [ string, "null" ], format: date-time }
                             markedBy: { type: [ string, "null" ] }
                             changeCount: { type: integer }
-                            userId: { type: string, format: uuid }
+                            userId: { type: [ string, "null" ], format: uuid }
                             name: { type: string }
                             department: { type: [ string, "null" ] }
-                            visitId: { type: string, format: uuid }
-                            company: { type: string }
+                            visitId: { type: [ string, "null" ], format: uuid }
+                            company: { type: [ string, "null" ] }
                             hostName: { type: string }
                           required: [ id, personType, status, markedAt, markedBy, changeCount, name, department ]
                     required: [ id, status, note, startedAt, startedBy, endedAt, endedBy, endNote, counts, people ]
                 required: [ success, data ]
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
       x-error-codes: [ EMERGENCY_NOT_ACTIVE, EMERGENCY_NOT_FOUND ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500 }
   /data-requests:
     post:
       tags: [ data-requests ]
@@ -5234,11 +5270,11 @@ paths:
                       visitorId: { type: [ string, "null" ], format: uuid }
                       subjectName: { type: string }
                       subjectCompany: { type: [ string, "null" ] }
-                      description: { type: string }
+                      description: { type: [ string, "null" ] }
                       status: { type: string }
                       dueAt: { type: string, format: date-time }
                       overdue: { type: boolean }
-                      createdBy: { type: string }
+                      createdBy: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
                       decidedBy:
                         anyOf:
@@ -5310,7 +5346,7 @@ paths:
                         id: { type: string, format: uuid }
                         type: { type: string }
                         subjectType: { type: string }
-                        userId: { type: string, format: uuid }
+                        userId: { type: [ string, "null" ], format: uuid }
                         visitorId:
                           anyOf:
                             - { type: string, format: uuid }
@@ -5319,11 +5355,11 @@ paths:
                             - { type: "null" }
                         subjectName: { type: string }
                         subjectCompany: { type: [ string, "null" ] }
-                        description: { type: string }
+                        description: { type: [ string, "null" ] }
                         status: { type: string }
                         dueAt: { type: string, format: date-time }
                         overdue: { type: boolean }
-                        createdBy: { type: string }
+                        createdBy: { type: [ string, "null" ] }
                         createdAt: { type: string, format: date-time }
                         decidedBy: { type: [ string, "null" ] }
                         decidedAt: { type: [ string, "null" ], format: date-time }
@@ -5388,11 +5424,11 @@ paths:
                         visitorId: { type: [ string, "null" ], format: uuid }
                         subjectName: { type: string }
                         subjectCompany: { type: [ string, "null" ] }
-                        description: { type: string }
+                        description: { type: [ string, "null" ] }
                         status: { type: string }
                         dueAt: { type: string, format: date-time }
                         overdue: { type: boolean }
-                        createdBy: { type: string }
+                        createdBy: { type: [ string, "null" ] }
                         createdAt: { type: string, format: date-time }
                         decidedBy:
                           anyOf:
@@ -5454,8 +5490,8 @@ paths:
                       properties:
                         id: { type: string, format: uuid }
                         fullName: { type: string }
-                        company: { type: string }
-                        email: { type: string }
+                        company: { type: [ string, "null" ] }
+                        email: { type: [ string, "null" ] }
                         lastVisitAt: { type: string, format: date-time }
                       required: [ id, fullName, company, email, lastVisitAt ]
                 required: [ success, data ]
@@ -5492,7 +5528,7 @@ paths:
                         type: object
                         properties:
                           id: { type: string, format: uuid }
-                          email: { type: string }
+                          email: { type: [ string, "null" ] }
                           firstName: { type: string }
                           lastName: { type: string }
                           phone: { type: [ string, "null" ] }
@@ -5501,7 +5537,7 @@ paths:
                             type: array
                             items: { type: string }
                           department: { type: [ string, "null" ] }
-                          emailVerifiedAt: { type: string, format: date-time }
+                          emailVerifiedAt: { type: [ string, "null" ], format: date-time }
                           createdAt: { type: string, format: date-time }
                         required: [ id, email, firstName, lastName, phone, status, roles, department, emailVerifiedAt, createdAt ]
                       attendance:
@@ -5537,7 +5573,7 @@ paths:
                             type: { type: string }
                             startDate: { type: string, format: date-time }
                             endDate: { type: string, format: date-time }
-                            description: { type: string }
+                            description: { type: [ string, "null" ] }
                             status: { type: string }
                             decisionNote: { type: [ string, "null" ] }
                             createdAt: { type: string, format: date-time }
@@ -5584,7 +5620,7 @@ paths:
                           type: object
                           properties:
                             type: { type: string }
-                            title: { type: string }
+                            title: { type: [ string, "null" ] }
                             body: { type: string }
                             readAt: { type: [ string, "null" ], format: date-time }
                             createdAt: { type: string, format: date-time }
@@ -5615,10 +5651,10 @@ paths:
                           type: object
                           properties:
                             type: { type: string }
-                            description: { type: string }
+                            description: { type: [ string, "null" ] }
                             status: { type: string }
                             createdAt: { type: string, format: date-time }
-                            decidedAt: { type: string, format: date-time }
+                            decidedAt: { type: [ string, "null" ], format: date-time }
                             decisionNote: { type: [ string, "null" ] }
                           required: [ type, description, status, createdAt, decidedAt, decisionNote ]
                     required:
@@ -5668,7 +5704,7 @@ paths:
                       id: { type: string, format: uuid }
                       type: { type: string }
                       subjectType: { type: string }
-                      userId: { type: string, format: uuid }
+                      userId: { type: [ string, "null" ], format: uuid }
                       visitorId:
                         anyOf:
                           - { type: string, format: uuid }
@@ -5677,11 +5713,11 @@ paths:
                           - { type: "null" }
                       subjectName: { type: string }
                       subjectCompany: { type: [ string, "null" ] }
-                      description: { type: string }
+                      description: { type: [ string, "null" ] }
                       status: { type: string }
                       dueAt: { type: string, format: date-time }
                       overdue: { type: boolean }
-                      createdBy: { type: string }
+                      createdBy: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
                       decidedBy:
                         anyOf:
@@ -5758,14 +5794,14 @@ paths:
                       visitorId: { type: [ string, "null" ], format: uuid }
                       subjectName: { type: string }
                       subjectCompany: { type: [ string, "null" ] }
-                      description: { type: string }
+                      description: { type: [ string, "null" ] }
                       status: { type: string }
                       dueAt: { type: string, format: date-time }
                       overdue: { type: boolean }
-                      createdBy: { type: string }
+                      createdBy: { type: [ string, "null" ] }
                       createdAt: { type: string, format: date-time }
-                      decidedBy: { type: string }
-                      decidedAt: { type: string, format: date-time }
+                      decidedBy: { type: [ string, "null" ] }
+                      decidedAt: { type: [ string, "null" ], format: date-time }
                       decisionNote: { type: [ string, "null" ] }
                       export:
                         type: [ object, "null" ]
@@ -5780,7 +5816,7 @@ paths:
                                 type: object
                                 properties:
                                   id: { type: string, format: uuid }
-                                  email: { type: string }
+                                  email: { type: [ string, "null" ] }
                                   firstName: { type: string }
                                   lastName: { type: string }
                                   phone: { type: [ string, "null" ] }
@@ -5789,7 +5825,7 @@ paths:
                                     type: array
                                     items: { type: string }
                                   department: { type: [ string, "null" ] }
-                                  emailVerifiedAt: { type: string, format: date-time }
+                                  emailVerifiedAt: { type: [ string, "null" ], format: date-time }
                                   createdAt: { type: string, format: date-time }
                                 required: [ id, email, firstName, lastName, phone, status, roles, department, emailVerifiedAt, createdAt ]
                               attendance:
@@ -5825,7 +5861,7 @@ paths:
                                     type: { type: string }
                                     startDate: { type: string, format: date-time }
                                     endDate: { type: string, format: date-time }
-                                    description: { type: string }
+                                    description: { type: [ string, "null" ] }
                                     status: { type: string }
                                     decisionNote: { type: [ string, "null" ] }
                                     createdAt: { type: string, format: date-time }
@@ -5872,7 +5908,7 @@ paths:
                                   type: object
                                   properties:
                                     type: { type: string }
-                                    title: { type: string }
+                                    title: { type: [ string, "null" ] }
                                     body: { type: string }
                                     readAt: { type: [ string, "null" ], format: date-time }
                                     createdAt: { type: string, format: date-time }
@@ -5903,10 +5939,10 @@ paths:
                                   type: object
                                   properties:
                                     type: { type: string }
-                                    description: { type: string }
+                                    description: { type: [ string, "null" ] }
                                     status: { type: string }
                                     createdAt: { type: string, format: date-time }
-                                    decidedAt: { type: string, format: date-time }
+                                    decidedAt: { type: [ string, "null" ], format: date-time }
                                     decisionNote: { type: [ string, "null" ] }
                                   required: [ type, description, status, createdAt, decidedAt, decisionNote ]
                             required:
