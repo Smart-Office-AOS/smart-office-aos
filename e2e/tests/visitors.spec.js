@@ -27,7 +27,7 @@ async function scan(page, type, code) {
 
 test('davetli ziyaretçi: QR ile giriş ve çıkış; aynı QR ikinci kez reddedilir; ev sahibine bildirim', async ({ createUser, pageAs }) => {
   const host = await createUser({ firstName: uniqueName('Evsahibi') });
-  const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal' });
+  const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal/invitations' });
   const visitorName = `${uniqueName('Ziyaretçi')} Deneme`;
   const visitorEmail = uniqueEmail('ziyaretci');
   await createInvitation(hostPage, { visitorName, visitorEmail });
@@ -58,7 +58,7 @@ test('davetli ziyaretçi: QR ile giriş ve çıkış; aynı QR ikinci kez redded
 
 test('iptal edilen davetin QR kodu resepsiyonda reddedilir', async ({ createUser, pageAs }) => {
   const host = await createUser({ firstName: uniqueName('Evsahibi') });
-  const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal' });
+  const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal/invitations' });
   const visitorName = `${uniqueName('Ziyaretçi')} İptal`;
   const visitorEmail = uniqueEmail('iptal');
   await createInvitation(hostPage, { visitorName, visitorEmail });

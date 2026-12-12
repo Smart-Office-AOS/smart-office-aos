@@ -20,9 +20,9 @@ describe('sayfa yetkileri', () => {
   })
 
   it.each([
-    ['ADMIN', '/admin/reports', 'Raporlar', '/manager/team', 'Kullanıcılar'],
+    ['ADMIN', '/admin/reports', 'Raporlar', '/manager/approvals', 'Kullanıcılar'],
     ['RECEPTION', '/reception/scan', 'QR tarama', '/admin/users', 'Bugünkü ziyaretler'],
-    ['DEPT_MANAGER', '/manager/team', 'Ekibim', '/reception', 'Onay bekleyenler'],
+    ['DEPT_MANAGER', '/manager/approvals', 'Onay bekleyenler', '/reception', 'Departman raporları'],
     ['EMPLOYEE', '/portal/leave', 'İzin taleplerim', '/admin', 'Davetlerim'],
   ])('%s: %s açılır, %s yasaklanır', async (role, allowedPath, allowedHeading, forbiddenPath, menuItem) => {
     signedInAs(USERS[role])

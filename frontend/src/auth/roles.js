@@ -30,8 +30,11 @@ export function hasAnyRole(userRoles = [], allowedRoles = []) {
 // Girişten sonra açılacak ilk sayfa. Birden çok rolü olan kullanıcıda
 // en geniş yetkili rol kazanır: ADMIN > RECEPTION > (DEPT_MANAGER, EMPLOYEE).
 // Departman yöneticisi de önce çalışan portalını görür; ek sekmeleri menüdedir.
+// Kişisel ana sayfa henüz yapılmadığı için portalın ilk ekranı Davetlerim'dir.
+export const PORTAL_HOME = '/portal/invitations'
+
 export function homePathFor(userRoles = []) {
   if (userRoles.includes(ROLES.ADMIN)) return '/admin'
   if (userRoles.includes(ROLES.RECEPTION)) return '/reception'
-  return '/portal'
+  return PORTAL_HOME
 }

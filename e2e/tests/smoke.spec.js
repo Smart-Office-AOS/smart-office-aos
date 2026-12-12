@@ -7,7 +7,7 @@ const env = require('../support/env');
 const ROLE_LINK = {
   ADMIN: { name: 'Kullanıcılar', href: '/admin/users' },
   RECEPTION: { name: 'Bugünkü ziyaretler', href: '/reception' },
-  DEPT_MANAGER: { name: 'Ekibim', href: '/manager/team' },
+  DEPT_MANAGER: { name: 'Departman raporları', href: '/manager/reports' },
   EMPLOYEE: { name: 'Davetlerim', href: '/portal/invitations' },
 };
 
@@ -38,9 +38,9 @@ test('oturum açmadan korumalı sayfa giriş ekranına yönlendirir', async ({ p
 
 test('sayfa yenilenince oturum çerezden geri kurulur', async ({ page, loginAs }) => {
   await loginAs('EMPLOYEE');
-  await expect(page).toHaveURL(/\/portal$/);
+  await expect(page).toHaveURL(/\/portal\/invitations$/);
   await page.reload();
-  await expect(page).toHaveURL(/\/portal$/);
+  await expect(page).toHaveURL(/\/portal\/invitations$/);
   await expect(page.getByRole('main')).toBeVisible();
 });
 
@@ -54,7 +54,8 @@ test('kiosk cihaz anahtarıyla açılır', async ({ page }) => {
 
 test('createUser: yeni hesap e-posta doğrulamasıyla açılır ve giriş yapabilir', async ({ page, loginAs, createUser }) => {
   const user = await createUser({ role: 'EMPLOYEE' });
-  await loginAs({ email: user.email, password: user.password, home: '/portal' });
-  await expect(page).toHaveURL(/\/portal$/);
+  // Eski "/portal" adresi kişisel ana sayfa yapılana kadar Davetlerim'e yönlenir (#160).
+  await loginAs({ email: user.email, password: user.password }, { goto: '/portal' });
+  await expect(page).toHaveURL(/\/portal\/invitations$/);
   await expect(page.getByRole('main')).toBeVisible();
 });

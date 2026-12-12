@@ -71,7 +71,7 @@ test('doğrulanmamış hesap giriş yapamaz; e-postadaki bağlantı açılınca 
   await page.getByRole('link', { name: 'Giriş sayfasına git' }).click();
 
   await fillLogin(page, user.email, user.password);
-  await expect(page).toHaveURL(/\/portal$/);
+  await expect(page).toHaveURL(/\/portal\/invitations$/);
 });
 
 test('parola sıfırlama: bağlantı tek kullanımlık, eski parola ve açık oturumlar geçersiz olur', async ({ page, browser, createUser, request, loginAs }) => {
@@ -118,6 +118,6 @@ test('parola sıfırlama: bağlantı tek kullanımlık, eski parola ve açık ot
   await page.goto('/login');
   await fillLogin(page, user.email, user.password);
   await expect(page.getByRole('alert')).toContainText('E-posta veya şifre hatalı.');
-  await loginAs({ email: user.email, password: newPassword, home: '/portal' });
-  await expect(page).toHaveURL(/\/portal$/);
+  await loginAs({ email: user.email, password: newPassword, home: '/portal/invitations' });
+  await expect(page).toHaveURL(/\/portal\/invitations$/);
 });
