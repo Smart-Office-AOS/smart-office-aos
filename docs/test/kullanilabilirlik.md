@@ -1,12 +1,13 @@
 # Kullanılabilirlik testi (USA-05)
 
-**Issue:** [#160](https://github.com/Smart-Office-AOS/smart-office-aos/issues/160) · **SRS:** USA-05 · **Durum:** Materyal hazır, oturumlar yapılmadı.
+**Issue:** [#160](https://github.com/Smart-Office-AOS/smart-office-aos/issues/160) · **SRS:** USA-05 · **Durum:** Materyal ve hesaplama betiği hazır, uzman incelemesi yapıldı (Bölüm C), gönüllü oturumları yapılmadı.
 
 > Bu belgedeki sonuç bölümleri boştur. Oturumlar 15–20 gönüllüyle ekip tarafından yapılacak; puanlar, süreler ve sorunlar yalnızca gerçek oturumlardan yazılır. Tahmini ya da örnek sonuç eklenmez.
 
-Belge iki bölümdür:
-- **A. Materyal:** yöntem, onam metni, görev senaryoları, SUS formu, gözlem formu, kâğıt süreç karşılaştırması.
+Belge üç bölümdür:
+- **A. Materyal:** yöntem, onam metni, görev senaryoları, SUS formu, gözlem formu, kâğıt süreç karşılaştırması, sonuçların hesaplanması.
 - **B. Rapor:** oturumlardan sonra doldurulacak iskelet.
+- **C. Uzman incelemesi:** oturumlardan önce yapılan otomatik tarayıcı turu ve bulguları. Kullanıcı testi değildir.
 
 ---
 
@@ -64,6 +65,8 @@ Hesaplar seed'den gelir (`docs/kurulum.md` §2.5). Her görevin başlangıç ekr
 
 | Görev | Gereken durum | Nasıl hazırlanır |
 |---|---|---|
+| Tümü | Temiz başlangıç verisi | Oturumlardan önce yeni ve boş bir veritabanına göçler ve seed uygulanır (`docs/kurulum.md` §2.3). Önceki testlerden kalan kayıtlar (bildirim sayıları, rastgele adlı odalar, eski olaylar) ekranları kalabalıklaştırır ve süreyi etkiler |
+| G2 | Kiosk açılış ekranında | Kiosk ilk açılışta "Kiosk kurulumu" ekranını gösterir ve cihaz anahtarı ister. Moderatör oturumlardan önce anahtarı girer (`docs/kurulum.md` §2.6) ve "Hoş geldiniz" ekranının göründüğünü kontrol eder; anahtar katılımcıya gösterilmez |
 | G3 | Şu an geçerli bir davet ve QR'ı | Oturumdan hemen önce, başlangıcı 15 dakika sonra olan bir davet oluşturulur (giriş QR'ı başlangıçtan 30 dk önce geçerli olur, K2). QR kodu davet e-postasından alınır; yerel kurulumda e-posta Mailpit'e düşer: http://localhost:8025. G1'deki davet ertesi güne olduğu için G3'te kullanılamaz |
 | G4 | İçeride bir ziyaretçi | G3 yapıldıysa o ziyaret; yapılmadıysa aynı yolla bir davet hazırlanıp moderatör tarafından içeri alınır |
 | G6 | Yöneticinin ekibinden bekleyen bir izin talebi | Test Calisan hesabıyla (Bilgi Teknolojileri) bir izin talebi açılır |
@@ -72,6 +75,8 @@ Hesaplar seed'den gelir (`docs/kurulum.md` §2.5). Her görevin başlangıç ekr
 | G10 | Açık acil durum olmaması | Önceki katılımcının olayı sonlandırılmış olmalı |
 
 Katılımcılar arasında: önceki katılımcının açık bıraktığı işlemler (taslak formlar, açık pencereler) kapatılır, tarayıcıdan çıkış yapılır, kiosk açılış ekranına döner. Katılımcının oluşturduğu kayıtlar silinmez; raporda yalnızca süre ve başarı kullanılır.
+
+"Panel", girişten sonra açılan ilk ekrandır: çalışan ve departman yöneticisinde Davetlerim, resepsiyonda Bugünkü ziyaretler, adminde Genel bakış.
 
 Gereksinim kodları `docs/srs/srs.md` ile, tırnak içindeki durum adları arayüzdeki etiketlerle aynıdır. Her katılımcıya kendi rolünün görevleri ve G2 verilir.
 
@@ -236,3 +241,31 @@ Puan dağılımı (her katılımcı bir satır):
 | S1 | — | — | — | — | — |
 
 Kabul ölçütü: her sorun ya bu dalda düzeltilir ya da önceliğiyle ayrı bir issue olarak açılır.
+
+---
+
+## C. Uzman incelemesi (kullanıcı testi değildir)
+
+> Bu bölüm otomatik bir tarayıcı turuna dayanır; hiçbir gerçek katılımcı yoktur. Tur Claude Code tarafından Playwright ile yapıldı. SUS puanı, görev süresi ya da başarı oranı üretmez, 15 katılımcı ölçütüne sayılmaz ve B bölümüne veri vermez. Amacı, gönüllü oturumlarından önce bariz sorunları bulup düzeltmektir.
+
+**Kapsam:**
+- **Roller ve ekranlar:** Dört rolle giriş formundan oturum açıldı. G1, G3, G5–G10 görevlerinin başlangıç ekranlarına menüden gidildi. Davet, izin ve kargo formları açıldı; davet ve kargo formu boş gönderildi. Kioskun ilk açılış ekranına bakıldı.
+- **Görünümler:** Masaüstü 1280×860 ve telefon (iPhone 13 ölçüsü, Chromium).
+- **Kapsam dışı:** Hiçbir görev uçtan uca tamamlanmadı. Görevlerin işlevsel olarak çalıştığını E2E testleri gösterir: `visitors.spec.js` (G1, G3), `kiosk-walkin.spec.js` (G2), `approvals-reports.spec.js` (G5, G6), `parcels-reservations.spec.js` (G7–G9), `emergency.spec.js` (G10). G4'ün telefonda Bugünkü ziyaretler ekranından çıkış yolu ayrıca denenmedi.
+- **Ortam:** Tur E2E veritabanında yapıldı. Ekranlardaki bildirim sayıları ve rastgele adlı oda, kişi ve olaylar önceki test çalıştırmalarından kalmıştır, bulgu sayılmadı. Tarih alanlarının biçimi (`mm/dd/yyyy`) başsız tarayıcının dil ayarından gelir ve değerlendirilmedi.
+
+**Bulgular** (öncelik B6'daki gibi: Y engelliyor, O yavaşlatıyor ya da hata yaptırıyor, D kozmetik):
+
+| # | Bulgu | Görev | Öncelik | Durum |
+|---|---|---|---|---|
+| U1 | Menüdeki dört sayfa yapılmamıştı ve "Bu ekran hazırlanıyor" gösteriyordu: Ana sayfa (`/portal`), Profil, Ekibim, Sistem ayarları. Ana sayfa çalışan ve yöneticinin girişten sonraki ilk ekranıydı, yani G1, G5, G6, G8 ve G9'un başlangıcı boş bir sayfaydı. | G1, G5, G6, G8, G9 | Y | Düzeltildi: dört sayfa menüden ve hesap menüsünden kaldırıldı. Çalışan ve yönetici girişten sonra Davetlerim'e gidiyor; eski `/portal` adresi oraya yönleniyor. Menüde yapılmamış ekrana bağlantı kalmadığını `navigation.test.js` denetliyor. Ekranların yapılıp yapılmayacağı ekip kararı: [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
+| U2 | Kiosk ilk açılışta cihaz anahtarı istiyor. Hazırlık listesinde bu adım yoktu; moderatör hazırlamazsa G2 kurulum ekranında başlar. | G2 | O | Düzeltildi: A3 hazırlık tablosuna G2 satırı eklendi |
+| U3 | Telefonda acil durum "Geçmiş olaylar" tablosu yatay kayıyor; sağdaki sütunlar kesik ve kaydırma ipucu yok. | G10 | D | [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
+| U4 | Telefonda alt sekmeler bölümün ilk dört sayfasıdır. Adminde "Oda ve masalar" etiketi kısalıyor ve "Acil durum" Menü'den açılıyor. Yöneticinin "Onay bekleyenler" sayfası da yalnızca Menü'den açılıyor. | G6, G10 | D | [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
+
+**Sorun görülmeyen noktalar:**
+- Boş gönderilen davet ve kargo formlarında her zorunlu alanın altında Türkçe hata metni çıkıyor ve zorunlu alanlar `*` ile işaretli.
+- Kargo formunda alıcı adla aranıyor; sonuçlar listede seçiliyor.
+- Telefonda formlar tam genişlikte, düğmeler alt kenarda sabit.
+- Durum etiketleri ("Planlandı", "İçeride", "Ayrıldı", "Bekliyor", "Onaylandı") A3'teki adlarla aynı.
+
