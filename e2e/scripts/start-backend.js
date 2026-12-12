@@ -2,8 +2,8 @@
 // 1) E2E veritabanına göçleri uygular (migrate deploy; veri silmez),
 // 2) seed'i çalıştırır (tekrar çalıştırılabilir), 3) backend'i E2E ayarlarıyla başlatır.
 // Testler sentetik kayıt yazdığı için yalnızca adında "e2e" geçen veritabanında çalışır;
-// geliştirme veritabanı test verisiyle dolmaz. Testler her çalıştırmada benzersiz veri
-// üretir, bu yüzden veritabanını sıfırlamak gerekmez (CI'da zaten boş açılır).
+// geliştirme veritabanı test verisiyle dolmaz. Veritabanı sıfırlanmaz; testlerin bunu
+// nasıl kaldırdığı support/fixtures.js başındaki kurallarda yazılıdır.
 const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const env = require('../support/env');

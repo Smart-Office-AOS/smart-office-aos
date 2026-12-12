@@ -1,6 +1,16 @@
 // Testlerin ortak yardımcıları. Her test kendi oturumunu açar: yenileme belirteci
 // her kullanımda döndürüldüğü ve eski belirtecin tekrar kullanımı bütün oturumları
 // kapattığı için kaydedilmiş oturum dosyası (storageState) paylaşılmaz.
+//
+// Paylaşılan veritabanı kuralları (her test iki projede, CI'da tekrar denemede bir kez
+// daha çalışır; veritabanı çalıştırmalar arasında silinmez):
+// 1. Seed hesapları yalnızca giriş ve görüntüleme içindir. Kişiye bağlı durumu değiştiren
+//    akışlar (devam, izin, rezervasyon, parola, kilit, KVKK talebi) createUser hesabıyla yapılır.
+// 2. Tekil durumlar (ör. tek açık acil durum olayı) testin başında API ile düzeltilir;
+//    önceki testin temizliğine güvenilmez.
+// 3. Kıt kaynaklar (oda, masa, davet, ziyaretçi) her testte ADMIN API'siyle yeni açılır
+//    ya da rastgele, ileri bir zaman dilimi kullanılır.
+// 4. Kiosk testleri telefon projesinde çalışmaz (test.skip ile).
 const base = require('@playwright/test');
 const env = require('./env');
 const { waitForLink, tokenOf } = require('./mail');

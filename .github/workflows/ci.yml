@@ -81,6 +81,8 @@ jobs:
   # Testler ve yardımcılar: e2e/ (çalıştırma: docs/kurulum.md §5).
   e2e:
     runs-on: ubuntu-latest
+    # Açılmayan bir webServer işi saatlerce bekletmesin.
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
