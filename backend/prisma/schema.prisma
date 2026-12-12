@@ -1,7 +1,7 @@
 // Smart Office (AOS) - Prisma şeması
 // Hafta 1-2: kimlik ve organizasyon · Hafta 3: ziyaretçi ve QR · Hafta 4: kiosk, devam, izin, bildirim
-// Hafta 5: kargo ve rezervasyon
-// Acil durum ve KVKK talepleri ilgili haftalarda eklenecek.
+// Hafta 5: kargo ve rezervasyon · Hafta 7: acil durum, KVKK talepleri, hesap bağlantıları
+// Alanların anlamı, kısıtlar ve saklama kuralları: docs/er/veri-sozlugu.md
 // Zaman alanları UTC saklanır; Türkiye saati (Europe/Istanbul) yalnızca gösterimde dönüştürülür.
 
 generator client {

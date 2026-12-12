@@ -1,6 +1,6 @@
 # Smart Office (AOS) – ER Diyagramı
 
-> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Okunabilirlik için `createdAt` ve `updatedAt` zaman damgaları gösterilmez; her tabloda vardır. Hafta 7 genel kontrolünde (#150) diğer bütün alanlar şemayla karşılaştırıldı.
+> Bu diyagram `backend/prisma/schema.prisma` ile birlikte güncel tutulur. Okunabilirlik için `createdAt` ve `updatedAt` zaman damgaları gösterilmez; her tabloda vardır. Hafta 7 genel kontrolünde (#150) diğer bütün alanlar şemayla karşılaştırıldı. Hafta 9'dan beri varlık ve alan listesi `backend/tests/dataDictionary.test.js` ile her CI çalışmasında şemayla karşılaştırılır. Alanların türü, anlamı, kısıtlar, indeksler ve saklama kuralları [veri sözlüğündedir](veri-sozlugu.md).
 
 ```mermaid
 erDiagram
