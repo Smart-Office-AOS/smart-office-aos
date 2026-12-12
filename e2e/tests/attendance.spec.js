@@ -1,26 +1,6 @@
-// H8-4 (#155): çalışan devamı. Kod, girişteki kiosk ekranında (/kiosk/devam) gösterilen
-// yenilenen QR'dır; çalışan uygulamada Devamım › QR tara ile okutur.
+// H8-4 (#155): çalışan devamı (giriş, tekrar tarama koruması, çıkış, konumsuz kaydın incelemesi).
 const { test, expect, uniqueName } = require('../support/fixtures');
-const env = require('../support/env');
-
-const OFFICE = { latitude: 41.037, longitude: 28.985, accuracy: 20 };
-
-async function displayCode(browser) {
-  const ctx = await browser.newContext({ baseURL: env.BASE_URL });
-  const page = await ctx.newPage();
-  await page.goto('/login');
-  await page.evaluate((key) => localStorage.setItem('aos.kioskKey', key), env.KIOSK_KEY);
-  await page.goto('/kiosk/devam');
-  const code = await page.getByRole('code').innerText();
-  await ctx.close();
-  return code.trim();
-}
-
-async function scanAttendance(page, code, buttonName) {
-  await page.getByRole('button', { name: buttonName }).click();
-  await page.getByLabel(/Devam QR kodu|kodu yapıştırın/).fill(code);
-  await page.getByRole('button', { name: 'Gönder' }).click();
-}
+const { OFFICE, displayCode, scanAttendance } = require('../support/attendance');
 
 test('konumla giriş kaydedilir; hemen ikinci tarama çıkış sayılmaz', async ({ browser, createUser, pageAs }) => {
   const employee = await createUser();

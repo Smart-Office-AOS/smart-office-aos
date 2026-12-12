@@ -100,13 +100,13 @@ const test = base.test.extend({
       const body = await res.json();
       return body.data?.accessToken ?? body.accessToken;
     })();
-    await use(async ({ role = 'EMPLOYEE', verify = true, firstName = 'Deneme', lastName = 'Kullanıcı' } = {}) => {
+    await use(async ({ role = 'EMPLOYEE', verify = true, firstName = 'Deneme', lastName = 'Kullanıcı', departmentId } = {}) => {
       const email = uniqueEmail(role.toLowerCase());
       const password = 'E2eParola!2026';
       const started = Date.now() - 1000;
       const res = await ctx.post('/api/users', {
         headers: { Authorization: `Bearer ${token}` },
-        data: { email, password, firstName, lastName, roles: [role] },
+        data: { email, password, firstName, lastName, roles: [role], ...(departmentId ? { departmentId } : {}) },
       });
       if (res.status() !== 201) throw new Error(`Kullanıcı açılamadı: ${res.status()} ${await res.text()}`);
       const user = (await res.json()).data;
@@ -145,7 +145,15 @@ async function apiSession(playwright, account) {
     if (!r.ok()) throw new Error(`${method} ${url}: ${r.status()} ${await r.text()}`);
     return r.status() === 204 ? null : (await r.json()).data;
   };
-  return { get: (url) => call('GET', url), post: (url, data) => call('POST', url, data), dispose: () => ctx.dispose() };
+  // raw: hata fırlatmaz; durum kodu beklenen reddi doğrulamak için (ör. 409).
+  const raw = (method, url, data) => ctx.fetch(url, { method, headers, data });
+  return {
+    get: (url) => call('GET', url),
+    post: (url, data) => call('POST', url, data),
+    patch: (url, data) => call('PATCH', url, data),
+    raw,
+    dispose: () => ctx.dispose(),
+  };
 }
 
 module.exports = { test, expect: base.expect, ACCOUNTS, uniqueEmail, uniqueName, istanbulInput, apiSession };
