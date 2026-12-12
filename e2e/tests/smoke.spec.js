@@ -15,7 +15,7 @@ test.describe('giriş formu', () => {
   for (const [role, account] of Object.entries(ACCOUNTS)) {
     test(`${role} giriş yapar ve kendi ana sayfasına gider`, async ({ page }) => {
       await page.goto('/login');
-      await page.getByLabel('E-posta').fill(account.email);
+      await page.getByRole('textbox', { name: 'E-posta' }).fill(account.email);
       await page.getByLabel('Şifre', { exact: false }).first().fill(account.password);
       await page.getByRole('button', { name: 'Giriş yap' }).click();
 

@@ -3,8 +3,9 @@
 const { test, expect } = require('../support/fixtures');
 const { waitForLink } = require('../support/mail');
 
+// Rol ile aranır: sayfa geçişi sırasında önceki sayfanın "E-posta …" başlıklı kartı etiketle eşleşebiliyor.
 async function fillLogin(page, email, password) {
-  await page.getByLabel('E-posta').fill(email);
+  await page.getByRole('textbox', { name: 'E-posta' }).fill(email);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Giriş yap' }).click();
 }
@@ -87,7 +88,7 @@ test('parola sıfırlama: bağlantı tek kullanımlık, eski parola ve açık ot
   await page.goto('/login');
   await page.getByRole('link', { name: 'Parolamı unuttum' }).click();
   await expect(page.getByRole('heading', { name: 'Parolamı unuttum' })).toBeVisible();
-  await page.getByLabel('E-posta').fill(user.email);
+  await page.getByRole('textbox', { name: 'E-posta' }).fill(user.email);
   await page.getByRole('button', { name: 'Sıfırlama bağlantısı gönder' }).click();
   await expect(page.getByText('Bağlantı 30 dakika geçerlidir.', { exact: false })).toBeVisible();
 

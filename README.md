@@ -119,7 +119,7 @@ npm run dev
 - [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir
 - [x] Dashboard verileri veritabanıyla tutarlıdır
 - [x] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder ([Hafta 7 demosu](docs/demo/hafta7/README.md))
-- [ ] Audit log, bildirim ve yedek geri yükleme test edilmiştir
+- [x] Audit log, bildirim ve yedek geri yükleme test edilmiştir (entegrasyon testleri, E2E akışlarında audit log doğrulaması, [yedekten geri yükleme provası](docs/yedekleme.md); [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md))
 - [ ] Kurulum ve demo başka bir bilgisayarda tekrarlanabilir
 
 ## Sınırlar ve Uyarılar
