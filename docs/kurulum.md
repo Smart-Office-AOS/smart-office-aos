@@ -7,7 +7,7 @@
 | Araç | Not |
 |---|---|
 | Git | Windows'ta Git Bash ile gelir |
-| Node.js | 20 veya üzeri (LTS önerilir) |
+| Node.js | 22.12 veya üzeri (22 LTS önerilir). Node 20 kullanılacaksa en az 20.19 olmalı: frontend'deki Vite 8 daha eski sürümlerde çalışmaz. Sürümü `node -v` ile kontrol edin |
 | Docker Desktop | **Açık olmalı** (sol altta "Engine running" görünene kadar bekleyin) |
 
 Windows'ta komutları **Git Bash**'te çalıştırın. Satır başındaki `$` işaretini kopyalamayın. Etkileşimli araçlar (`gh auth login`, `npm create vite`) Git Bash'te takılırsa **PowerShell** kullanın.
@@ -41,7 +41,14 @@ npm run dev
 ```
 Beklenen çıktılar:
 
-- `npm run db:seed`: `Kiosk hazir: Gelistirme kiosku, KVKK ve ISG metinleri (2026-12)`, `Roller hazir: ADMIN, RECEPTION, DEPT_MANAGER, EMPLOYEE`, `Departmanlar hazir: Genel, Bilgi Teknolojileri, Muhasebe` ve `Test kullanicilari hazir: admin@smartoffice.test, resepsiyon@smartoffice.test, yonetici@smartoffice.test, calisan@smartoffice.test`
+- `npm run db:seed` şu beş satırı yazar:
+  ```
+  Roller hazir: ADMIN, RECEPTION, DEPT_MANAGER, EMPLOYEE
+  Departmanlar hazir: Genel, Bilgi Teknolojileri, Muhasebe
+  Test kullanicilari hazir: admin@smartoffice.test, resepsiyon@smartoffice.test, yonetici@smartoffice.test, calisan@smartoffice.test
+  Kiosk hazir: Gelistirme kiosku, KVKK ve ISG metinleri (2026-12)
+  Oda ve masalar hazir: Toplantı Odası 1, Toplantı Odası 2, Masa A-1, Masa A-2
+  ```
 - `npm run dev`: `API 3000 portunda calisiyor`
 
 Tarayıcıda http://localhost:3000/api/health adresi `{"status":"ok"}` döndürmelidir.
@@ -121,7 +128,7 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 
 - **Yeni kullanıcılar** e-postalarındaki doğrulama bağlantısını açmadan giriş yapamaz. Geliştirmede e-postalar Mailpit'e düşer (http://localhost:8025). SMTP ayarlı değilse bağlantı yalnızca `NODE_ENV=development` iken backend konsoluna yazılır; diğer durumlarda **Yönetim › Kullanıcılar › Doğrulama gönder** ile SMTP ayarlandıktan sonra yeniden gönderin.
 - Saklama görevi sunucuyla birlikte başlar ve günde bir çalışır; `DISABLE_JOBS=true` ile kapanır. Denetim kaydı hiçbir zaman silinmez.
-- Ekranlar: **Yönetim › Acil durum** ve **KVKK talepleri**, **Resepsiyon › Acil durum** ve **KVKK talebi**, **Kişisel › KVKK taleplerim**; giriş ekranında **Parolamı unuttum**. Örnek akış için [Hafta 7 demosuna](demo/hafta7/README.md) bakın.
+- Ekranlar: **Yönetim › Acil durum** ve **KVKK talepleri**, **Resepsiyon › Acil durum** ve **Ziyaretçi KVKK talebi**, **Kişisel › KVKK taleplerim**; giriş ekranında **Parolamı unuttum**. Örnek akış için [Hafta 7 demosuna](demo/hafta7/README.md) bakın.
 - Acil durum modülü fiziksel alarm, sensör ya da turnikeye bağlı değildir; liste, olay başladığı andaki giriş kayıtlarından oluşur.
 - Sunucu bir ters vekilin (nginx, yük dengeleyici) arkasında çalışacaksa `TRUST_PROXY=1` yazın; yoksa hız sınırları bütün kullanıcılar için ortak işler ve audit log'da vekilin IP'si görünür. Yerel geliştirmede boş kalır.
 
@@ -170,6 +177,9 @@ Docker Desktop henüz tam açılmamış. "Engine running" görünene kadar bekle
 
 ### 4.4 `port is already allocated`
 Aynı portu başka bir konteyner ya da program kullanıyor. Bölüm 4.1'deki teşhisi uygulayıp portu değiştirin.
+
+### 4.4.1 `toomanyrequests` / `429 Too Many Requests` (Docker imajı indirilirken)
+Docker Hub, oturum açmadan yapılan imaj indirmelerini sınırlar. `docker login` ile ücretsiz hesabınızla oturum açın ya da bir süre bekleyip `docker compose up -d` komutunu tekrarlayın. Yalnızca veritabanı gerekiyorsa `docker compose up -d db` yeterlidir; Mailpit olmadan davetler oluşturulur ama e-posta gönderilmez.
 
 ### 4.5 npm: `packages have install scripts not yet covered by allowScripts`
 npm 11 ve üzeri, paketlerin kurulum betiklerini onay istemeden çalıştırmaz. Prisma paketleri için:

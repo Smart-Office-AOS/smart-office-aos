@@ -36,7 +36,7 @@ smart-office-aos/
 
 ## Kurulum
 
-Gereksinimler: Node.js 20 LTS, Docker, Git.
+Gereksinimler: Node.js 22.12 veya üzeri (ya da en az 20.19), Docker, Git.
 
 ```bash
 git clone https://github.com/Smart-Office-AOS/smart-office-aos.git

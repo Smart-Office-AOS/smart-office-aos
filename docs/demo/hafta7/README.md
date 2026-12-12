@@ -109,7 +109,7 @@ Konsoldaki doğrulama bağlantısı açıldı. Ardından aynı parolayla giriş 
 
 ![Çalışan erişim talebi](6a-calisan-erisim-talebi.jpg)
 
-`resepsiyon` → **KVKK talebi**. Ziyaretçi aranıyor; e-posta maskeli. **Talep aç** → **Silme**.
+`resepsiyon` → **Ziyaretçi KVKK talebi** (Hafta 8'de "KVKK talebi" adından değişti). Ziyaretçi aranıyor; e-posta maskeli. **Talep aç** → **Silme**.
 
 ![Ziyaretçi arama](6b-resepsiyon-ziyaretci-arama.jpg)
 

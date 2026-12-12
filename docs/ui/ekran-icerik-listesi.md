@@ -3,6 +3,7 @@
 > Durum: **Taslak v1** · Hazırlayan: Ömer · Tasarım: Google Stitch (Figma aktarımı teknik hata nedeniyle yapılamadı)
 > Bu liste, her ekranda **neyin olacağını** söyler; **nasıl görüneceğine** karar vermek tasarım çalışmasıdır. İlk hedef kaba kutular (wireframe), görsel cila sonradan.
 > Kaynaklar: `docs/srs/srs.md` (Bölüm 5), `docs/srs/kullanici-hikayeleri.md`, `docs/api/api-sozlesmesi.md`, `docs/rol-yetki-matrisi.md`
+> **Teslim durumu (Hafta 9):** Kişisel ana sayfa, Profil, Ekibim ve Sistem ayarları ekranları yapılmadı ve menüden kaldırıldı; çalışanın ilk ekranı Davetlerim'dir. Karar: [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176).
 
 ## 1. Çizim kuralları
 
