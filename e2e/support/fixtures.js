@@ -45,7 +45,14 @@ const test = base.test.extend({
     await use(async (who, { goto } = {}) => {
       const account = typeof who === 'string' ? ACCOUNTS[who] : who;
       await apiLogin(page, account);
-      await page.goto(goto ?? account.home ?? '/');
+      // Uygulama açılışta yenileme belirtecini döndürür. Yanıt (yeni çerez) gelmeden
+      // başka adrese gidilirse tarayıcıda eski çerez kalır ve sonraki istekte oturum düşer;
+      // bu yüzden yenileme yanıtı beklenir.
+      await Promise.all([
+        page.waitForResponse((res) => res.url().endsWith('/api/auth/refresh') && res.ok()),
+        page.goto(goto ?? account.home ?? '/'),
+      ]);
+      await page.getByRole('main').waitFor();
       return account;
     });
   },

@@ -80,6 +80,8 @@ function UserMenu({ user, onSignOut }) {
       <button
         type="button"
         className="user-menu__trigger"
+        // Telefonda ad ve rol metni gizlenir, avatar aria-hidden'dır; düğmenin adı buradan gelir.
+        aria-label={`Hesap menüsü: ${displayName(user)}`}
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
