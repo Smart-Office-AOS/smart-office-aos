@@ -23,6 +23,10 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm test
+      # OpenAPI belgesinin şema doğrulaması (#168). Uç listesi ve roller npm test içindeki openapi.test.js'tedir.
+      - run: npx --yes @redocly/cli@2.91.0 lint ../docs/api/openapi.yaml
+        env:
+          REDOCLY_TELEMETRY: 'off'
 
   # Gerçek PostgreSQL ile entegrasyon testleri (eşzamanlılık, transaction, kilit).
   backend-integration:

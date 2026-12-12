@@ -1,8 +1,8 @@
 # Smart Office (AOS) – API Sözleşmesi
 
-**Sürüm:** 0.7 (Hafta 7 sonu, koda göre güncellendi)  
+**Sürüm:** 0.8 (Hafta 9, OpenAPI ile karşılaştırıldı)  
 **Kapsam:** Kimlik doğrulama, parola sıfırlama ve e-posta doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR, resepsiyon, kiosk, devam, izin, bildirim, kargo, rezervasyon, dashboard ve raporlar, acil durum, KVKK talepleri ve saklama  
-**İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md)
+**İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md), [`docs/api/openapi.yaml`](openapi.yaml) (aynı uçların OpenAPI 3.1 karşılığı)
 
 > Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [24. bölümde](#24-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
 
@@ -18,6 +18,10 @@
 | Doğrudan backend | `http://localhost:3000/api` |
 
 Vite, `/api` ile başlayan istekleri `http://localhost:3000`'e iletir (`frontend/vite.config.js`). Frontend her zaman `API_BASE` kullanır, adres yazmaz.
+
+`GET /health` oturum gerektirmez ve `{ "status": "ok" }` döner; Docker sağlık kontrolü bunu kullanır.
+
+Uçların makine tarafından okunabilir listesi, istek ve yanıt şemaları [`openapi.yaml`](openapi.yaml) dosyasındadır. `backend/tests/openapi.test.js` o dosyadaki uç listesini ve rolleri uygulamanınkiyle karşılaştırır; yeni bir uç eklenince bu belge ve `openapi.yaml` aynı PR'da güncellenir.
 
 ### 1.2 İstek ve yanıt
 
@@ -35,7 +39,7 @@ Tek kayıt:
 { "data": { "id": "…" } }
 ```
 
-Bazı uç noktalar `data`'nın yanında kullanıcıya gösterilebilecek bir `message` da döner. Resepsiyon uç noktaları ayrıca `"success": true` ekler ve kaydı `data.visit` / `data.visits` / `data.hosts` altında verir.
+Bazı uç noktalar `data`'nın yanında kullanıcıya gösterilebilecek bir `message` da döner. Resepsiyon, kiosk, devam, izin, bildirim, kargo, oda/masa, rezervasyon, rapor, acil durum ve KVKK uç noktaları ayrıca `"success": true` ekler; kullanıcı, departman, ziyaret ve audit uç noktalarında bu alan yoktur (istisna: `POST /users/:id/resend-verification`). Resepsiyon uç noktaları kaydı `data.visit` / `data.visits` / `data.hosts` altında verir. İstemci başarıyı `success` alanına değil HTTP durumuna göre anlamalıdır.
 
 Liste (sayfalı):
 
@@ -1036,6 +1040,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
+| 0.8 | 2026-12-13 | Hafta 9 (#168): OpenAPI 3.1 belgesi (`openapi.yaml`) eklendi ve bu belgeyle karşılaştırıldı. Koda göre düzeltilenler: `GET /health` eklendi (1.1); `success: true` alanının yalnızca resepsiyonda değil çoğu modülde döndüğü yazıldı (1.3). Uç listesi ve roller kodla aynı çıktı |
 | 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
 | 0.7 | 2026-12-11 | Hafta 7: parola sıfırlama ve e-posta doğrulama (3.7, 3.8), girişte `403 EMAIL_NOT_VERIFIED`, kullanıcı nesnesinde `emailVerifiedAt`, acil durum (17), KVKK talepleri (18), saklama ve anonimleştirme (19), yeni hata kodları, bildirim türleri, audit olayları ve yetki satırları, K20–K24 önerileri. Eski 17–22 bölümleri 20–25 oldu |
