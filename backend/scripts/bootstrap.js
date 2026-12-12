@@ -4,8 +4,8 @@
 //
 //   node scripts/bootstrap.js <e-posta> <ad> <soyad> [--notices metinler.json]
 //
-// Parola komut satırında verilmez: ADMIN_PASSWORD ortam değişkeninden okunur; yoksa ve
-// terminal etkileşimliyse sorulur. Docker ile kullanım docs/kurulum.md "Üretim kurulumu"nda.
+// Parola komut satırında verilmez: ADMIN_PASSWORD ortam değişkeninden okunur.
+// Docker ile kullanım docs/kurulum.md "Üretim kurulumu"nda.
 //
 // --notices: [{ "type": "KVKK" | "ISG", "version", "title", "body" }] biçiminde, onaylı
 // metinleri içeren JSON dosyası. Dosyadaki her yeni sürüm eklenir ve kioskta en son eklenen
@@ -13,7 +13,6 @@
 // prisma/baseData.js'teki örnek metinler eklenir; örnek metinler hukuki metin değildir.
 require('dotenv').config();
 const fs = require('node:fs');
-const readline = require('node:readline');
 const { ZodError } = require('zod');
 const prisma = require('../src/config/prisma');
 const { ensureRoles, ensureNotices, createFirstAdmin } = require('../src/services/bootstrapService');
@@ -34,31 +33,14 @@ function parseArgs(argv) {
   return { email, firstName, lastName, noticesFile };
 }
 
-// Yazılanı ekrana yansıtmadan parola sorar.
-function askPassword(question) {
-  return new Promise((resolve) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
-    rl.stdoutMuted = true;
-    rl._writeToOutput = (text) => {
-      if (!rl.stdoutMuted || text.includes(question)) rl.output.write(text);
-    };
-    rl.question(question, (answer) => {
-      rl.close();
-      process.stdout.write('\n');
-      resolve(answer);
-    });
-  });
-}
-
-async function readPassword() {
-  if (process.env.ADMIN_PASSWORD) return process.env.ADMIN_PASSWORD;
-  if (!process.stdin.isTTY) {
-    throw new Error('Parola yok: ADMIN_PASSWORD ortam değişkenini verin ya da komutu etkileşimli terminalde (-it) çalıştırın.');
+// Parola yalnızca ortam değişkeninden okunur. Etkileşimli soru kullanılmaz: terminalde satır
+// yeniden çizilirken (ör. Backspace) yazılan parola ekrana düşebiliyordu.
+function readPassword() {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password) {
+    throw new Error('Parola yok: ADMIN_PASSWORD ortam değişkenini verin (docs/kurulum.md §6.3).');
   }
-  const first = await askPassword('Yönetici parolası (en az 8 karakter): ');
-  const second = await askPassword('Parola (tekrar): ');
-  if (first !== second) throw new Error('Parolalar aynı değil.');
-  return first;
+  return password;
 }
 
 async function main() {
@@ -89,7 +71,7 @@ async function main() {
     return;
   }
 
-  const password = await readPassword();
+  const password = readPassword();
   const result = await createFirstAdmin(prisma, { email, firstName, lastName, password });
   if (result.created) {
     console.log(`İlk yönetici oluşturuldu: ${result.user.email}. Giriş yapıp diğer kullanıcıları Yönetim › Kullanıcılar'dan açın.`);

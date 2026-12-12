@@ -286,6 +286,8 @@ Bu bölüm uygulamanın bir sunucuda gerçek kullanıcılara açılmasını anla
 | Alan adı ve **HTTPS** | Oturum çerezi yalnızca HTTPS üzerinden gönderilir. Tarayıcılar kamera (QR okuma) ve konum (devam kaydı) iznini de yalnızca HTTPS'te verir. HTTPS, bulut sağlayıcısının yük dengeleyicisinde ya da sunucudaki bir ters vekilde sonlanır ve `HTTP_PORT`'a yönlendirilir |
 | **SMTP** hesabı | Davet, parola sıfırlama ve e-posta doğrulama bağlantıları e-postayla gider. SMTP olmadan yeni kullanıcılar hesaplarını doğrulayamaz ve giriş yapamaz |
 
+`HTTP_PORT` sunucunun bütün ağ arayüzlerinde açılır. HTTPS'i aynı sunucudaki bir ters vekil sonlandırıyorsa bu porta dışarıdan doğrudan erişilmemelidir: güvenlik duvarıyla kapatın ya da `docker-compose.prod.yml`'deki port satırını `"127.0.0.1:${HTTP_PORT:-8080}:80"` yapın. Aksi hâlde doğrudan gelen biri `X-Forwarded-For` başlığıyla kendini başka bir IP gibi gösterebilir ve hız sınırlarını aşabilir.
+
 ### 6.3 İlk kurulum
 
 1. Repoyu indirin ve ayar dosyasını oluşturun:
@@ -310,11 +312,17 @@ Bu bölüm uygulamanın bir sunucuda gerçek kullanıcılara açılmasını anla
    docker compose -f docker-compose.prod.yml --env-file .env.production ps -a
    ```
    `migrate` için `Exited (0)`, `backend` için `healthy` görünmelidir. Göç hatası olursa `logs migrate` ile bakın.
-4. Rolleri, kiosk bilgilendirme metinlerini ve ilk yöneticiyi oluşturun. Parola ekranda gösterilmeden iki kez sorulur:
+4. Rolleri, kiosk bilgilendirme metinlerini ve ilk yöneticiyi oluşturun. Parola ortam değişkeniyle verilir; `read -rs` yazılanı ekrana yansıtmaz ve kabuk geçmişine yazmaz:
    ```bash
-   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -it backend scripts/bootstrap.js yonetici@ofis.example.com Ad Soyad
+   read -rs -p "Yönetici parolası: " ADMIN_PASSWORD; echo; export ADMIN_PASSWORD
    ```
-   Betik tekrar çalıştırılabilir. Var olan kayda dokunmaz; bir yönetici zaten varsa yeni yönetici açmaz. Etkileşimsiz kullanımda parola `ADMIN_PASSWORD` ortam değişkeniyle verilir (`run --rm -e ADMIN_PASSWORD backend …`). Parola komut satırına argüman olarak yazılmaz.
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -e ADMIN_PASSWORD backend scripts/bootstrap.js yonetici@ofis.example.com Ad Soyad
+   ```
+   ```bash
+   unset ADMIN_PASSWORD
+   ```
+   Parola en az 8, en çok 128 karakter olmalıdır. Betik tekrar çalıştırılabilir: var olan kayda dokunmaz, bir yönetici zaten varsa yeni yönetici açmaz. Parola komut satırına argüman olarak yazılmaz.
 5. Onaylı KVKK ve İSG metinlerini ekleyin. Metin verilmezse betik örnek metinleri ekler ve uyarır; örnek metinler hukuki metin değildir. Onaylı metinler bir JSON dosyasında verilir:
    ```json
    [
@@ -325,7 +333,7 @@ Bu bölüm uygulamanın bir sunucuda gerçek kullanıcılara açılmasını anla
    ```bash
    docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -v ./metinler.json:/app/metinler.json:ro backend scripts/bootstrap.js --notices metinler.json
    ```
-   Dosyadaki her yeni sürüm eklenir ve kioskta en son eklenen gösterilir. Var olan sürüm değiştirilmez, çünkü ziyaretçi onayları metnin sürümüne bağlıdır. Metin değişince yeni bir `version` ile tekrar çalıştırın.
+   Dosya kapsayıcıya salt okunur bağlanır ve kapsayıcıdaki kullanıcı (uid 65532) tarafından okunabilmelidir (`chmod 644 metinler.json`). Dosyadaki her yeni sürüm eklenir ve kioskta en son eklenen gösterilir. Var olan sürüm değiştirilmez, çünkü ziyaretçi onayları metnin sürümüne bağlıdır. Metin değişince yeni bir `version` ile tekrar çalıştırın.
 6. Kiosk tableti için cihaz anahtarı oluşturun. Anahtar yalnızca bir kez yazılır:
    ```bash
    docker compose -f docker-compose.prod.yml --env-file .env.production run --rm backend scripts/createKioskDevice.js "Lobi tableti"
@@ -362,7 +370,7 @@ DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/
 
 **Yapılanlar (13.12.2026, Linux, Docker 29.9.3; commit `6e28068`, kurulum betiği için `1feb947`):** Temiz bir klonda imajlar derlendi ve `up` ile başlatıldı. Sonuçlar:
 - Dört göç uygulandı (`migrate` `Exited (0)`) ve backend `healthy` oldu.
-- Kurulum betiği şunları yaptı: rolleri ve örnek metinleri ekledi; parola verilmeden yönetici açmadı; ilk yöneticiyi açtı ve ikinci çalıştırmada yeni yönetici açmadı. `--notices` ile yeni sürüm eklendi; aynı dosya ikinci kez verilince sürüm tekrar eklenmedi.
+- Kurulum betiği şunları yaptı: rolleri ve örnek metinleri ekledi; parola verilmeden yönetici açmadı; ilk yöneticiyi açtı ve ikinci çalıştırmada yeni yönetici açmadı. İlk sürümdeki etkileşimli parola sorusu pty altında denendiğinde Backspace'ten sonra parolayı ekrana yansıttığı görüldü; kaldırıldı, parola yalnızca `ADMIN_PASSWORD` ile verilir. `--notices` ile yeni sürüm eklendi; aynı dosya ikinci kez verilince sürüm tekrar eklenmedi.
 - nginx üzerinden şunlar çalıştı:
   - `/api/health`
   - Giriş ve `Secure` bayraklı yenileme çerezi
