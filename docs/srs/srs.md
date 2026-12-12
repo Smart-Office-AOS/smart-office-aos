@@ -195,7 +195,7 @@ Gösterim: **Rol** sütunu işlemi yapabilen rolleri (A: ADMIN, R: RECEPTION, M:
 | ID | Gereksinim | Öncelik | Rol |
 |---|---|---|---|
 | NTF-01 | Uygulama içi bildirim kutusu; okundu/okunmadı durumu | P1 | Tümü |
-| NTF-02 | Ziyaretçi gelişi, kargo, rezervasyon ve acil durum bildirimleri uygun ekranlara gecikmeden Socket.IO ile iletilmeli | P1 | – |
+| NTF-02 | Ziyaretçi gelişi, kargo, rezervasyon ve acil durum bildirimleri uygun ekranlara gecikmeden Socket.IO ile iletilmeli | P1 | Kısmen: bildirimler 60 sn'lik sorguyla gelir (K11); Socket.IO bağlanmadı ve kullanılmayan paket Hafta 8'de kaldırıldı (#153) |
 | NTF-03 | E-posta ve Firebase Cloud Messaging ile bildirim gönderilmeli | P1 | – |
 | NTF-04 | İş kaydı bildirimden bağımsız tutulmalı; bildirim servisi kesilirse işlem başarısız olmamalı, bildirim tekrar denenmeli | P1 | – |
 | NTF-05 | Kullanıcı bildirim tercihlerini düzenleyebilmeli | P2 | Tümü |

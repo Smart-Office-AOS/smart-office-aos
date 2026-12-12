@@ -1021,7 +1021,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 - **`GET /departments/:id/users`**: Yok. Departmandaki kullanıcılar `GET /users` ile listelenir (yalnızca ADMIN).
 - **Liste sıralama parametreleri** (`sortBy`, `sortOrder`): Yok; her liste sabit sırada döner.
 - **Kullanıcı ve departman hatalarında `code`**: Şimdilik yalnızca `message` dönüyor.
-- **Bildirim tercihleri** (NTF-05) ve anlık gönderim (Socket.IO / FCM): sonraki haftalar (K11).
+- **Bildirim tercihleri** (NTF-05) ve anlık gönderim (Socket.IO / FCM): uygulanmadı. Özellik geliştirme Hafta 7 sonunda durdu; bildirimler 60 sn'lik sorguyla gelir (K11). Kullanılmayan `socket.io` paketi Hafta 8'de kaldırıldı (#153).
 - **Rezervasyon analitiği** (RES-07; kaynak başına doluluk, en çok kullanılan oda): Hafta 6'da yalnızca toplam oda kullanım oranı var (16.3).
 - **Zamanlanmış rapor e-postası** ve CSV: yok; raporlar ekrandan indirilir.
 - **Tekrarlayan rezervasyon** ve hafta görünümü: kapsam dışı; takvim gün görünümüdür.

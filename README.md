@@ -14,9 +14,9 @@ Bulut tabanlı ziyaretçi, çalışan devam, kargo ve ofis rezervasyon yönetim 
 
 ## Teknoloji
 
-React (Vite) · Node.js / Express · PostgreSQL · Prisma · Socket.IO · Firebase Cloud Messaging + SMTP · Jest · Supertest · Playwright · k6 · Docker · GitHub Actions
+React (Vite) · Node.js / Express · PostgreSQL · Prisma · SMTP · Jest · Supertest · Playwright · k6 · Docker · GitHub Actions
 
-> Hafta 7 durumu: bildirimler arayüzde periyodik sorguyla gelir (K11); Socket.IO ve Firebase Cloud Messaging bağlanmadı. Playwright ve k6 Hafta 8 testlerinde kullanılacak.
+> Bildirimler arayüzde 60 saniyelik sorguyla gelir (K11). Socket.IO ve Firebase Cloud Messaging bağlanmadı; Hafta 7 sonunda özellik geliştirme durduğu için bağlanmayacak. Kullanılmayan `socket.io` paketi Hafta 8'de kaldırıldı (#153): kurulu ama bağlı olmayan paket, bağımlılık güvenlik uyarılarının da kaynağıydı. Uçtan uca testler Playwright ile (`e2e/`), yük testi k6 ile yapılır.
 
 Mimari: **modüler monolit** (tek backend, tek veritabanı). Mobil için PWA/responsive web; native uygulama yok.
 

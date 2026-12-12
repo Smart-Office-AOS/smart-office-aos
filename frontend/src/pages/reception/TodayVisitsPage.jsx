@@ -73,7 +73,7 @@ export default function TodayVisitsPage() {
 
     return (
       <div className="table-wrap">
-        <table className={`data-table ${isLoading ? 'is-refreshing' : ''}`} aria-busy={isLoading}>
+        <table className={`data-table data-table--stack ${isLoading ? 'is-refreshing' : ''}`} aria-busy={isLoading}>
           <thead>
             <tr>
               <th scope="col">Ziyaretçi</th>
@@ -91,15 +91,15 @@ export default function TodayVisitsPage() {
                   <span className="cell-strong">{visit.visitor.fullName}</span>
                   {visit.source === 'WALK_IN' && <span className="cell-muted"> · davetsiz</span>}
                 </td>
-                <td>{visit.visitor.company ?? <span className="cell-muted">—</span>}</td>
-                <td>{displayName(visit.host)}</td>
-                <td className="cell-nowrap">
+                <td data-label="Şirket">{visit.visitor.company ?? <span className="cell-muted">—</span>}</td>
+                <td data-label="Ev sahibi">{displayName(visit.host)}</td>
+                <td data-label="Saat" className="cell-nowrap">
                   {/* Davetsiz kayıtta başlangıç = bitiş = kayıt anı */}
                   {visit.scheduledEnd && visit.scheduledEnd !== visit.scheduledStart
                     ? `${formatTime(visit.scheduledStart)} – ${formatTime(visit.scheduledEnd)}`
                     : formatTime(visit.scheduledStart)}
                 </td>
-                <td><VisitStatusBadge status={visit.status} /></td>
+                <td data-label="Durum"><VisitStatusBadge status={visit.status} /></td>
                 <td className="cell-actions">
                   {visit.status === 'PLANNED' && (
                     <button
