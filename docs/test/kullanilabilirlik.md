@@ -252,7 +252,7 @@ Kabul ölçütü: her sorun ya bu dalda düzeltilir ya da önceliğiyle ayrı bi
 - **Roller ve ekranlar:** Dört rolle giriş formundan oturum açıldı. G1, G3, G5–G10 görevlerinin başlangıç ekranlarına menüden gidildi. Davet, izin ve kargo formları açıldı; davet ve kargo formu boş gönderildi. Kioskun ilk açılış ekranına bakıldı.
 - **Görünümler:** Masaüstü 1280×860 ve telefon (iPhone 13 ölçüsü, Chromium).
 - **Kapsam dışı:** Hiçbir görev uçtan uca tamamlanmadı. Görevlerin işlevsel olarak çalıştığını E2E testleri gösterir: `visitors.spec.js` (G1, G3), `kiosk-walkin.spec.js` (G2), `approvals-reports.spec.js` (G5, G6), `parcels-reservations.spec.js` (G7–G9), `emergency.spec.js` (G10). G4'ün telefonda Bugünkü ziyaretler ekranından çıkış yolu ayrıca denenmedi.
-- **Ortam:** Tur E2E veritabanında yapıldı. Ekranlardaki bildirim sayıları ve rastgele adlı oda, kişi ve olaylar önceki test çalıştırmalarından kalmıştır, bulgu sayılmadı. Tarih alanlarının biçimi (`mm/dd/yyyy`) başsız tarayıcının dil ayarından gelir ve değerlendirilmedi.
+- **Ortam:** Tur E2E veritabanında yapıldı. Ekranlardaki bildirim sayıları ve rastgele adlı oda, kişi ve olaylar önceki test çalıştırmalarından kalmıştır, bulgu sayılmadı. Tarih alanları tarayıcının yerleşik tarih seçicisini kullanır. Başsız Chromium'da `--lang=tr-TR` ve `tr-TR` yerel ayarıyla da `mm/dd/yyyy` göründü (12.12.2026 ölçümü). Türkçe işletim sistemindeki gerçek bir tarayıcıda hangi biçimin görüneceği ölçülmedi; bu yüzden bulgu sayılmadı. Gönüllü oturumlarında (A3) gözlenmelidir.
 
 **Bulgular** (öncelik B6'daki gibi: Y engelliyor, O yavaşlatıyor ya da hata yaptırıyor, D kozmetik):
 
@@ -260,7 +260,7 @@ Kabul ölçütü: her sorun ya bu dalda düzeltilir ya da önceliğiyle ayrı bi
 |---|---|---|---|---|
 | U1 | Menüdeki dört sayfa yapılmamıştı ve "Bu ekran hazırlanıyor" gösteriyordu: Ana sayfa (`/portal`), Profil, Ekibim, Sistem ayarları. Ana sayfa çalışan ve yöneticinin girişten sonraki ilk ekranıydı, yani G1, G5, G6, G8 ve G9'un başlangıcı boş bir sayfaydı. | G1, G5, G6, G8, G9 | Y | Düzeltildi: dört sayfa menüden ve hesap menüsünden kaldırıldı. Çalışan ve yönetici girişten sonra Davetlerim'e gidiyor; eski `/portal` adresi oraya yönleniyor. Menüde yapılmamış ekrana bağlantı kalmadığını `navigation.test.js` denetliyor. Ekranların yapılıp yapılmayacağı ekip kararı: [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
 | U2 | Kiosk ilk açılışta cihaz anahtarı istiyor. Hazırlık listesinde bu adım yoktu; moderatör hazırlamazsa G2 kurulum ekranında başlar. | G2 | O | Düzeltildi: A3 hazırlık tablosuna G2 satırı eklendi |
-| U3 | Telefonda acil durum "Geçmiş olaylar" tablosu yatay kayıyor; sağdaki sütunlar kesik ve kaydırma ipucu yok. | G10 | D | [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
+| U3 | Telefonda (iPhone 13 öykünmesi, 390 px) acil durum "Geçmiş olaylar" tablosu yatay kayıyor: içerik 735 px, görünür alan 356 px. "Doğrulanmayan" ve "Rapor" sütunları ilk bakışta görünmüyor, kaydırma ipucu yok. | G10 | D | [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
 | U4 | Telefonda alt sekmeler bölümün ilk dört sayfasıdır. Adminde "Oda ve masalar" etiketi kısalıyor ve "Acil durum" Menü'den açılıyor. Yöneticinin "Onay bekleyenler" sayfası da yalnızca Menü'den açılıyor. | G6, G10 | D | [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) |
 
 **Sorun görülmeyen noktalar:**
