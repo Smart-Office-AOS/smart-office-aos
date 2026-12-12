@@ -1,0 +1,196 @@
+# Güvenlik ve gizlilik
+
+Bu belge H9-7 ([#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171)) kapsamında yazıldı. Uygulamanın kimlik doğrulama, yetki, kişisel veri ve saklama kurallarını tek yerde toplar. Ayrıca OWASP Top 10 (2021) gözden geçirmesini, `npm audit` sonuçlarını ve bilinen sınırları içerir.
+
+Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değişebilen değerler "varsayılan" olarak belirtilmiştir. Testlerle doğrulanan güvenlik vakaları ve bulunan açıklar [Güvenlik testleri](test/guvenlik-testleri.md) belgesindedir; burada tekrar edilmez.
+
+> **KVKK uyarısı:** Bu belge yazılımın ne yaptığını anlatır, hukuki görüş değildir. Aydınlatma metinleri, saklama süreleri ve talep yanıt süresi (30 gün) yetkili bir KVKK danışmanı tarafından doğrulanmalıdır. Belge, uygulamanın mevzuata uygunluğu hakkında bir iddia taşımaz.
+
+## İçindekiler
+
+1. [Kimlik doğrulama](#1-kimlik-doğrulama)
+2. [Belirteçler ve çerezler](#2-belirteçler-ve-çerezler)
+3. [Yetki](#3-yetki)
+4. [Hız sınırları](#4-hız-sınırları)
+5. [Girdi, çıktı ve HTTP başlıkları](#5-girdi-çıktı-ve-http-başlıkları)
+6. [Kişisel veri envanteri](#6-kişisel-veri-envanteri)
+7. [Saklama ve anonimleştirme (K23)](#7-saklama-ve-anonimleştirme-k23)
+8. [KVKK talepleri (K24)](#8-kvkk-talepleri-k24)
+9. [Log ve denetim kaydı](#9-log-ve-denetim-kaydı)
+10. [Yedeklerin korunması](#10-yedeklerin-korunması)
+11. [OWASP Top 10 (2021) gözden geçirmesi](#11-owasp-top-10-2021-gözden-geçirmesi)
+12. [Bağımlılık taraması (`npm audit`)](#12-bağımlılık-taraması-npm-audit)
+13. [Otomatik güvenlik taraması](#13-otomatik-güvenlik-taraması)
+14. [Bilinen sınırlar](#14-bilinen-sınırlar)
+
+## 1. Kimlik doğrulama
+
+| Konu | Kural | Kaynak |
+|---|---|---|
+| Parola saklama | bcrypt, 12 tur. Özetleme ayrı bir iş parçacığında yapılır, istek döngüsünü bloklamaz | `backend/src/services/userService.js`, `passwordHasher.js` |
+| Kullanıcı adı tahmini | Olmayan e-postayla girişte de sahte bir özet karşılaştırılır; mesaj aynıdır, yanıt süresi yakındır | `authService.js` (`DUMMY_PASSWORD_HASH`) |
+| Hesap kilidi | 15 dakikada 5 başarısız denemeden sonra hesap 15 dakika kilitlenir | `authService.js` (`MAX_FAILED_ATTEMPTS`, `LOCK_DURATION_MS`) |
+| Pasif hesap | Pasife alınan ya da silinen kullanıcının erişim belirteci bir sonraki istekte `401` alır; hesap her istekte veritabanından okunur | `authMiddleware.js`, `accountStatus.js` |
+| Parola sıfırlama | Tek kullanımlık bağlantı, 30 dakika geçerli. Var olmayan e-posta için de aynı yanıt; yanıt en az 300 ms sürer | `accountTokenService.js` |
+| E-posta doğrulama | Tek kullanımlık bağlantı, 24 saat geçerli. Eşzamanlı kullanımda yalnızca biri başarılı olur | `accountTokenService.js` |
+| Bağlantı belirteçleri | Veritabanında SHA-256 özeti tutulur, düz değer tutulmaz | `accountTokenService.js` |
+| Kiosk cihazı | `X-Kiosk-Key` başlığı; veritabanında SHA-256 özeti. Pasif cihaz reddedilir | `kioskMiddleware.js`, `kioskDeviceService.js` |
+
+## 2. Belirteçler ve çerezler
+
+| Belirteç | Ömür | Nerede tutulur | Kaynak |
+|---|---|---|---|
+| Erişim belirteci (JWT) | 15 dakika | Tarayıcı belleği. `localStorage` ya da `sessionStorage`'a yazılmaz | `backend/src/config/jwt.js`, `frontend/src/api/auth.js` |
+| Yenileme belirteci | 7 gün | `refreshToken` çerezi; veritabanında yalnızca SHA-256 özeti | `authService.js`, `authRoutes.js` |
+| Ziyaret QR kodu | Ziyaret penceresi | Davet e-postası; veritabanında özet, karşılaştırma sabit sürede (`timingSafeEqual`) | `qrTokenService.js` |
+| Devam QR kodu | Kısa süreli, sürekli yenilenir | Giriş ekranı; veritabanına yazılmaz, HMAC-SHA256 imzası ve süresiyle doğrulanır, imza sabit sürede karşılaştırılır | `attendanceQrService.js` |
+| Kiosk anahtarı | Cihaz pasife alınana kadar | Kiosk tarayıcısının `localStorage`'ı | `frontend/src/api/kiosk.js` |
+
+- JWT HMAC ile imzalanır (`JWT_SECRET`, en az 32 karakter; kısa anahtarla sunucu açılmaz). `jwt.verify` çağrısında `algorithms` seçeneği verilmez. Kullanılan `jsonwebtoken` 9 sürümü gizli bir anahtarla doğrularken yalnızca HMAC algoritmalarını kabul eder; `alg: none` ve başka anahtarla imzalanmış belirteçlerin reddi testlidir ([Güvenlik testleri §3](test/guvenlik-testleri.md#3-belirteç-istek-kaynağı-ve-hız-sınırı)). Algoritmanın açıkça yazılması teslim sonrası için önerilen bir sertleştirmedir.
+- Çerez seçenekleri: `httpOnly`, üretimde `secure`, `sameSite: 'strict'`, `path: '/api/auth'`. Çerez yalnızca yenileme ve çıkış uçlarına gider.
+- **Döndürme:** her yenilemede yeni belirteç verilir, eskisi iptal edilir. İptal edilmiş bir belirteç 30 saniyelik pencereden sonra tekrar gelirse çalınmış sayılır ve kullanıcının bütün açık oturumları kapatılır. 30 saniye, aynı tarayıcının iki sekmesinin eşzamanlı yenilemesi içindir (`authService.js`, `ROTATION_GRACE_MS`).
+- **CSRF:** yenileme ve çıkış uçları `Origin` başlığını `ALLOWED_ORIGINS` listesiyle karşılaştırır; listede olmayan köken `403` alır (`csrfMiddleware.js`). Diğer uçlar çerez değil `Authorization` başlığı kullandığı için CSRF'ye açık değildir.
+
+## 3. Yetki
+
+- Roller: `ADMIN`, `DEPT_MANAGER`, `EMPLOYEE`, `RECEPTION`. Uç nokta başına rol tablosu [Rol ve yetki matrisi](rol-yetki-matrisi.md) belgesindedir.
+- Rol kontrolü her uçta `authorizeRoles` ile yapılır. Bütün uçların rol kapsamı (oturumsuz `401`, yanlış rol `403`) `backend/tests/integration/routeAccess.int.test.js` ile doğrulanır. Aynı tablo OpenAPI belgesindeki `x-roles` alanıyla da karşılaştırılır (`backend/tests/openapi.test.js`).
+- Kayıt sahipliği ve departman kapsamı servis katmanında uygulanır. Yetkisiz erişim, kaydın varlığını sızdırmamak için `404` döner (SEC-02). Kapsamın uç nokta listesi [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) belgesindedir.
+- Roller erişim belirtecinden okunur. Bir rol kaldırılırsa eski belirteç en çok 15 dakika eski rolle çalışır (bkz. §14).
+
+## 4. Hız sınırları
+
+| Uç | Sınır (varsayılan) | Anahtar | Kaynak |
+|---|---|---|---|
+| `POST /auth/login` | 15 dakikada 20 istek; başarılı girişler sayılmaz. `LOGIN_RATE_LIMIT` yalnızca test ortamları içindir | IP | `authRoutes.js` |
+| `POST /auth/forgot-password` | 15 dakikada 10 istek, `429` ile `Retry-After` | IP | `authRoutes.js` |
+| Sıfırlama ve doğrulama bağlantısı uçları | 15 dakikada 20 istek, `Retry-After` | IP | `authRoutes.js` |
+| Kiosk uçları | Dakikada 30 istek | Cihaz | `kioskMiddleware.js` |
+| Hesap kilidi | 15 dakikada 5 başarısız deneme | Hesap | `authService.js` |
+
+IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Ayar yanlışsa ya da uygulama portu dışarıya açıksa istemci `X-Forwarded-For` ile IP'sini değiştirip sınırı aşabilir; kurulum bunu kapatmayı anlatır ([Kurulum, üretim bölümü](kurulum.md)). Sınırlar bellekte tutulur; birden fazla backend kopyası çalıştırılırsa her kopya ayrı sayar.
+
+## 5. Girdi, çıktı ve HTTP başlıkları
+
+- **Doğrulama:** bütün gövde, sorgu ve yol parametreleri Zod şemalarıyla doğrulanır. Kullanıcı, departman, ziyaret ve denetim kaydı uçlarının şemaları bilinmeyen alanı reddeder (`strict`); diğer uçlarda bilinmeyen alanlar Zod varsayılanıyla atılır ve işleme girmez. Liste uçlarında `page` ve `limit` sınırlıdır.
+- **Gövde boyutu:** `express.json` varsayılanı 100 KB; aşınca `413`. nginx `client_max_body_size 1m`.
+- **SQL:** sorgular Prisma ile yapılır. İki ham sorgu (`retentionService.js`, `emergencyService.js`) Prisma'nın parametreli `$queryRaw` şablonunu kullanır; `$queryRawUnsafe` yoktur.
+- **Elektronik tablo formülü:** Excel dışa aktarımında `=`, `+`, `-`, `@`, sekme ve satır başıyla başlayan metinlerin önüne `'` eklenir (`backend/src/utils/xlsxWriter.js`).
+- **XSS:** arayüz React ile yazılır; `dangerouslySetInnerHTML` kullanılmaz.
+- **Hata yanıtları:** beklenmeyen hatada istemciye yalnızca genel bir mesaj gider; yığın izi gönderilmez (`errorMiddleware.js`).
+- **API başlıkları:** `helmet()` varsayılanları (CSP, `X-Content-Type-Options`, `Strict-Transport-Security` vb.) API yanıtlarına eklenir.
+- **Arayüz başlıkları:** nginx HTML ve statik dosyalara `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy` ve `Permissions-Policy` (kamera ve konum yalnızca kendi kökenimize) ekler; `server_tokens off` (`frontend/nginx.conf`). Arayüz için CSP ve HSTS yazılmadı (bkz. §14).
+- **CORS:** yalnızca `ALLOWED_ORIGINS` listesindeki kökenler; çerezli istekler bu kökenlerle sınırlı.
+
+## 6. Kişisel veri envanteri
+
+Hangi tabloda hangi alanın kişisel veri olduğu [Veri sözlüğü](er/veri-sozlugu.md) belgesinde alan bazında işaretlidir ("Kişisel veri" sütunu). Özet tablo [Veri sözlüğü §7](er/veri-sozlugu.md#7-kişisel-veri-ve-saklama) bölümündedir. Sözlük bir birim testiyle şemaya bağlıdır (`backend/tests/dataDictionary.test.js`); alan eklenip sözlük güncellenmezse test kırılır.
+
+Özetle kişisel veri taşıyan başlıca kayıtlar:
+
+- **Çalışan:** ad, soyad, e-posta, telefon, parola özeti; devam kayıtları (saat, isteğe bağlı konum doğruluğu), izin talepleri, düzeltme gerekçeleri.
+- **Ziyaretçi:** ad soyad, e-posta, telefon, şirket; KVKK ve İSG onayının sürümü ve zamanı; ziyaret saatleri.
+- **Teknik:** oturumların IP adresi ve tarayıcı bilgisi, giriş denemelerinin e-posta ve IP'si, denetim kaydı ve QR okutma kaydının IP'si.
+
+## 7. Saklama ve anonimleştirme (K23)
+
+Kurallar ve varsayılan süreler [API sözleşmesi §19](api/api-sozlesmesi.md#19-saklama-ve-anonimleştirme) ve [Veri sözlüğü §7](er/veri-sozlugu.md#7-kişisel-veri-ve-saklama) bölümlerindedir. Özet (varsayılan, `RETENTION_*_DAYS` ile değişir, `backend/src/config/retention.js`):
+
+| Veri | Kural |
+|---|---|
+| Ziyaretçi adı, e-postası, telefonu | Son ziyaretin bitişinden 365 gün sonra anonimleşir; açık ziyareti olana dokunulmaz |
+| Giriş denemeleri | 90 gün sonra silinir |
+| Okunmuş bildirimler | Okunduktan 180 gün sonra silinir |
+| Kapanmış oturumlar, kullanılmış ya da süresi dolmuş hesap bağlantıları | 30 gün sonra silinir |
+| Denetim kaydı, QR okutma kaydı | Silinmez |
+
+Görev günde bir kez ve sunucu açılınca çalışır (`backend/src/jobs/retentionJob.js`); idempotenttir. Davranışı `backend/tests/integration/retention.int.test.js` ve `backend/tests/retentionJob.test.js` doğrular.
+
+Anonimleştirmenin kapsamı dışında kalanlar §14'tedir (ziyaretçinin `company` alanı, denetim kaydındaki IP).
+
+## 8. KVKK talepleri (K24)
+
+Kurallar [API sözleşmesi §18](api/api-sozlesmesi.md#18-kvkk-veri-talepleri) bölümündedir. Özet:
+
+- Çalışan yalnızca kendisi için talep açar. Ziyaretçi adına talebi resepsiyon ya da ADMIN, kimliği doğruladıktan sonra açar. Kimlik doğrulamasının nasıl yapılacağı uygulamanın dışında, kurum prosedürüdür.
+- Türler: erişim, düzeltme, silme. Karar yalnızca ADMIN'dedir. Son tarih talepten 30 gün sonradır; geciken talepler listede işaretlenir.
+- **Erişim:** onayda kişinin verisi JSON olarak indirilir. Dökümde parola ya da belirteç özeti ve başka kişilerin verisi yoktur. Her indirme denetime yazılır.
+- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaret, devam, izin kayıtları ve denetim izi kalır; kayıtlar artık kimseyle eşleşmez.
+- **Düzeltme:** onaydan sonra ilgili ekrandan elle yapılır; uygulama kaydı kendisi değiştirmez.
+- Ziyaretçi aramasında anonimleşmiş kayıtlar gelmez, e-posta maskeli gösterilir.
+
+Testler: `backend/tests/integration/dataRequests.int.test.js`, `e2e/tests/privacy.spec.js`.
+
+## 9. Log ve denetim kaydı
+
+- **Uygulama logu:** hata ara katmanı yalnızca hata mesajını (Prisma hatasında yalnızca hata adı ve kodu), yöntemi ve sorgu dizesi olmadan yolu yazar. İstek gövdesi, başlıklar, belirteç ve parola yazılmaz (`errorMiddleware.js`, `logSummary`).
+- **Denetim kaydı (`audit_logs`):** işlemi yapan, işlem, varlık türü ve kimliği, `metadata` ve IP adresi. Kayıt silinmez. Yalnızca ADMIN okur (`GET /audit-logs`). Olay listesi [API sözleşmesi §20](api/api-sozlesmesi.md#20-audit-log) bölümündedir.
+- `metadata` alanına kimlikler, durumlar, sayılar ve değişen alanların adları yazılır; ad, e-posta, telefon gibi değerler yazılmaz. Ayrıca `auditService.sanitizeMetadata` parola, gizli anahtar, belirteç ve QR anahtarlarının değerini ve QR içeriğine benzeyen her değeri `[GIZLENDI]` ile değiştirir (`backend/tests/auditService.test.js`).
+- İstisna gerekçe alanlarıdır: manuel işlemin gerekçesi (`MANUAL_OVERRIDE` kaydında `reason`) serbest metindir ve kullanıcı içine kişisel veri yazabilir. Bu alan anonimleştirilmez (bkz. §14).
+- **QR okutma kaydı (`qr_scan_logs`):** okutma türü, sonuç, okutan, manuel işlem gerekçesi ve IP. Silinmez.
+- **Yedek kaydı:** yedek betiği her çalıştırmayı ayrı bir dosyaya yazar ([Yedekleme](yedekleme.md)).
+
+## 10. Yedeklerin korunması
+
+Ayrıntılar [Yedekleme ve geri yükleme](yedekleme.md) belgesindedir. Güvenlikle ilgili noktalar:
+
+- Yedekler `pg_dump` biçiminde sunucuda tutulur; varsayılan olarak son 7 yedek saklanır (`KEEP=7`).
+- Parola crontab'a yazılmaz; `~/.pgpass` (izin `600`) kullanılır.
+- Anonimleştirilen ya da silinen veri eski yedeklerde en çok 7 gün daha kalır. Yedek geri yüklenirse sonraki silme kararları (`DATA_REQUEST_DECIDED` kayıtları) yeniden uygulanmalıdır.
+- Yedekler şifrelenmez. Sunucu dışına kopya alınacaksa şifreli olmalıdır; bu karar bulut kurulumunda ekip tarafından verilecek (H9-2, [#166](https://github.com/Smart-Office-AOS/smart-office-aos/issues/166)).
+
+## 11. OWASP Top 10 (2021) gözden geçirmesi
+
+Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranışı doğrulayan dosyayı gösterir; "Kalan risk" sütunu §14'teki sınırlara bağlanır.
+
+| Madde | Uygulamadaki kontrol | Test | Kalan risk |
+|---|---|---|---|
+| A01 Erişim kontrolü | Her uçta rol kontrolü; servis katmanında sahiplik ve departman kapsamı; yetkisiz kayıt için `404` | `routeAccess.int.test.js`, `visitAccess.int.test.js`, [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) | Rol değişikliği en çok 15 dakika gecikir |
+| A02 Kriptografik hatalar | bcrypt 12 tur; belirteç ve anahtarların SHA-256 özeti; çerez `secure` ve `httpOnly`; gizli değerlerde sabit süreli karşılaştırma | `passwordHasher.test.js`, `qrTokenService.test.js`, `securityEdges.int.test.js` | HTTPS kurulumu ekipte (H9-2); veritabanı ve yedekler şifrelenmez; JWT'de `algorithms` açık yazılmaz |
+| A03 Enjeksiyon | Prisma ve parametreli `$queryRaw`; Zod ile katı doğrulama; Excel formül önlemi; React kaçışı | `securityEdges.int.test.js` (§4 girdi vakaları), `reportService.test.js` | — |
+| A04 Güvensiz tasarım | Durum makineleri ve koşullu güncellemeler (yarışta tek kazanan); kullanıcı adı tahminine karşı aynı yanıt ve süre; yenileme belirteci döndürme ve yeniden kullanım tespiti | `visitStateMachine.int.test.js`, `reception.int.test.js`, `emailVerification.int.test.js`, `passwordReset.int.test.js` | — |
+| A05 Yanlış yapılandırma | `helmet`; nginx güvenlik başlıkları; `server_tokens off`; hata yanıtında yığın izi yok; üretimde sahte mod kapalı; kısa `JWT_SECRET` ile sunucu açılmaz | `errorMiddleware.test.js` | Arayüz için CSP ve HSTS yok; `TRUST_PROXY` yanlış ayarlanırsa hız sınırı aşılabilir |
+| A06 Eski ve açıklı bileşenler | `npm audit` (§12); CI'da `npm ci` ile kilitli sürümler | §12 | Prisma CLI zincirinde 1 yüksek uyarı kabul edildi (§12) |
+| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı) |
+| A08 Yazılım ve veri bütünlüğü | Kilit dosyalarıyla `npm ci`; JWT imza doğrulaması; imajlarda `.env` yok | `securityEdges.int.test.js` (değiştirilmiş JWT) | Bağımlılık imzası ya da SBOM yok |
+| A09 Log ve izleme | Silinmeyen denetim kaydı; kişisel veri ve gizli değer içermeyen hata logu; yedek kaydı | `auditService.test.js`, `auditLogRoutes.test.js` | Merkezi log toplama ve alarm yok; izleme ekibin kurulumuna bağlı |
+| A10 SSRF | Backend kullanıcı girdisiyle dış adrese istek yapmaz; dış bağlantı yalnızca yapılandırmadaki SMTP sunucusudur | — (yüzey yok) | — |
+
+## 12. Bağımlılık taraması (`npm audit`)
+
+12.12.2026, npm 10.9.9. Komutlar ilgili klasörde çalıştırıldı.
+
+| Paket | Komut | Sonuç |
+|---|---|---|
+| backend | `npm audit --omit=dev` | 3 yüksek: tek bir açık, üç paketlik zincirde (aşağıda) |
+| backend | `npm audit` (geliştirme dahil) | Yukarıdaki 3 yüksek ve 19 orta. Ortalar yalnızca geliştirme araçlarında |
+| frontend | `npm audit` | 0 |
+| e2e | `npm audit` | 0 |
+
+**Yüksek uyarı: `deepmerge-ts` 7.1.5** ([GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx), çok derin iç içe nesnede yığın taşması). Zincir: `prisma@6.19.3`, `@prisma/config@6.19.3`, `deepmerge-ts@7.1.5`. npm üç paketi ayrı sayar; açık bir tanedir.
+
+- **Nerede çalışır:** `@prisma/config`, Prisma CLI açılırken bizim `prisma.config.ts` dosyamızı varsayılan ayarlarla birleştirmek için kullanır. Uygulama kodu (`backend/src`) bu paketi içe aktarmaz; HTTP isteğiyle bu koda ulaşılamaz.
+- **Üretimde:** üretimde `migrate` servisi `prisma migrate deploy` çalıştırır (`docker-compose.prod.yml`). Bu yüzden paket üretimde, açılışta bir kez ve yalnızca depodaki yapılandırma dosyasıyla çalışır. Saldırganın girdi verebileceği bir yol yoktur.
+- **Düzeltme:** 6.x serisinin son sürümleri (6.19.1–6.19.3) `deepmerge-ts`'i tam olarak 7.1.5'e sabitler; 6.x içinde düzeltme yoktur. `npm audit fix` Prisma 7'ye geçişi önerir; bu büyük sürüm geçişidir.
+- **Karar:** özellik dondurması ve üretim imajının bu oturumda depodaki Dockerfile ile birebir derlenememesi nedeniyle `overrides` ile zorlama ya da Prisma 7 geçişi yapılmadı. Uyarı gerekçesiyle kabul edildi. Kalıcı çözüm (teslim sonrası Prisma 7 ya da kabul) ekip kararıdır.
+
+**Orta uyarılar (19, yalnızca geliştirme):** `glob` ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)) ve `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)); Jest zinciri ve `nodemon` üzerinden gelir. Üretim imajına girmez (`--omit=dev` taramasında görünmez); yalnızca geliştiricinin kendi dosyalarıyla çalışır. Düzeltme Jest'in büyük sürüm geçişini gerektirir; dondurma süresince yapılmadı.
+
+## 13. Otomatik güvenlik taraması
+
+Claude Security taraması bu oturumda **çalışmadı**. Tarama Workflow aracı gerektirir; bu oturumda araç yoktu. Ön koşul olarak depoya `.claude/settings.json` (`"enableWorkflows": true`) eklendi. Ayar yalnızca yeni açılan bir oturumda etkili olur; taramanın yeni bir oturumda çalıştırılması ve bulguların bu belgeye eklenmesi gerekir.
+
+Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
+
+## 14. Bilinen sınırlar
+
+- **Rol değişikliği gecikmesi:** roller erişim belirtecinden okunur; kaldırılan rol en çok 15 dakika çalışır. Hesabın pasife alınması hemen etkilidir.
+- **Ziyaretçi şirketi:** saklama görevi ve silme talebi ziyaretçinin `company` alanını anonimleştirmez. Alanın kişisel veri sayılıp sayılmayacağı ekip ve danışman kararıdır.
+- **Denetim kaydındaki IP ve gerekçeler:** denetim ve QR okutma kayıtları silinmez; IP adresleri ve manuel işlem gerekçeleri (serbest metin, iki tabloda da) süresiz kalır, anonimleştirilmez.
+- **Kiosk anahtarı:** kiosk tarayıcısının `localStorage`'ında tutulur. Üretim imajına yazılmaz (`frontend/Dockerfile`); kiosk ilk açılışta sorar. Cihaza fiziksel erişen kişi anahtarı okuyabilir; anahtar ADMIN tarafından cihaz pasife alınarak geçersiz kılınır.
+- **Arayüz başlıkları:** nginx arayüz için CSP ve HSTS göndermez. HSTS, HTTPS'i sonlandıran yük dengeleyicide ya da ters vekilde ayarlanmalıdır (H9-2).
+- **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
+- **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
+- **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` yüksek uyarısı kabul edildi (§12).
+- **Otomatik tarama:** Claude Security çalışmadı (§13).
+- **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.
