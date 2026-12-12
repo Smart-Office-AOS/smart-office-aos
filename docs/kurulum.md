@@ -117,6 +117,7 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 | `RETENTION_SESSION_DAYS` | 30 | Kapanmış oturumlar ve kullanılmış hesap bağlantıları bu kadar gün sonra silinir |
 | `FORGOT_PASSWORD_RATE_LIMIT` | 10 | IP başına 15 dakikada en fazla parola sıfırlama isteği (isteğe bağlı) |
 | `ACCOUNT_TOKEN_RATE_LIMIT` | 20 | IP başına 15 dakikada en fazla yeni parola / e-posta doğrulama isteği (isteğe bağlı) |
+| `LOGIN_RATE_LIMIT` | 20 | IP başına 15 dakikada en fazla hatalı giriş denemesi. Yalnızca E2E ve yük testi için yükseltilir; normal kurulumda boş bırakın |
 
 - **Yeni kullanıcılar** e-postalarındaki doğrulama bağlantısını açmadan giriş yapamaz. Geliştirmede e-postalar Mailpit'e düşer (http://localhost:8025). SMTP ayarlı değilse bağlantı yalnızca `NODE_ENV=development` iken backend konsoluna yazılır; diğer durumlarda **Yönetim › Kullanıcılar › Doğrulama gönder** ile SMTP ayarlandıktan sonra yeniden gönderin.
 - Saklama görevi sunucuyla birlikte başlar ve günde bir çalışır; `DISABLE_JOBS=true` ile kapanır. Denetim kaydı hiçbir zaman silinmez.
@@ -203,3 +204,44 @@ Hafta 7'den sonra açılan hesaplar e-posta doğrulaması ister. Mailpit'te (htt
 
 ### 4.10 `.env` hakkında
 `backend/.env` dosyası **asla commit edilmez**. `git status` çıktısında `.env` görünüyorsa commit etmeyin. Yeni bir ortam değişkeni eklerseniz yalnızca `backend/.env.example` dosyasına ekleyin.
+
+## 5. Uçtan uca testler (Playwright)
+
+Testler `e2e/` klasöründedir. Backend ve frontend'i kendisi başlatır (backend 3100, frontend 5174 portunda); geliştirme sunucularınız açıkken de çalışır.
+
+**Bir kez yapılacaklar:**
+
+1. `docker compose up -d` ile veritabanını ve Mailpit'i başlatın. Testler e-posta bağlantılarını Mailpit'ten okur.
+2. E2E veritabanını oluşturun:
+
+   ```bash
+   docker compose exec db createdb -U aos smart_office_e2e
+   ```
+
+3. Bağımlılıkları ve tarayıcıyı kurun:
+
+   ```bash
+   cd e2e
+   npm install
+   npx playwright install chromium
+   ```
+
+**Çalıştırma** (`e2e/` klasöründe):
+
+| İş | Komut |
+|---|---|
+| Bütün testler (masaüstü ve telefon) | `npx playwright test` |
+| Yalnızca masaüstü | `npx playwright test --project=masaustu` |
+| Tek dosya | `npx playwright test tests/smoke.spec.js` |
+| Tarayıcıyı görerek | `npx playwright test --headed` |
+| Son çalıştırmanın raporu | `npx playwright show-report` |
+
+Notlar:
+
+- Testler yalnızca adında `e2e` geçen veritabanına yazar (varsayılan `smart_office_e2e`; değiştirmek için `E2E_DATABASE_URL`). Geliştirme veritabanınıza dokunulmaz.
+- Her çalıştırmada göçler uygulanır ve seed çalışır; veritabanı silinmez. Testler her seferinde benzersiz sentetik veri ürettiği için tekrar çalıştırmak sorun olmaz. Veritabanını temizlemek isterseniz `docker compose exec db dropdb -U aos smart_office_e2e` ve ardından yukarıdaki `createdb` komutunu çalıştırın.
+- Testler tek işçiyle sırayla çalışır (aynı anda tek açık acil durum olayı olabilir).
+- Seed hesapları testlerde kilitlenmez ve parolaları değiştirilmez. Bunu gerektiren bir test, `createUser` yardımcısıyla kendi hesabını açar (`e2e/support/fixtures.js`).
+- Seçiciler rol ve erişilebilir adla yazılır (`getByRole`, `getByLabel`); CSS sınıfına bağlanmaz.
+- CI'daki `e2e` işi aynı testleri PostgreSQL ve Mailpit servisleriyle çalıştırır. Bir test kırılırsa HTML raporu ve iz dosyaları işin "Artifacts" bölümünden indirilebilir.
+

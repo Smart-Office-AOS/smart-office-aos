@@ -1,3 +1,4 @@
+import process from 'node:process'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -7,9 +8,11 @@ export default defineConfig({
   server: {
     // Geliştirmede /api isteklerini backend'e (localhost:3000) yönlendirir.
     // Böylece frontend kodunda backend adresini elle yazmamız gerekmez.
+    // E2E testleri backend'i başka bir portta açar ve hedefi
+    // API_PROXY_TARGET ile verir; normal geliştirmede boş kalır.
     proxy: {
       '/api': {
-        target: 'http://localhost:3000',
+        target: process.env.API_PROXY_TARGET || 'http://localhost:3000',
         changeOrigin: false,
       },
     },

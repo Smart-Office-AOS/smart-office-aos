@@ -20,9 +20,11 @@ const refreshCookieOptions = {
 // IP bazlı sınır, aynı IP'den çok sayıda hesaba yapılan denemeleri yavaşlatır.
 // Asıl koruma hesap kilididir (authService). Ofiste çalışanların çoğu aynı dış IP'yi
 // paylaştığı için sınır geniş tutulur ve başarılı girişler sayılmaz.
+// LOGIN_RATE_LIMIT yalnızca test ortamları içindir (E2E ve yük testi aynı IP'den
+// çok sayıda hatalı deneme yapar); boşsa 20 kullanılır.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 20,
+  limit: Number(process.env.LOGIN_RATE_LIMIT || 20),
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,

@@ -26,6 +26,7 @@ Mimari: **modüler monolit** (tek backend, tek veritabanı). Mobil için PWA/res
 smart-office-aos/
 ├── backend/            # Express + Prisma
 ├── frontend/           # React
+├── e2e/                # Uçtan uca testler (Playwright), bkz. docs/kurulum.md §5
 ├── docs/               # SRS, UML, ER, API dokümanları
 ├── .github/workflows/  # CI/CD
 ├── docker-compose.yml
