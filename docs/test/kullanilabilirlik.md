@@ -51,18 +51,20 @@ Hesaplar seed'den gelir (`docs/kurulum.md` §2.5). Her görevin başlangıç ekr
 |---|---|---|---|---|---|
 | G1 | Çalışan | "Yarın saat 14:00'te Deniz Örnek adlı bir ziyaretçiniz gelecek. Onu sisteme davet edin." | Panel | Davet listede, durum "Planlandı" | VIS-01 |
 | G2 | Ziyaretçi | "Bir şirkete randevusuz geldiniz. Tabletten kendinizi kaydedin ve Test Calisan'i görmek istediğinizi belirtin." | Kiosk açılış ekranı | Kayıt tamamlandı ekranı göründü | KSK-01, UI-03 |
-| G3 | Resepsiyon | "Ziyaretçi telefonundaki QR kodu gösteriyor. Girişini yapın." (moderatör G1'de oluşan QR'ı ikinci cihazda gösterir) | Resepsiyon paneli | Ziyaret "İçeride" | QR-05 |
-| G4 | Resepsiyon (telefon) | "Bugünkü ziyaretçilerden içeride olan birinin çıkışını yapın." | Telefonda bugünkü ziyaretler | Ziyaret "Çıkış yaptı" | QR-05, VIS-06 |
-| G5 | Çalışan | "Gelecek hafta pazartesi için bir günlük yıllık izin talebi açın." | Panel | Talep "Beklemede" | LEA-01 |
+| G3 | Resepsiyon | "Ziyaretçi telefonundaki QR kodu gösteriyor. Girişini yapın." (moderatör G1'de oluşan davetin QR kodunu ikinci cihazda gösterir. Yerel kurulumda davet e-postası Mailpit'e düşer: http://localhost:8025) | Resepsiyon paneli | Ziyaret "İçeride" | QR-05 |
+| G4 | Resepsiyon (telefon) | "Bugünkü ziyaretçilerden içeride olan birinin çıkışını yapın." | Telefonda bugünkü ziyaretler | Ziyaret "Ayrıldı" | QR-05, VIS-06 |
+| G5 | Çalışan | "Gelecek hafta pazartesi için bir günlük yıllık izin talebi açın." | Panel | Talep "Bekliyor" | LEA-01 |
 | G6 | Yönetici | "Ekibinizden gelen izin talebini onaylayın." | Panel | Talep "Onaylandı" | LEA-02 |
 | G7 | Resepsiyon | "Test Calisan adına bir kargo geldi. Kaydını oluşturun." | Resepsiyon paneli | Kargo listede, durum "Bekliyor" | PRC-01 |
 | G8 | Çalışan | "Kargonuz geldi bildirimi aldınız. Kargonuzu nerede göreceğinizi bulun." | Panel | Kargo sayfası açık, kargo görünüyor | PRC-02, PRC-05 |
 | G9 | Çalışan | "Yarın 10:00–11:00 arası için bir toplantı odası ayırın." | Panel | Rezervasyon listede | RES-02 |
-| G10 | Admin | "Binada acil durum başlatın, sonra sonlandırın." | Admin paneli | Olay "Sonlandı" | EMG-01 |
+| G10 | Admin | "Binada acil durum başlatın, sonra sonlandırın." | Admin paneli | Olay geçmişinde bitiş saati görünüyor ("Sürüyor" etiketi kalktı) | EMG-01 |
 
-Gereksinim kodları `docs/srs/srs.md` ile aynıdır. Her katılımcıya kendi rolünün görevleri ve G2 verilir.
+Gereksinim kodları `docs/srs/srs.md` ile, tırnak içindeki durum adları arayüzdeki etiketlerle aynıdır. Her katılımcıya kendi rolünün görevleri ve G2 verilir.
 
 ### A4. SUS anketi (Türkçe)
+
+Aşağıdaki maddeler ekip çevirisidir. Oturumlardan önce yayımlanmış bir Türkçe SUS uyarlamasıyla karşılaştırılmalı; uyarlama kullanılırsa kaynağı rapora yazılır ve tüm katılımcılara aynı metin verilir.
 
 Her maddede 1 = Kesinlikle katılmıyorum, 5 = Kesinlikle katılıyorum. Maddeler sırası değiştirilmeden verilir.
 
