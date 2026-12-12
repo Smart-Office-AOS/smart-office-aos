@@ -28,7 +28,7 @@ Son çalıştırma: 12 Aralık 2026, `8596d71` (yerel). Aynı commit'te CI'daki 
 
 | Tür | Araç | Dosya | Test | Sonuç | Hafta 7 sonu |
 |---|---|---:|---:|---|---|
-| Backend birim | Jest | 29 | 400 | 400 geçti | 398 |
+| Backend birim | Jest | 30 | 407 | 407 geçti | 398 |
 | Backend entegrasyon | Jest + Supertest, gerçek PostgreSQL | 27 | 220 | 220 geçti | 193 |
 | Frontend birim | Vitest + Testing Library | 20 | 132 | 132 geçti | 123 |
 | Frontend statik | ESLint, `npm run build` | — | — | temiz, derleme başarılı | aynı |
@@ -103,8 +103,7 @@ Ayrıntı: [../yedekleme.md](../yedekleme.md) §5.
 | 6 | H8-6 (B2) | Davet iptali ile QR okutması aynı anda olunca PostgreSQL deadlock'ı oluşuyor, istek 500 alıyordu | Kilit sırası eşitlendi; yarışı kaybeden 409 alıyor |
 | 7 | H8-8 | Yedekleme kaydı satırlarının sonunda fazladan boşluk vardı | Betik düzeltildi |
 | 8 | H8-11 (E2E günlüğündeki React uyarısı) | Kullanıcı listesi yalnızca ad-soyada göre sıralanıyordu. Aynı adı taşıyan kullanıcılarda sayfalar örtüşüyordu: bir kullanıcı iki sayfada görünüyor, bir başkası hiç görünmüyordu. Audit log ekranındaki kişi seçicisinde aynı kişi iki kez çıkıyordu | Sıralamaya `id` eklendi; KVKK talepleri ve acil durum geçmişi listelerine de. `users.int.test.js`: 41 aynı adlı kullanıcı 7'şerli sayfalarla dolaşılır, her biri tam bir kez gelmeli (düzeltmeden önce kırmızı: 40 farklı kullanıcı) |
-
-**Düzeltilmeyen bulgu:** H8-7 Y1, eşzamanlı girişlerde parola doğrulaması olay döngüsünü kilitliyor. 10 giriş sırasında başka bir istek 2,1–2,3 sn bekledi. Kimlik doğrulama yolunda bağımlılık değişikliği gerektirdiği için Hafta 8 dondurmasında ele alınmadı: [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163).
+| 9 | H8-7 (Y1, [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163)) | Parola doğrulaması (`bcryptjs`) olay döngüsünde çalışıyordu: eşzamanlı girişler sırayla işleniyor, aradaki bütün istekler bekliyordu. 10 giriş sırasında `GET /api/health` 2,1–2,3 sn sürdü | Parola işlemleri `worker_threads` havuzunda (`passwordHasher.js`); `bcryptjs` ve maliyet 12 değişmedi, yeni bağımlılık yok. Aynı ölçümde `health` 0,001–0,005 sn; 30 kullanıcının girişi en çok 4,4 sn (önce 8,1). `passwordHasher.test.js` (7 test). Ayrıntı: [yuk-testi.md](yuk-testi.md) §5.2 |
 
 Ayrıca bağımlılıklarda: kullanılmayan `socket.io` kaldırıldı; Prisma CLI'nın `effect` bağımlılığı güncellendi (H8-2).
 
@@ -136,7 +135,6 @@ SRS açık madde 7 (performans hedefleri) için hedef konmadı. Ölçümler rapo
 - H8-10 (#161): bir ekip üyesinin kendi bilgisayarında kurulum provası.
 
 **Bulgular ve iyileştirmeler**
-- [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163): parola doğrulamasını olay döngüsünden çıkarmak.
 - Sayfalamasız sabit sınırlı listeler (izin, rezervasyon, devam, kargo, KVKK talepleri): sınırı aşan kayıtlar görünmüyor ([yuk-testi.md](yuk-testi.md) §6).
 - Rapor özetinde ziyaret sayımı uygulamada yapılıyor; veri büyürse sayım veritabanına (`groupBy`) taşınmalı.
 - Rol değişikliği erişim belirtecine en çok 15 dakika geç yansıyor ([guvenlik-testleri.md](guvenlik-testleri.md) §6).

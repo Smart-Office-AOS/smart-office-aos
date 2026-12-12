@@ -1,4 +1,4 @@
-const bcrypt = require('bcryptjs');
+const passwordHasher = require('./passwordHasher');
 const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
@@ -204,7 +204,7 @@ async function getCurrentUser(id) {
 async function createUser(input, actor) {
   const { password, roles, ...profile } = input;
   const email = profile.email.trim().toLowerCase();
-  const passwordHash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
+  const passwordHash = await passwordHasher.hash(password, PASSWORD_HASH_ROUNDS);
 
   try {
     // Yeni hesap doğrulanmamış başlar; doğrulama bağlantısı işlem bittikten sonra e-postayla gider (K22).

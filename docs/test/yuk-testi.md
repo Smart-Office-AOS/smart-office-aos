@@ -8,7 +8,7 @@ PERF-01, 30–40 eşzamanlı kullanıcıyla yanıt süresi, hata oranı ve kayna
 
 - 30 ve 40 sanal kullanıcıyla ikişer koşu yapıldı; her koşu 5 dakika sürdü. Toplam 98 653 istek gönderildi, hiçbiri hata vermedi (HTTP 4xx/5xx ya da bağlantı hatası %0).
 - Giriş dışındaki uç noktalarda ortanca (p50) süre 2–66 ms, p95 süre 5–88 ms arasında kaldı.
-- **Bulgu Y1: Eşzamanlı girişler sunucuyu kilitliyor.** Parola özeti `bcryptjs` ile Node'un tek iş parçacığında hesaplanıyor. Bir giriş tek başına 0,28–0,30 sn sürüyor; N giriş aynı anda gelince hepsi yaklaşık N × 0,28 sn sonra bitiyor (30 girişte 8,1 sn, 40 girişte 10,7–11,0 sn). Bu sürede diğer istekler de bekliyor: 10 eşzamanlı giriş sırasında `GET /api/health` 2,1–2,3 sn sürdü (tek başına 1 ms). Hafta 8 özellik dondurması nedeniyle düzeltilmedi; ayrıntı ve öneri §5.1'de.
+- **Bulgu Y1: Eşzamanlı girişler sunucuyu kilitliyordu (düzeltildi, §5.2).** Parola özeti `bcryptjs` ile Node'un tek iş parçacığında hesaplanıyor. Bir giriş tek başına 0,28–0,30 sn sürüyor; N giriş aynı anda gelince hepsi yaklaşık N × 0,28 sn sonra bitiyor (30 girişte 8,1 sn, 40 girişte 10,7–11,0 sn). Bu sürede diğer istekler de bekliyor: 10 eşzamanlı giriş sırasında `GET /api/health` 2,1–2,3 sn sürdü (tek başına 1 ms). Parola işlemi `worker_threads` havuzuna alındı ([#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163)). 10 giriş sırasında `GET /api/health` artık 0,001–0,005 sn; 30 kullanıcının girişi 8,1 sn yerine en çok 4,4 sn sürüyor (§5.2).
 - Rapor özeti (`GET /reports/summary`) çalıştırma sırasıyla yavaşladı (p50 26 → 66 ms). Olası neden koşuların test haftasına veri eklemesi. Sorgu planı incelendi; indeks bu sorguya yardım etmez (§6).
 
 ## 2. Ortam
@@ -152,12 +152,51 @@ Süreler k6'nın ölçtüğü istek süreleridir (`http_req_duration`, milisaniy
 
 ## 5. Bulgular
 
-### 5.1 Y1: Eşzamanlı girişler bütün istekleri bekletiyor
+### 5.1 Y1: Eşzamanlı girişler bütün istekleri bekletiyordu
 
 - **Neden:** `backend` parola doğrulamasında `bcryptjs` kullanıyor (`authService.js`, `bcrypt.compare`). Bu kütüphane saf JavaScript'tir ve Node'un tek olay döngüsünde çalışır. Maliyet 12'de bir doğrulama ~0,28 sn işlemci zamanı alır. Eşzamanlı doğrulamalar parça parça sırayla işlenir, aralarına giren diğer istekler de bekler.
 - **Etki:** N kişi aynı anda giriş yaparsa her biri yaklaşık N × 0,28 sn bekler. O sürede sistemin geri kalanı da yavaşlar. Sabah giriş saatinde birkaç kişinin aynı anda giriş yapması bu duruma yol açabilir. Hata oluşmadı; yalnızca bekleme oluştu.
-- **Neden şimdi düzeltilmedi:** Hafta 8 özellik dondurması ve kurulum provası (H8-10) öncesinde kimlik doğrulama yoluna yerel derleme gerektiren bir bağımlılık (`bcrypt`) eklemek risklidir. Maliyeti düşürmek parola güvenliğini zayıflatır.
-- **Öneri (Hafta 9):** Parola doğrulamasını olay döngüsü dışına taşımak. Seçenekler: yerel `bcrypt` paketi (libuv iş parçacığı havuzunda çalışır; Windows ve macOS kurulumunda denenmeli), mevcut özetlerle uyumlu kalarak doğrulamayı `worker_threads` havuzuna almak, ya da Node'un yerleşik `crypto.scrypt` işlevine kademeli geçiş. Seçilen çözüm aynı senaryoyla yeniden ölçülmeli. Takip: [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163).
+- **Seçenekler:** yerel `bcrypt` paketi (yerel derleme gerektirir; başka bilgisayarda kurulum provası öncesinde riskli), Node'un yerleşik `crypto.scrypt` işlevine geçiş (mevcut özetler için kademeli geçiş gerekir) ve `bcryptjs`'yi koruyup işi `worker_threads` havuzuna almak. Sonuncusu seçildi: yeni bağımlılık yok, mevcut özetler aynen geçerli, maliyet 12 değişmedi. Takip: [#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163).
+
+### 5.2 Düzeltme ve yeniden ölçüm
+
+**Değişiklik:** `backend/src/services/passwordHasher.js` sabit boyutlu bir iş parçacığı havuzu açar (varsayılan: çekirdek sayısı − 1, en çok 4; bu makinede 3; `PASSWORD_HASH_WORKERS` ile değişir). Giriş, kullanıcı oluşturma ve parola sıfırlama parola işlemlerini bu havuzdan yapar. Kayıtlı olmayan e-postalar için kullanılan sahte özet de aynı yoldan karşılaştırılır; yanıt süresi hesabın varlığını ele vermez. İş parçacığı hata verir ya da kapanırsa bekleyen iş reddedilir (istek 500 alır); hiçbir durumda "eşleşti" sonucu üretilmez. Testler: `tests/passwordHasher.test.js` (7 test; hata kapalı kuralı bozulunca 2 test kırmızıya döndü).
+
+**Giriş ölçümü** (§4.8 ile aynı komutlar, aynı makine):
+
+| Ölçüm | Önce | Sonra |
+|---|---|---|
+| Tek giriş (3 deneme) | 0,302 / 0,280 / 0,280 sn | 0,467 / 0,373 / 0,379 sn |
+| 4 eşzamanlı giriş | hepsi 1,115–1,117 sn | 0,379–0,741 sn (ortanca 0,427) |
+| 10 eşzamanlı giriş | hepsi 2,924–2,935 sn | 0,401–1,454 sn (ortanca 0,752) |
+| `GET /api/health`, 10 giriş sürerken (2 deneme) | 2,334 / 2,130 sn | 0,005 / 0,001 sn |
+
+Tek giriş 0,1 sn kadar uzadı. İş parçacığına mesaj gönderme payı küçüktür; farkın nedeni ayrıca ölçülmedi.
+
+**Aynı veride eski ve yeni kod (A/B):** Veritabanı her koşuda büyüdüğü için önceki koşularla doğrudan karşılaştırma adil değildir. Bu yüzden aynı veritabanında 30 kullanıcıyla dört kısa (90 sn) koşu yapıldı. Sıra eski, yeni, yeni, eski idi; böylece veri büyümesinin etkisi iki tarafa eşit dağıldı.
+
+| Koşu | Kod | İstek | İstek/sn | Hata % | Giriş p50 / maks. ms | Giriş dışı uçların en yüksek süreleri (en küçüğü–en büyüğü) | Node CPU ort. / maks. |
+|---|---|---:|---:|---:|---|---|---|
+| ab-eski-1 | önce | 5 809 | 63,0 | 0,00 | 6 821 / 10 892 | 1 107–3 853 ms | 59 / 113 |
+| ab-yeni-1 | sonra | 6 490 | 70,2 | 0,00 | 2 178 / 4 027 | 93–210 ms | 73 / 325 |
+| ab-yeni-2 | sonra | 6 390 | 68,9 | 0,00 | 2 281 / 4 373 | 66–240 ms | 70 / 340 |
+| ab-eski-2 | önce | 5 735 | 61,8 | 0,00 | 7 160 / 11 372 | 1 070–4 098 ms | 69 / 130 |
+
+- Eski kodda giriş dışındaki her uçta en yüksek süre 1,1 sn'nin üzerinde (en çok 4,1 sn): giriş anında bütün istekler bekliyor. Yeni kodda giriş dışı uçların en yüksek süresi 66–240 ms.
+- Yeni kod aynı sürede %10–13 daha fazla istek işledi. Girişler daha erken bittiği için kullanıcılar trafiğe daha erken başladı.
+- Node CPU'su artık 100'ü aşıyor (en çok 340): parola işi birden çok çekirdeğe yayılıyor.
+- Rapor özeti p50 değeri koşu sırasıyla arttı (106 → 131 → 140 → 171 ms); bu artış koddan değil veri büyümesinden geliyor (§6).
+
+**5 dakikalık koşular (yeni kod):** Ölçüm bu değişikliği içeren kodla yapıldı. Veritabanı önceki koşulardan büyük olduğu için (vu30-3 başında yaklaşık 16 500, sonunda 18 790 ziyaret) rapor uçları önceki tablolarla karşılaştırılmamalıdır. Giriş satırı karşılaştırılabilir.
+
+| Koşu | İstek | İstek/sn | Hata % | p50 ms | p95 ms | Giriş p50 / maks. ms | Rapor özeti p50 ms | Node CPU ort. / maks. |
+|---|---:|---:|---:|---:|---:|---|---:|---|
+| vu30-1 (önce) | 21 272 | 70,3 | 0,00 | 4,2 | 22,1 | 8 147 / 8 149 | 25,6 | 40 / 100 |
+| vu30-3 (sonra) | 21 271 | 70,3 | 0,00 | 6,0 | 42,7 | 2 344 / 4 446 | 116,2 | 68 / 331 |
+| vu40-2 (önce) | 28 010 | 92,4 | 0,00 | 4,4 | 29,6 | 10 962 / 10 977 | 65,8 | 61 / 118 |
+| vu40-3 (sonra) | 28 764 | 95,0 | 0,00 | 5,0 | 38,5 | 2 826 / 5 744 | 100,4 | 76 / 336 |
+
+Genel p95 ve Node ortalama CPU'su vu30-3 ve vu40-3'te daha yüksek. Bunlar A/B koşularında da veri büyümesiyle birlikte arttı; hangi kısmının veriden, hangi kısmının koddan geldiği bu koşularla ayrılamaz. A/B koşularında aynı veride yeni kod daha hızlıydı.
 
 ## 6. PERF-02: sayfalama ve indeksler
 
