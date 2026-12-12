@@ -47,15 +47,15 @@ test('rolün yetkisi olmayan sayfa adresle açılınca yetkisiz ekranı görün�
 test('çıkıştan sonra geri tuşu korumalı sayfaya döndürmez', async ({ page, loginAs }) => {
   await loginAs('EMPLOYEE');
   // Uygulama içinden bir sayfaya geçilir; geri tuşu bu sayfaya dönmeye çalışacak.
-  await page.getByRole('link', { name: 'Davetlerim', includeHidden: true }).first().evaluate((a) => a.click());
-  await expect(page).toHaveURL(/\/portal\/invitations$/);
+  await page.getByRole('link', { name: 'İzin taleplerim', includeHidden: true }).first().evaluate((a) => a.click());
+  await expect(page).toHaveURL(/\/portal\/leave$/);
   await page.getByRole('button', { name: /^Hesap menüsü/ }).click();
   await page.getByRole('button', { name: 'Çıkış yap' }).click();
   await expect(page).toHaveURL(/\/login/);
 
   await page.goBack();
   await expect(page).toHaveURL(/\/login/);
-  await page.goto('/portal/invitations');
+  await page.goto('/portal/leave');
   await expect(page).toHaveURL(/\/login/);
 });
 
