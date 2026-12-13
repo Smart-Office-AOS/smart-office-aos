@@ -48,7 +48,7 @@ Belirteç, istek kaynağı, hız sınırı, girdi ve sahiplik (IDOR) testleri il
 
 ### 4.3 Yük testi
 
-Yerel ortamda 30 ve 40 eşzamanlı kullanıcıyla dört koşu: [Yük testi](test/yuk-testi.md). PERF-01 ölçüp raporlamayı ister, hedef değer vermez. Eşzamanlı girişlerin sunucuyu kilitlemesi (Y1) bulundu ve düzeltildi. Bulutta tekrar: H9-3 ([#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167)), ekip yapar.
+Yerel ortamda 30 ve 40 eşzamanlı kullanıcıyla dört koşu: [Yük testi](test/yuk-testi.md). PERF-01 ölçüp raporlamayı ister, hedef değer vermez. Eşzamanlı girişlerin sunucuyu kilitlemesi (Y1) bulundu ve düzeltildi. Hafta 9 kodu 13.12.2026'da aynı senaryoyla yerelde yeniden koşturuldu: dört koşuda hata %0, giriş dışı uçlarda en yüksek süre 36–172 ms ([Yük testi §8](test/yuk-testi.md#8-hafta-9-yeniden-koşu-yerel)). Bulutta tekrar: H9-3 ([#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167)), ekip yapar.
 
 ### 4.4 Yedekleme ve geri yükleme
 
