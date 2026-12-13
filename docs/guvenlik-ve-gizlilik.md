@@ -30,7 +30,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 | Parola saklama | bcrypt, 12 tur. Özetleme ayrı bir iş parçacığında yapılır, istek döngüsünü bloklamaz | `backend/src/services/userService.js`, `passwordHasher.js` |
 | Kullanıcı adı tahmini | Olmayan e-postayla girişte de sahte bir özet karşılaştırılır; mesaj aynıdır, yanıt süresi yakındır | `authService.js` (`DUMMY_PASSWORD_HASH`) |
 | Hesap kilidi | 15 dakikada 5 başarısız denemeden sonra hesap 15 dakika kilitlenir | `authService.js` (`MAX_FAILED_ATTEMPTS`, `LOCK_DURATION_MS`) |
-| Pasif hesap | Pasife alınan ya da silinen kullanıcının erişim belirteci bir sonraki istekte `401` alır; hesap her istekte veritabanından okunur | `authMiddleware.js`, `accountStatus.js` |
+| Pasif hesap ve roller | Pasife alınan ya da silinen kullanıcının erişim belirteci bir sonraki istekte `401` alır. Hesap durumu ve roller her istekte tek sorguyla veritabanından okunur | `authMiddleware.js`, `accountStatus.js` |
 | Parola sıfırlama | Tek kullanımlık bağlantı, 30 dakika geçerli. Var olmayan e-posta için de aynı yanıt; yanıt en az 300 ms sürer | `accountTokenService.js` |
 | E-posta doğrulama | Tek kullanımlık bağlantı, 24 saat geçerli. Eşzamanlı kullanımda yalnızca biri başarılı olur | `accountTokenService.js` |
 | Bağlantı belirteçleri | Veritabanında SHA-256 özeti tutulur, düz değer tutulmaz | `accountTokenService.js` |
@@ -56,7 +56,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 - Roller: `ADMIN`, `DEPT_MANAGER`, `EMPLOYEE`, `RECEPTION`. Uç nokta başına rol tablosu [Rol ve yetki matrisi](rol-yetki-matrisi.md) belgesindedir.
 - Rol kontrolü her uçta `authorizeRoles` ile yapılır. Bütün uçların rol kapsamı (oturumsuz `401`, yanlış rol `403`) `backend/tests/integration/routeAccess.int.test.js` ile doğrulanır. Aynı tablo OpenAPI belgesindeki `x-roles` alanıyla da karşılaştırılır (`backend/tests/openapi.test.js`).
 - Kayıt sahipliği ve departman kapsamı servis katmanında uygulanır. Yetkisiz erişim, kaydın varlığını sızdırmamak için `404` döner (SEC-02). Kapsamın uç nokta listesi [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) belgesindedir.
-- Roller erişim belirtecinden okunur. Bir rol kaldırılırsa eski belirteç en çok 15 dakika eski rolle çalışır (bkz. §14).
+- Roller erişim belirtecinden değil, hesap durumuyla aynı sorguda her istekte veritabanından okunur (`backend/src/services/accountStatus.js`, H9-8). Kaldırılan ya da eklenen rol bir sonraki istekte etkilidir; belirteçte olup veritabanında olmayan rol yetki vermez (`securityEdges.int.test.js`). Arayüzdeki menü, kullanıcı bilgisi yeniden alınana kadar (sayfa yenilemesi ya da yeniden giriş) eski rollere göre görünebilir; API ise her istekte yeni rolleri uygular.
 
 ## 4. Hız sınırları
 
@@ -145,7 +145,7 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 
 | Madde | Uygulamadaki kontrol | Test | Kalan risk |
 |---|---|---|---|
-| A01 Erişim kontrolü | Her uçta rol kontrolü; servis katmanında sahiplik ve departman kapsamı; yetkisiz kayıt için `404` | `routeAccess.int.test.js`, `visitAccess.int.test.js`, [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) | Rol değişikliği en çok 15 dakika gecikir |
+| A01 Erişim kontrolü | Her uçta rol kontrolü; servis katmanında sahiplik ve departman kapsamı; yetkisiz kayıt için `404` | `routeAccess.int.test.js`, `visitAccess.int.test.js`, [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) | — |
 | A02 Kriptografik hatalar | bcrypt 12 tur; belirteç ve anahtarların SHA-256 özeti; çerez `secure` ve `httpOnly`; gizli değerlerde sabit süreli karşılaştırma | `passwordHasher.test.js`, `qrTokenService.test.js`, `securityEdges.int.test.js` | HTTPS kurulumu ekipte (H9-2); veritabanı ve yedekler şifrelenmez; JWT'de `algorithms` açık yazılmaz |
 | A03 Enjeksiyon | Prisma ve parametreli `$queryRaw`; Zod ile katı doğrulama; Excel formül önlemi; React kaçışı | `securityEdges.int.test.js` (§4 girdi vakaları), `reportService.test.js` | — |
 | A04 Güvensiz tasarım | Durum makineleri ve koşullu güncellemeler (yarışta tek kazanan); kullanıcı adı tahminine karşı aynı yanıt ve süre; yenileme belirteci döndürme ve yeniden kullanım tespiti | `visitStateMachine.int.test.js`, `reception.int.test.js`, `emailVerification.int.test.js`, `passwordReset.int.test.js` | — |
@@ -186,7 +186,7 @@ Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden
 
 ## 14. Bilinen sınırlar
 
-- **Rol değişikliği gecikmesi:** roller erişim belirtecinden okunur; kaldırılan rol en çok 15 dakika çalışır. Hesabın pasife alınması hemen etkilidir.
+- **Arayüz menüsü ve roller:** API rolleri her istekte veritabanından okur; arayüzdeki menü ise kullanıcı bilgisi yeniden alınana kadar (sayfa yenilemesi ya da yeniden giriş) eski rollere göre görünebilir. Yetkisi kalmayan bir menüye tıklayan kullanıcı `403` alır.
 - **Ziyaretçi şirketi:** saklama görevi ve silme talebi ziyaretçinin `company` alanını anonimleştirmez. Alanın kişisel veri sayılıp sayılmayacağı ekip ve danışman kararıdır.
 - **Denetim kaydındaki IP ve gerekçeler:** denetim ve QR okutma kayıtları silinmez. IP adresleri, QR okutma kaydındaki manuel işlem gerekçesi ve denetim kaydındaki gerekçe ve karar notları (§9) süresiz kalır, saklama görevi ve silme talebi bunlara dokunmaz. Kullanıcılara bu alanlara kişisel veri yazmamaları söylenmelidir; alanların süreyle temizlenmesi ekip kararıdır.
 - **Kiosk anahtarı:** kiosk tarayıcısının `localStorage`'ında tutulur. Üretim imajına yazılmaz (`frontend/Dockerfile`); kiosk ilk açılışta sorar. Cihaza fiziksel erişen kişi anahtarı okuyabilir; anahtar ADMIN tarafından cihaz pasife alınarak geçersiz kılınır.

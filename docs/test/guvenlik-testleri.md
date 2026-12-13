@@ -79,6 +79,6 @@ Yalnızca rol gerektiren (sahiplik kavramı olmayan) kimlikli uçlar: `users/:id
 
 ## 6. Bilinen sınırlar
 
-- **Rol değişikliği:** roller erişim belirtecinden okunur. Bir kullanıcının rolü kaldırılırsa eski belirteç en çok 15 dakika eski rolle çalışır. Hesabın pasife alınması (B1) hemen etkilidir. Rolleri de her istekte veritabanından okumak bu haftanın kapsamı dışında bırakıldı.
-- **Her istekte bir sorgu:** B1 düzeltmesi korumalı her istekte kullanıcı tablosuna birincil anahtarla bir sorgu ekler. [Yük testi](yuk-testi.md) sonuçları bu sorguyu içerir.
+- **Rol değişikliği:** Hafta 8'de roller erişim belirtecinden okunuyordu; kaldırılan rol en çok 15 dakika çalışıyordu. Hafta 9'da (H9-8, [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172)) roller de hesap durumuyla aynı sorguda her istekte veritabanından okunur hâle geldi; değişiklik hemen etkilidir (`securityEdges.int.test.js`: rol kaldırma, rol ekleme, belirteçte olup veritabanında olmayan rol).
+- **Her istekte bir sorgu:** B1 düzeltmesi korumalı her istekte kullanıcı tablosuna birincil anahtarla bir sorgu ekler. [Yük testi](yuk-testi.md) sonuçları bu sorguyu içerir. H9-8'de sorgu, rolleri de getiren tek bir birleştirme (JOIN) sorgusuna dönüştü (`user_roles` ve `roles` birincil anahtarları üzerinden); yük testi bu sürümle yeniden çalıştırılmadı.
 - **Claude Security taraması:** taramanın bu oturumda çalışması için gereken Workflow aracı yoktu; otomatik tarama yapılmadı. Bu belgedeki bulgular el ile yazılan testlerden çıktı.

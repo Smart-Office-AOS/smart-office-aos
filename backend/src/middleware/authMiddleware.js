@@ -5,7 +5,7 @@ const {
 const accountStatus = require('../services/accountStatus');
 
 // Belirteci doğrular; sahibinin hesabı aktif değilse (pasif ya da silinmiş) isteği reddeder (AUTH-10).
-// Roller belirteçten okunur: rol değişikliği belirtecin süresi dolunca (en çok 15 dk) yansır.
+// Roller belirteçten değil her istekte veritabanından okunur: rol değişikliği hemen yansır (H9-8 #172).
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
@@ -26,20 +26,23 @@ async function authenticateToken(req, res, next) {
     });
   }
 
+  let roles;
   try {
-    if (!(await accountStatus.isActive(decoded.sub))) {
-      return res.status(401).json({
-        message: 'Oturum geçersiz. Lütfen yeniden giriş yapın.',
-      });
-    }
+    roles = await accountStatus.activeRoles(decoded.sub);
   } catch (error) {
     return next(error);
+  }
+
+  if (!roles) {
+    return res.status(401).json({
+      message: 'Oturum geçersiz. Lütfen yeniden giriş yapın.',
+    });
   }
 
   req.user = {
     id: decoded.sub,
     email: decoded.email,
-    roles: decoded.roles || [],
+    roles,
   };
 
   return next();

@@ -1,6 +1,6 @@
 # Smart Office (AOS) – API Sözleşmesi
 
-**Sürüm:** 0.8 (Hafta 9, OpenAPI ile karşılaştırıldı)  
+**Sürüm:** 0.9 (Hafta 9, OpenAPI ile karşılaştırıldı)  
 **Kapsam:** Kimlik doğrulama, parola sıfırlama ve e-posta doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR, resepsiyon, kiosk, devam, izin, bildirim, kargo, rezervasyon, dashboard ve raporlar, acil durum, KVKK talepleri ve saklama  
 **İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md), [`docs/api/openapi.yaml`](openapi.yaml) (aynı uçların OpenAPI 3.1 karşılığı)
 
@@ -199,7 +199,7 @@ Kullanıcı ve departman hataları ile giriş/yenileme hataları şimdilik yaln�
 
 - **Access token:** JWT, ömrü 15 dakika. Frontend yalnızca bellekte tutar; `localStorage`/`sessionStorage`'a yazmaz.
 - **Refresh token:** `refreshToken` adlı cookie. `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, üretimde `Secure`. Ömrü 7 gün; her yenilemede değişir (rotation).
-- Rol değişikliği access token'a ancak bir sonraki yenilemede yansır (en geç 15 dakika).
+- Yetki kontrolünde roller access token'dan değil, her istekte veritabanından okunur; rol değişikliği hemen etkilidir (H9-8, #172). Token'daki `roles` alanı yalnızca bilgi amaçlıdır. Arayüzdeki menü, kullanıcı bilgisi yeniden alınana kadar (sayfa yenilemesi ya da yeniden giriş) eski rollere göre görünebilir; API ise her istekte yeni rolleri uygular.
 
 ### 3.2 CSRF ve `Origin` başlığı
 
@@ -1040,6 +1040,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
+| 0.9 | 2026-12-13 | Hafta 9 (#172): roller yetki kontrolünde her istekte veritabanından okunur; rol değişikliği hemen etkilidir (3) |
 | 0.8 | 2026-12-13 | Hafta 9 (#168): OpenAPI 3.1 belgesi (`openapi.yaml`) eklendi ve bu belgeyle karşılaştırıldı. Koda göre düzeltilenler: `GET /health` eklendi (1.1); `success: true` alanının yalnızca resepsiyonda değil çoğu modülde döndüğü yazıldı (1.3). Karşılaştırma uç listesi ve `success` alanı düzeyinde yapıldı; uç listesi kodla aynı çıktı. `x-roles` yetki taramasının beklenen tablosuyla (`backend/tests/support/routeRoles.js`) aynıdır; alan düzeyindeki gövde şemaları ayrıca karşılaştırılmadı |
 | 0.1 | 2026-10-31 | İlk taslak |
 | 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |

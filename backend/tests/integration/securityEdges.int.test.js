@@ -85,6 +85,42 @@ describe('erişim belirteci', () => {
     expect((await request(app).get(PROTECTED).set(bearer(token))).status).toBe(401);
   });
 
+  // H9-8 (#172): roller her istekte veritabanından okunur; belirteçteki rol listesi yetki için kullanılmaz.
+  test('rolü kaldırılan kullanıcının süresi dolmamış belirteci o role ait uca hemen 403 alır', async () => {
+    const admin = await createUser({ roles: ['ADMIN'] });
+    const receptionist = await createUser({ roles: ['RECEPTION', 'EMPLOYEE'] });
+    const token = authHeaders(receptionist);
+    expect((await request(app).get('/api/reception/today').set(token)).status).toBe(200);
+
+    const changed = await request(app)
+      .put(`/api/users/${receptionist.id}/roles`)
+      .set(authHeaders(admin))
+      .send({ roles: ['EMPLOYEE'] });
+    expect(changed.status).toBe(200);
+
+    expect((await request(app).get('/api/reception/today').set(token)).status).toBe(403);
+    expect((await request(app).get(PROTECTED).set(token)).status).toBe(200);
+  });
+
+  test('rol eklenen kullanıcının eski belirteci yeni role ait uca hemen erişir', async () => {
+    const admin = await createUser({ roles: ['ADMIN'] });
+    const token = sign(user);
+    expect((await request(app).get('/api/reception/today').set(bearer(token))).status).toBe(403);
+
+    const changed = await request(app)
+      .put(`/api/users/${user.id}/roles`)
+      .set(authHeaders(admin))
+      .send({ roles: ['EMPLOYEE', 'RECEPTION'] });
+    expect(changed.status).toBe(200);
+
+    expect((await request(app).get('/api/reception/today').set(bearer(token))).status).toBe(200);
+  });
+
+  test('belirteçte olup veritabanında olmayan rol yetki vermez', async () => {
+    const forged = jwt.sign({ sub: user.id, email: user.email, roles: ['ADMIN'] }, JWT_SECRET, { expiresIn: '15m' });
+    expect((await request(app).get('/api/users').set(bearer(forged))).status).toBe(403);
+  });
+
   test('silinmiş (artık olmayan) kullanıcının belirteci 401', async () => {
     const ghost = { id: crypto.randomUUID(), email: 'int-yok@smartoffice.test' };
     expect((await request(app).get(PROTECTED).set(bearer(sign(ghost)))).status).toBe(401);
