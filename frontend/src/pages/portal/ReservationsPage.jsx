@@ -10,7 +10,7 @@ import ConfirmDialog from '../../components/ConfirmDialog'
 import FormField from '../../components/FormField'
 import FormAlert from '../../components/FormAlert'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import {
   cancelReservation,
@@ -456,6 +456,7 @@ function MyReservationsTab() {
           {RESERVATION_RULES.noShowMinutes} dakika içinde onay verilmezse rezervasyon otomatik iptal edilir.
         </p>
       )}
+      <TruncatedNotice body={list.data} />
       {renderList()}
       {cancelling && (
         <ConfirmDialog

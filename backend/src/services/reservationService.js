@@ -11,6 +11,7 @@ const notificationService = require('./notificationService');
 const { httpError } = require('./approvalPolicy');
 const { istanbulDayStart } = require('../utils/istanbulTime');
 const config = require('../config/reservations');
+const { limitedList } = require('../utils/limitedList');
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -109,6 +110,9 @@ async function create(user, { resourceId, startAt, endAt, title }, now = new Dat
   }
 }
 
+const MY_LIST_LIMIT = 200;
+const LIST_LIMIT = 500;
+
 async function listMine(userId, { scope = 'upcoming' } = {}, now = new Date()) {
   const upcoming = scope === 'upcoming';
   const reservations = await prisma.reservation.findMany({
@@ -116,10 +120,10 @@ async function listMine(userId, { scope = 'upcoming' } = {}, now = new Date()) {
       ? { userId, status: 'ACTIVE', endAt: { gt: now } }
       : { userId, OR: [{ endAt: { lte: now } }, { status: { not: 'ACTIVE' } }] },
     orderBy: [{ startAt: upcoming ? 'asc' : 'desc' }],
-    take: 200,
+    take: MY_LIST_LIMIT + 1,
     include: INCLUDE,
   });
-  return reservations.map((reservation) => serialize(reservation));
+  return limitedList(reservations, MY_LIST_LIMIT, (reservation) => serialize(reservation));
 }
 
 // ADMIN listesi
@@ -133,10 +137,10 @@ async function listAll({ resourceId, userId, status, from, to } = {}) {
       ...(to ? { startAt: { lt: new Date(to) } } : {}),
     },
     orderBy: [{ startAt: 'asc' }],
-    take: 500,
+    take: LIST_LIMIT + 1,
     include: INCLUDE,
   });
-  return reservations.map((reservation) => serialize(reservation, { withUser: true }));
+  return limitedList(reservations, LIST_LIMIT, (reservation) => serialize(reservation, { withUser: true }));
 }
 
 // Takvim: verilen İstanbul gününde kaynaklar ve dolu aralıkları.

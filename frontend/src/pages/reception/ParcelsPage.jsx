@@ -10,7 +10,7 @@ import FormField from '../../components/FormField'
 import FormAlert from '../../components/FormAlert'
 import PersonCell from '../../components/PersonCell'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { cancelParcel, deliverParcel, listParcels, registerParcel, returnParcel } from '../../api/parcels'
 import { useApiResource } from '../../hooks/useApiResource'
@@ -298,6 +298,7 @@ export default function ParcelsPage() {
             </select>
           </label>
         </div>
+        <TruncatedNotice body={parcels.data} hint="Aramayı ya da durum filtresini daraltın." />
         {renderList()}
       </section>
 

@@ -2586,6 +2586,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -2627,7 +2629,7 @@ paths:
                           pendingCorrection,
                           user
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
   /attendance/corrections/me:
@@ -2645,6 +2647,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -2697,7 +2701,7 @@ paths:
                           requester,
                           canDecide
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "401": { $ref: "#/components/responses/Unauthorized" }
   /attendance/corrections:
     get:
@@ -2718,6 +2722,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -2770,7 +2776,7 @@ paths:
                           requester,
                           canDecide
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3096,6 +3102,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -3122,7 +3130,7 @@ paths:
                             - { type: "null" }
                         createdAt: { type: string, format: date-time }
                       required: [ id, type, startDate, endDate, days, description, status, decisionNote, decidedAt, decidedBy, createdAt ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3141,6 +3149,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -3167,7 +3177,7 @@ paths:
                             - { type: "null" }
                         createdAt: { type: string, format: date-time }
                       required: [ id, type, startDate, endDate, days, description, status, decisionNote, decidedAt, decidedBy, createdAt ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "401": { $ref: "#/components/responses/Unauthorized" }
   /leave-requests/{id}/decision:
     post:
@@ -3431,6 +3441,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -3491,7 +3503,7 @@ paths:
                           registeredBy,
                           handedOverBy
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -3510,6 +3522,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -3530,7 +3544,7 @@ paths:
                             - { type: "null" }
                         statusChangedAt: { type: [ string, "null" ], format: date-time }
                       required: [ id, carrier, trackingNumber, description, arrivedAt, status, deliveredAt, deliveredToName, statusChangedAt ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "401": { $ref: "#/components/responses/Unauthorized" }
   /parcels/{id}/deliver:
     post:
@@ -4190,6 +4204,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -4242,7 +4258,7 @@ paths:
                           user,
                           cancelledBy
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -4332,6 +4348,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -4370,7 +4388,7 @@ paths:
                           resource,
                           cancelledByOther
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
   /reservations/{id}/cancel:
@@ -5412,6 +5430,8 @@ paths:
                 type: object
                 properties:
                   success: { type: boolean }
+                  truncated: { type: boolean, description: "Liste sınırda kesildiyse true (sayfalama yok, H9-8)" }
+                  limit: { type: integer, description: Listenin en çok kayıt sayısı }
                   data:
                     type: array
                     items:
@@ -5461,7 +5481,7 @@ paths:
                           decidedAt,
                           decisionNote
                         ]
-                required: [ success, data ]
+                required: [ success, data, truncated, limit ]
         "401": { $ref: "#/components/responses/Unauthorized" }
   /data-requests/visitors:
     get:

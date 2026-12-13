@@ -100,3 +100,14 @@ export function NotFoundState() {
     </StateBox>
   )
 }
+
+// Sayfalaması olmayan, sabit sınırlı listeler (H9-8, #172): backend sınır aşıldığında
+// { truncated: true, limit } döner. Liste eksik olduğunda kullanıcıya bunu söyler.
+export function TruncatedNotice({ body, hint }) {
+  if (!body?.truncated) return null
+  return (
+    <p className="list-limit-note">
+      Liste {body.limit} kayıtla sınırlı; tüm kayıtlar gösterilmiyor.{hint ? ` ${hint}` : ''}
+    </p>
+  )
+}

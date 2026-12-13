@@ -9,7 +9,7 @@ import ConfirmDialog from '../../components/ConfirmDialog'
 import FormField from '../../components/FormField'
 import FormAlert from '../../components/FormAlert'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { cancelLeaveRequest, createLeaveRequest, listMyLeaveRequests } from '../../api/leave'
 import { useApiResource } from '../../hooks/useApiResource'
@@ -150,7 +150,7 @@ export default function LeavePage() {
           </button>
         }
       />
-      <section className="card" aria-label="İzin talepleri">{renderList()}</section>
+      <section className="card" aria-label="İzin talepleri"><TruncatedNotice body={leaves.data} hint="En eski talepler listede yok." />{renderList()}</section>
 
       {creating && (
         <LeaveFormModal

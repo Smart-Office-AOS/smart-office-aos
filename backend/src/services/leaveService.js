@@ -5,6 +5,7 @@ const auditService = require('./auditService');
 const notificationService = require('./notificationService');
 const approvalPolicy = require('./approvalPolicy');
 const { istanbulDateString } = require('../utils/istanbulTime');
+const { limitedList } = require('../utils/limitedList');
 
 const { httpError } = approvalPolicy;
 const MAX_DAYS = 60;
@@ -123,14 +124,17 @@ async function create(user, { type, startDate, endDate, description }, now = new
   return serialize(leave);
 }
 
+const MY_LIST_LIMIT = 200;
+const LIST_LIMIT = 500;
+
 async function listMine(userId) {
   const leaves = await prisma.leaveRequest.findMany({
     where: { userId },
     orderBy: [{ startDate: 'desc' }, { createdAt: 'desc' }],
-    take: 200,
+    take: MY_LIST_LIMIT + 1,
     include: INCLUDE,
   });
-  return leaves.map((leave) => serialize(leave));
+  return limitedList(leaves, MY_LIST_LIMIT, (leave) => serialize(leave));
 }
 
 async function listForViewer(viewer, { status, from, to } = {}) {
@@ -143,10 +147,10 @@ async function listForViewer(viewer, { status, from, to } = {}) {
       ...(from ? { endDate: { gte: new Date(`${from}T00:00:00.000Z`) } } : {}),
     },
     orderBy: [{ status: 'asc' }, { startDate: 'asc' }],
-    take: 500,
+    take: LIST_LIMIT + 1,
     include: INCLUDE,
   });
-  return leaves.map((leave) => serialize(leave, viewer));
+  return limitedList(leaves, LIST_LIMIT, (leave) => serialize(leave, viewer));
 }
 
 async function decide(viewer, leaveId, { decision, note }) {

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import PersonCell from '../../components/PersonCell'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { useAuth } from '../../auth/AuthContext'
 import { decideLeaveRequest, listLeaveRequests } from '../../api/leave'
@@ -160,6 +160,7 @@ export default function ApprovalsPage() {
             <option value="">Tümü</option>
           </select>
         </div>
+        <TruncatedNotice body={(tab === 'leave' ? leaves : corrections).data} hint="Durum filtresini daraltın." />
         {tab === 'leave' ? (
           <RequestList resource={leaves} emptyTitle="Bekleyen izin talebi yok" renderItem={renderLeave} />
         ) : (
