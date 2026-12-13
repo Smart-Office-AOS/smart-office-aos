@@ -72,7 +72,7 @@ Sunum dosyası ekip tarafından hazırlanacak; bağlantısı README'ye eklenecek
 
 | Bölüm | İçerik | Kaynak |
 |---|---|---|
-| Problem | Ofiste ziyaretçi, devam, kargo, oda ve acil durum kayıtlarının dağınık tutulması | [SRS](../../srs/srs.md) §1.1 Amaç |
+| Problem | Ziyaretçi, çalışan devamı, kargo ve oda rezervasyonunun tek platformda yönetilmesi; merkezde imzalı, süreli ve tek kullanımlık QR. Problem anlatımı ekip tarafından yazılacak | README giriş paragrafı, [SRS](../../srs/srs.md) §1.2 |
 | Kapsam | Roller ve modüller; kapsam dışı kalanlar | SRS §1.2–1.3, [Rol-yetki matrisi](../../rol-yetki-matrisi.md) |
 | Mimari | React + Vite arayüz, Express API, PostgreSQL, Docker ile üretim kurulumu | [Sistem mimarisi ve UML](../../uml/sistem-mimarisi-ve-uml.md), [ER diyagramı](../../er/er-diagram.md) |
 | Güvenlik ve KVKK | Belirteçler, rol kontrolü, hız sınırları, saklama ve anonimleştirme, KVKK talepleri, bilinen sınırlar | [Güvenlik ve gizlilik](../../guvenlik-ve-gizlilik.md) |
