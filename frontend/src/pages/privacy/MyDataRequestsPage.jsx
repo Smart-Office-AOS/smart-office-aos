@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Download, Plus } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { useAuth } from '../../auth/AuthContext'
 import { downloadDataExport, listMyDataRequests } from '../../api/dataRequests'
@@ -38,12 +38,13 @@ export default function MyDataRequestsPage() {
   function renderList() {
     if (requests.error) return <ErrorState message={requests.error.message} onRetry={requests.reload} />
     if (!requests.data) return <div className="card__body"><LoadingState rows={3} label="Talepler yükleniyor…" /></div>
-    if (requests.data.length === 0) {
+    const list = requests.data.data
+    if (list.length === 0) {
       return <EmptyState title="Henüz KVKK talebiniz yok" description="Verilerinize erişmek, düzeltmek ya da silinmesini istemek için yeni talep oluşturun." />
     }
     return (
       <ul className="request-list">
-        {requests.data.map((request) => {
+        {list.map((request) => {
           const status = REQUEST_STATUS[request.status]
           const isMine = request.subjectType === 'EMPLOYEE' && request.userId === user?.id
           return (
@@ -91,7 +92,7 @@ export default function MyDataRequestsPage() {
           </button>
         }
       />
-      <section className="card" aria-label="KVKK talepleri">{renderList()}</section>
+      <section className="card" aria-label="KVKK talepleri"><TruncatedNotice body={requests.data} hint="En eski talepler listede yok." />{renderList()}</section>
       {creating && (
         <DataRequestFormModal
           onClose={() => setCreating(false)}

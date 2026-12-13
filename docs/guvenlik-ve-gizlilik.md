@@ -74,7 +74,7 @@ IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Ayar yanlı
 
 - **Doğrulama:** bütün gövde, sorgu ve yol parametreleri Zod şemalarıyla doğrulanır. Kullanıcı, departman, ziyaret ve denetim kaydı uçlarının şemaları bilinmeyen alanı reddeder (`strict`); diğer uçlarda bilinmeyen alanlar Zod varsayılanıyla atılır ve işleme girmez. Liste uçlarında `page` ve `limit` sınırlıdır.
 - **Gövde boyutu:** `express.json` varsayılanı 100 KB; aşınca `413`. nginx `client_max_body_size 1m`.
-- **SQL:** sorgular Prisma ile yapılır. İki ham sorgu (`retentionService.js`, `emergencyService.js`) Prisma'nın parametreli `$queryRaw` şablonunu kullanır; `$queryRawUnsafe` yoktur.
+- **SQL:** sorgular Prisma ile yapılır. Üç dosyadaki ham sorgular (`retentionService.js`, `emergencyService.js`, `accountStatus.js`) Prisma'nın parametreli `$queryRaw` şablonunu kullanır; `$queryRawUnsafe` yoktur.
 - **Elektronik tablo formülü:** Excel dışa aktarımında `=`, `+`, `-`, `@`, sekme ve satır başıyla başlayan metinlerin önüne `'` eklenir (`backend/src/utils/xlsxWriter.js`).
 - **XSS:** arayüz React ile yazılır; `dangerouslySetInnerHTML` kullanılmaz.
 - **Hata yanıtları:** beklenmeyen hatada istemciye yalnızca genel bir mesaj gider; yığın izi gönderilmez (`errorMiddleware.js`).

@@ -39,7 +39,7 @@ Belirteçteki rolü değiştirmek imzayı bozar ve `401` alır. Üçüncü vaka,
 **Karar:** sayfalama yerine uyarı. Sayfalama on uçta istemci ve sunucu değişikliği, yeni ekran davranışı demektir; dondurma süresince yeni özellik sayılır. Uyarı yalnızca eksik listeyi görünür kılar. Sınırlar değişmedi.
 
 - Sunucu sınırdan bir fazla kayıt ister; fazlası varsa listeyi sınırda keser ve yanıta `truncated: true` ile `limit` ekler (`backend/src/utils/limitedList.js`). Uçlar ve sıraları [API sözleşmesi §1.3](../api/api-sozlesmesi.md#13-başarılı-yanıt-biçimi) bölümündedir.
-- Arayüzde ortak `TruncatedNotice` bileşeni yedi ekranda listenin üstünde "Liste N kayıtla sınırlı; tüm kayıtlar gösterilmiyor." uyarısını ve ekrana göre bir ipucu gösterir: İzinlerim, Kargolarım, resepsiyon kargo listesi, Onaylar (izin ve düzeltme sekmeleri), Devam (düzeltme taleplerim), Rezervasyonlarım ve devam incelemeleri.
+- Arayüzde ortak `TruncatedNotice` bileşeni dokuz ekranda listenin üstünde "Liste N kayıtla sınırlı; tüm kayıtlar gösterilmiyor." uyarısını ve ekrana göre bir ipucu gösterir: İzinlerim, Kargolarım, resepsiyon kargo listesi, Onaylar (izin ve düzeltme sekmeleri), Devam (düzeltme taleplerim), Rezervasyonlarım, devam incelemeleri, KVKK taleplerim ve resepsiyonun açtığı ziyaretçi KVKK talepleri.
 - **Arayüzde uyarı gösterilmeyenler:**
   - `GET /data-requests/me` (KVKK taleplerim ve resepsiyonun açtığı ziyaretçi talepleri): sınır kişi başına 100 talep. İstemci sarmalayıcısı yalnızca diziyi döndürdüğü için uyarı iki ekranda ayrıca değişiklik gerektiriyordu. Sunucu alanı döndürür; arayüz teslim sonrasına bırakıldı.
   - `GET /reservations` (ADMIN listesi): arayüzde kullanılmıyor.

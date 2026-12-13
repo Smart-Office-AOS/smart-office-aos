@@ -20,6 +20,8 @@ Aynı tarayıcıda iki rol açılmaz: yenileme çerezi tarayıcı başınadır, 
 
 Üretim imajında geliştirme seed'i yoktur ([Kurulum rehberi](../../kurulum.md), üretim bölümü). Bulut ortamında veri ilk yöneticiyle arayüzden hazırlanır. Bütün adlar ve adresler uydurmadır; gerçek kişi, telefon ya da e-posta kullanılmaz. E-posta alan adı olarak `ornek.test` gibi gerçek olmayan bir alan adı kullanılır; SMTP ayarlıysa e-postalar ekibin test posta kutusuna gitmelidir (H9-3).
 
+> **Açık soru (ekip):** Bulut ortamında e-posta doğrulaması ve davet QR e-postası gerçekten teslim edilmelidir. `ornek.test` adresleri teslim edilemez. Ekip, demo hesapları için ya test posta kutusuna yönlenen bir SMTP (ör. sandbox servis) ya da ekibe ait test adresleri seçmelidir. Karar verilene kadar bu adımlar yalnızca yerel kurulumda (Mailpit ile) denenebilir.
+
 **Hazırlık listesi (demodan bir gün önce):**
 
 1. İlk yönetici `scripts/bootstrap.js` ile açılır ve kiosk bilgilendirme metinleri yüklenir.

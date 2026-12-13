@@ -288,8 +288,8 @@ Menüdeki her ekran ([`frontend/src/navigation.js`](../frontend/src/navigation.j
 | Kişisel | Kargolarım | Herkes | §2.5 |
 | Kişisel | Bildirimler | Herkes | §2.6 |
 | Kişisel | KVKK taleplerim | Herkes | §2.7 |
-| Departman | Onay bekleyenler | Departman yöneticisi | §3.1 |
-| Departman | Departman raporları | Departman yöneticisi | §3.2 |
+| Departmanım | Onay bekleyenler | Departman yöneticisi | §3.1 |
+| Departmanım | Departman raporları | Departman yöneticisi | §3.2 |
 | Resepsiyon | Bugünkü ziyaretler | Resepsiyon, admin | §4.1 |
 | Resepsiyon | QR tarama | Resepsiyon, admin | §4.2 |
 | Resepsiyon | Davetsiz kayıt | Resepsiyon, admin | §4.3 |
