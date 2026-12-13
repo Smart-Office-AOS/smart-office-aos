@@ -33,14 +33,14 @@ Veri sözlüğü ve OpenAPI belgesi birim testleriyle koda bağlıdır: şemada 
 
 ### 4.1 Otomatik testler
 
-| Tür | Hafta 8 sonu (12.12.2026, `31b071c`, CI dahil) | Hafta 9 (13.12.2026, `1a8fd38`, yerel) |
+| Tür | Hafta 8 sonu (12.12.2026, `31b071c`, CI dahil) | Hafta 9 sonu (13.12.2026, yerel) |
 |---|---|---|
 | Backend birim (Jest) | 407 geçti | 422 geçti (33 dosya) |
-| Backend entegrasyon (Jest + Supertest, PostgreSQL) | 220 geçti | 232 geçti (28 dosya) |
-| Frontend birim (Vitest) | 132 geçti | 135 geçti (21 dosya) |
-| Uçtan uca (Playwright, masaüstü ve telefon) | 59 geçti, 3 bilerek atlandı | 59 geçti, 3 bilerek atlandı |
+| Backend entegrasyon (Jest + Supertest, PostgreSQL) | 220 geçti | 236 geçti (29 dosya) |
+| Frontend birim (Vitest) | 132 geçti | 136 geçti (21 dosya) |
+| Uçtan uca (Playwright, masaüstü ve telefon) | 59 geçti, 3 bilerek atlandı | 63 geçti, 7 bilerek atlandı |
 
-Hafta 9 sütunu yerel çalıştırmadır. Hafta 9 PR'ında ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) `c94c7e6` üzerinde CI'ın beş işi de yeşil: backend (Redocly dahil), backend-integration, frontend, e2e ve üretim imajlarını derleyip `docker-compose.prod.yml` ile başlatan `production-images` ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49061840912)). Kaynaklar: [Hafta 8 test raporu](test/hafta8-test-raporu.md), [Hafta 9 iyileştirmeleri](test/hafta9-iyilestirmeler.md).
+Hafta 9 sütunu yerel çalıştırmadır: backend `1a24d6d`, frontend ve E2E `4337874` üzerinde. E2E'de yeni atlanan 4 test, alt sekme çubuğunu denetleyen ve yalnızca telefonda çalışan testlerin masaüstü kopyalarıdır. Hafta 9 PR'ında ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) `c94c7e6` üzerinde CI'ın beş işi de yeşil: backend (Redocly dahil), backend-integration, frontend, e2e ve üretim imajlarını derleyip `docker-compose.prod.yml` ile başlatan `production-images` ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49061840912)). Kaynaklar: [Hafta 8 test raporu](test/hafta8-test-raporu.md), [Hafta 9 iyileştirmeleri](test/hafta9-iyilestirmeler.md).
 
 ### 4.2 Güvenlik testleri
 
@@ -87,13 +87,13 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 | [#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167) | H9-3 Bulutta doğrulama | Ekip yapar (H9-2'ye bağlı) |
 | [#168](https://github.com/Smart-Office-AOS/smart-office-aos/issues/168) | H9-4 OpenAPI | Teslim edildi; CI yeşil ([PR #177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) |
 | [#169](https://github.com/Smart-Office-AOS/smart-office-aos/issues/169) | H9-5 Veri sözlüğü | Teslim edildi |
-| [#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170) | H9-6 Kullanıcı kılavuzu | Teslim edildi; ekran görüntüleri ve okuma denemesi ekipte |
+| [#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170) | H9-6 Kullanıcı kılavuzu | Teslim edildi; 17 ekran görüntüsü sentetik veriyle eklendi. Okuma denemesi ekipte |
 | [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Belge teslim edildi, `deepmerge-ts` uyarısı kapatıldı; otomatik tarama açık |
 | [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | Üç madde düzeltildi; rapor özetindeki ziyaret sayımı veritabanına taşındı, önce/sonra ölçümü [Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi) |
 | [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Ekip yapar |
 | [#174](https://github.com/Smart-Office-AOS/smart-office-aos/issues/174) | H9-10 Demo ve sunum | Senaryo taslağı hazır; prova ve sunum ekipte |
 | [#175](https://github.com/Smart-Office-AOS/smart-office-aos/issues/175) | H9-11 Final raporu | Bu taslak |
-| [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) | Yapılmamış ekranlar | Menüden kaldırıldı; ekranların yapılıp yapılmayacağı ekip kararı |
+| [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) | Yapılmamış ekranlar | Menüden kaldırıldı; ekranların yapılıp yapılmayacağı ekip kararı. Telefondaki iki görünüm bulgusu (acil durum geçmişi, kesilen sekme adları) düzeltildi |
 
 ## 8. Ekip katkıları
 
