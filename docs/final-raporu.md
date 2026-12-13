@@ -62,7 +62,7 @@ Görev senaryoları ve SUS anketi hazır: [Kullanılabilirlik](test/kullanilabil
 
 Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envanteri, saklama ve anonimleştirme, KVKK talepleri, log ve denetim kaydı, yedeklerin korunması, OWASP Top 10 (2021) gözden geçirmesi ve `npm audit` sonuçları: [Güvenlik ve gizlilik](guvenlik-ve-gizlilik.md).
 
-- `npm audit`: frontend ve e2e 0 uyarı. Backend üretim bağımlılıklarında Prisma CLI zincirinden gelen tek bir yüksek uyarı (`deepmerge-ts`) gerekçesiyle kabul edildi; HTTP isteğiyle ulaşılamıyor, düzeltme Prisma 7 geçişi gerektiriyor.
+- `npm audit`: frontend ve e2e 0 uyarı. Backend üretim bağımlılıklarında da 0: Prisma CLI zincirindeki tek yüksek uyarı (`deepmerge-ts`) `overrides` ile yamalı sürüme yükseltilerek kapatıldı. Geliştirme araçlarında 19 orta uyarı kalır, üretim imajına girmez.
 - Claude Security otomatik taraması bu rapor yazılırken çalıştırılmadı ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması)).
 - KVKK metinleri ve saklama süreleri yetkili bir danışmanca doğrulanmalıdır; uygulama bu konuda bir uygunluk iddiası taşımaz.
 
@@ -88,7 +88,7 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 | [#168](https://github.com/Smart-Office-AOS/smart-office-aos/issues/168) | H9-4 OpenAPI | Teslim edildi; CI yeşil ([PR #177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) |
 | [#169](https://github.com/Smart-Office-AOS/smart-office-aos/issues/169) | H9-5 Veri sözlüğü | Teslim edildi |
 | [#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170) | H9-6 Kullanıcı kılavuzu | Teslim edildi; ekran görüntüleri ve okuma denemesi ekipte |
-| [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Belge teslim edildi; otomatik tarama ve `deepmerge-ts` kararı açık |
+| [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Belge teslim edildi, `deepmerge-ts` uyarısı kapatıldı; otomatik tarama açık |
 | [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | Üç madde düzeltildi; rapor özetindeki ziyaret sayımı veritabanına taşındı, önce/sonra ölçümü [Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi) |
 | [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Ekip yapar |
 | [#174](https://github.com/Smart-Office-AOS/smart-office-aos/issues/174) | H9-10 Demo ve sunum | Senaryo taslağı hazır; prova ve sunum ekipte |

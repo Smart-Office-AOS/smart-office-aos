@@ -56,6 +56,7 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "deepmerge-ts": "^8.0.2"
   }
 }

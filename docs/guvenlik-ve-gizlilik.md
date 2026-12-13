@@ -158,21 +158,21 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 
 ## 12. Bağımlılık taraması (`npm audit`)
 
-12.12.2026, npm 10.9.9. Komutlar ilgili klasörde çalıştırıldı.
+12.12.2026, npm 10.9.9. Komutlar ilgili klasörde çalıştırıldı. Backend 13.12.2026'da `deepmerge-ts` düzeltmesinden sonra yeniden tarandı.
 
 | Paket | Komut | Sonuç |
 |---|---|---|
-| backend | `npm audit --omit=dev` | 3 yüksek: tek bir açık, üç paketlik zincirde (aşağıda) |
-| backend | `npm audit` (geliştirme dahil) | Yukarıdaki 3 yüksek ve 19 orta. Ortalar yalnızca geliştirme araçlarında |
+| backend | `npm audit --omit=dev` | 0 (13.12.2026). Önce 3 yüksek: tek bir açık, üç paketlik zincirde (aşağıda) |
+| backend | `npm audit` (geliştirme dahil) | 19 orta, yalnızca geliştirme araçlarında |
 | frontend | `npm audit` | 0 |
 | e2e | `npm audit` | 0 |
 
-**Yüksek uyarı: `deepmerge-ts` 7.1.5** ([GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx), çok derin iç içe nesnede yığın taşması). Zincir: `prisma@6.19.3`, `@prisma/config@6.19.3`, `deepmerge-ts@7.1.5`. npm üç paketi ayrı sayar; açık bir tanedir.
+**Yüksek uyarı (düzeltildi): `deepmerge-ts` 7.1.5** ([GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx), çok derin iç içe nesnede yığın taşması). Zincir: `prisma@6.19.3`, `@prisma/config@6.19.3`, `deepmerge-ts@7.1.5`. npm üç paketi ayrı sayar; açık bir tanedir.
 
 - **Nerede çalışır:** `@prisma/config`, Prisma CLI açılırken bizim `prisma.config.ts` dosyamızı varsayılan ayarlarla birleştirmek için kullanır. Uygulama kodu (`backend/src`) bu paketi içe aktarmaz; HTTP isteğiyle bu koda ulaşılamaz.
 - **Üretimde:** üretimde `migrate` servisi `prisma migrate deploy` çalıştırır (`docker-compose.prod.yml`). Bu yüzden paket üretimde, açılışta bir kez ve yalnızca depodaki yapılandırma dosyasıyla çalışır. Saldırganın girdi verebileceği bir yol yoktur.
 - **Düzeltme:** 6.x serisinin son sürümleri (6.19.1–6.19.3) `deepmerge-ts`'i tam olarak 7.1.5'e sabitler; 6.x içinde düzeltme yoktur. `npm audit fix` Prisma 7'ye geçişi önerir; bu büyük sürüm geçişidir.
-- **Karar:** özellik dondurması ve üretim imajının bu oturumda depodaki Dockerfile ile birebir derlenememesi nedeniyle `overrides` ile zorlama ya da Prisma 7 geçişi yapılmadı. Uyarı gerekçesiyle kabul edildi. Kalıcı çözüm (teslim sonrası Prisma 7 ya da kabul) ekip kararıdır.
+- **Düzeltme yapıldı (13.12.2026):** `backend/package.json`'daki `overrides` ile `deepmerge-ts` 8.0.2'ye yükseltildi; Prisma 6.19.3'te kalındı. `@prisma/config` paketten yalnızca `deepmerge` işlevini kullanır; 8.x bu işlevi aynı adla dışa aktarır ve CommonJS ile ESM'i birlikte sunar. Doğrulama: `prisma.config.ts` yükleniyor, `prisma validate`, `migrate status`, `migrate deploy` ve `generate` çalışıyor, backend birim ve entegrasyon testleri geçiyor. Üretim imajı CI'daki `production-images` işinde derlenip `migrate` servisiyle başlatılır. Prisma 7'ye geçildiğinde bu satır kaldırılabilir.
 
 **Orta uyarılar (19, yalnızca geliştirme):** `glob` ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)) ve `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)); Jest zinciri ve `nodemon` üzerinden gelir. Üretim imajına girmez (`--omit=dev` taramasında görünmez); yalnızca geliştiricinin kendi dosyalarıyla çalışır. Düzeltme Jest'in büyük sürüm geçişini gerektirir; dondurma süresince yapılmadı.
 
@@ -193,6 +193,6 @@ Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden
 - **Arayüz başlıkları:** nginx arayüz için CSP ve HSTS göndermez. HSTS, HTTPS'i sonlandıran yük dengeleyicide ya da ters vekilde ayarlanmalıdır (H9-2).
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
-- **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` yüksek uyarısı kabul edildi (§12).
+- **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
 - **Otomatik tarama:** Claude Security taraması henüz çalıştırılmadı (§13).
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.

@@ -195,7 +195,7 @@ Listede başka paket çıkarsa, güvendiğiniz geliştirme araçlarıysa (ör. `
 ### 4.6 `npm audit` güvenlik uyarıları
 `npm audit fix --force` çalıştırmayın, paketleri bozabilir. Uyarıların çoğu geliştirme araçlarının dolaylı bağımlılıklarındandır. Güncelleme gerekiyorsa ayrı bir dalda ve PR ile yapılır.
 
-Bilinen durum (Hafta 8, #153): `backend` içinde `npm audit --omit=dev` Prisma CLI'nın (`prisma` → `@prisma/config`) bağımlılığı `deepmerge-ts` için bir uyarı gösterir. `npm audit fix --force` bunu Prisma 7'ye geçerek "düzeltir"; bu ana sürüm geçişi teslimden önce yapılmayacak. Paket yalnızca CLI'nın (`prisma migrate`, `prisma generate`) kendi yapılandırma dosyasını okurken çalışır, çalışan sunucuya yüklenmez ve kullanıcı girdisi almaz. Aynı zincirdeki `effect` uyarısı, `backend/package.json`'daki `overrides` ile aynı ana sürümün düzeltilmiş sürümüne (3.22.6) yükseltilerek kapatıldı.
+Bilinen durum: Prisma CLI zincirindeki (`prisma` → `@prisma/config`) iki uyarı `backend/package.json`'daki `overrides` ile kapatıldı; `backend` içinde `npm audit --omit=dev` 0 gösterir. `deepmerge-ts` 8.0.2'ye yükseltildi (Hafta 9, [Güvenlik ve gizlilik §12](guvenlik-ve-gizlilik.md#12-bağımlılık-taraması-npm-audit)). `effect` uyarısı (Hafta 8, #153) `backend/package.json`'daki `overrides` ile aynı ana sürümün düzeltilmiş sürümüne (3.22.6) yükseltilerek kapatıldı.
 
 ### 4.7 Terminal yapıştırma sorunları (Git Bash)
 Yapıştırılan komutun başında `^[[200~` görünüyorsa:
