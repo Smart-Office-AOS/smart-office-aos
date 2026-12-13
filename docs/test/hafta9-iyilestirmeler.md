@@ -1,6 +1,6 @@
 # Hafta 9 iyileştirmeleri (H9-8)
 
-Bu belge [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) kapsamındaki üç maddenin kararını ve testini toplar. Maddeler [Hafta 8 test raporu](hafta8-test-raporu.md) §6'dan gelir. Hafta 9'da özellik dondurması sürdüğü için yeni özellik eklenmedi; üç madde de davranış değiştirmeden düzeltildi ve testlendi.
+Bu belge [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) kapsamındaki üç maddenin kararını ve testini toplar. Maddeler [Hafta 8 test raporu](hafta8-test-raporu.md) §6'dan gelir. Hafta 9'da özellik dondurması sürdüğü için yeni özellik eklenmedi; üç madde de düzeltildi ve testlendi. Birinci maddede rol değişikliği artık bir sonraki istekte geçerli olur; ikinci maddede liste yanıtlarına `truncated` ve `limit` alanları eklendi ve ekranlar uyarı gösterir. Üçüncü madde yanıtı değiştirmez; yalnızca sayımın yapıldığı yer değişti.
 
 | # | Madde | Karar | Test |
 |---|---|---|---|

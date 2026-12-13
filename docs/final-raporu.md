@@ -101,4 +101,4 @@ Ekip tarafından yazılacak.
 
 ## 9. Teslim paketi
 
-Teslim paketi kontrol listesi ve bağlantıları README'deki "Teslim Paketi" bölümündedir. Eksik öğeler: bulut ortamı ve canlı demo adresi, sunum dosyası, ekran görüntüleri ve bu raporun ekip tarafından doldurulacak bölümleri.
+Teslim paketi kontrol listesi ve bağlantıları README'deki "Teslim Paketi" bölümündedir. Eksik öğeler: bulut ortamı ve canlı demo adresi, sunum dosyası, canlı ortamdan ekran görüntüleri (kılavuzdaki 17 görüntü yerel kurulumdan alındı) ve bu raporun ekip tarafından doldurulacak bölümleri.
