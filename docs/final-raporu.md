@@ -72,7 +72,6 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 - Konum tek başına kanıt değildir; QR, konum ve resepsiyon incelemesi birlikte değerlendirilir.
 - Yapılmamış ekranlar (kişisel ana sayfa, profil ve oturumlar, Ekibim, sistem ayarları) menüde gösterilmez ([#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176)).
 - Sabit sınırlı listeler sayfalama yapmaz; sınır aşılınca uyarı gösterir.
-- Rapor özetindeki ziyaret sayımı uygulamada yapılır; günde yüzlerce ziyarete çıkılırsa veritabanına taşınmalıdır ([Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-ertelendi)).
 - Güvenlikle ilgili sınırlar: [Güvenlik ve gizlilik §14](guvenlik-ve-gizlilik.md#14-bilinen-sınırlar).
 
 ## 7. Açık işlerin durumu
@@ -90,7 +89,7 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 | [#169](https://github.com/Smart-Office-AOS/smart-office-aos/issues/169) | H9-5 Veri sözlüğü | Teslim edildi |
 | [#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170) | H9-6 Kullanıcı kılavuzu | Teslim edildi; ekran görüntüleri ve okuma denemesi ekipte |
 | [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Belge teslim edildi; otomatik tarama ve `deepmerge-ts` kararı açık |
-| [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | İki madde düzeltildi, biri ölçümle ertelendi; CI yeşil ([PR #177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) |
+| [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | Üç madde düzeltildi; rapor özetindeki ziyaret sayımı veritabanına taşındı, önce/sonra ölçümü [Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi) |
 | [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Ekip yapar |
 | [#174](https://github.com/Smart-Office-AOS/smart-office-aos/issues/174) | H9-10 Demo ve sunum | Senaryo taslağı hazır; prova ve sunum ekipte |
 | [#175](https://github.com/Smart-Office-AOS/smart-office-aos/issues/175) | H9-11 Final raporu | Bu taslak |
