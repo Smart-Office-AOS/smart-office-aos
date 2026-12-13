@@ -197,10 +197,10 @@ Doğrulanan 7 bulgu (1 orta, 6 düşük):
 | F1 | Hesap kilidi yalnızca e-postaya bağlı. Saldırgan bir hesaba 15 dakikada 5 hatalı deneme yaparak o hesabı sürekli kilitli tutabilir; parola sıfırlama kilidi kaldırmaz (hizmet engelleme) | Orta | Ekip kararı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
 | F2 | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış var: aynı anda gelen denemeler kilidi aşabilir | Düşük | Ekip kararı (F1 ile birlikte) |
 | F3 | Parola sıfırlama oturumları kapatır ama verilmiş erişim belirteçleri 15 dakika daha geçerli kalır | Düşük | Ekip kararı (şema değişikliği gerekir) |
-| F4 | SMTP bağlantısı STARTTLS'ten düz metne düşürülebiliyordu; sıfırlama bağlantıları ve SMTP parolası açık gidebilirdi | Düşük | **Düzeltildi:** üretimde `requireTLS` zorunlu (`SMTP_REQUIRE_TLS`), `mailService.test.js` |
+| F4 | SMTP bağlantısı STARTTLS'ten düz metne düşürülebiliyordu; sıfırlama bağlantıları ve SMTP parolası açık gidebilirdi | Düşük | **Düzeltildi:** üretimde `requireTLS` zorunlu (`SMTP_REQUIRE_TLS`), `mailService.test.js`. Yerel Mailpit ile denendi: `NODE_ENV=production` iken STARTTLS sunmayan sunucuya gönderim reddedildi, `SMTP_REQUIRE_TLS=false` ve geliştirme ortamında gönderildi |
 | F5 | Ziyaret penceresinin üst sınırı yok; çalışan yıllarca geçerli bir giriş QR'ı üretebilir ve hesabı pasife alınınca bu QR iptal olmaz | Düşük | Ekip kararı (iş kuralı) |
 | F6 | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" görünürse kayıt resepsiyon incelemesine düşmez | Düşük | Ekip kararı (devam modelinin kendisi) |
-| F7 | 5000 satırlık PDF/XLSX dışa aktarma tek iş parçacığında üretilir; döngüyle çağrılırsa diğer kullanıcıları bekletebilir | Düşük | **Düzeltildi:** kullanıcı başına dakikada 10 indirme ve aynı anda tek indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`), `reportExportRateLimit.test.js` |
+| F7 | 5000 satırlık PDF/XLSX dışa aktarma tek iş parçacığında üretilir; döngüyle çağrılırsa diğer kullanıcıları bekletebilir | Düşük | **Sınırlandı:** kullanıcı başına dakikada 10 indirme ve aynı anda tek indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`), `reportExportRateLimit.test.js`. Dosya hâlâ tek iş parçacığında üretilir ve tek bir indirmenin süresi ölçülmedi; istemci bağlantıyı keserse sıra açılır ama sunucu dosyayı üretmeyi sürdürür |
 
 Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporu depoya eklenmedi.
 
