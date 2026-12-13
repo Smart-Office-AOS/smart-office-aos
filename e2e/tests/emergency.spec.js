@@ -80,6 +80,12 @@ test('acil durum: başlat, ikinci başlatma engellenir, işaretle, sonlandır, P
   const pdf = await fs.readFile(await download.path());
   expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
 
+  // #176: telefonda geçmiş tablosu kart görünümündedir, yatay kaydırma gerekmez.
+  if (test.info().project.name === 'telefon') {
+    const overflow = await history.locator('.table-wrap').evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+
   await expectAuditEntry(page, { action: 'EMERGENCY_STARTED', since, label: 'Acil durum başlatıldı' });
   await expectAuditEntry(page, { action: 'EMERGENCY_PERSON_MARKED', since, label: 'Tahliye durumu işaretlendi' });
   await expectAuditEntry(page, { action: 'EMERGENCY_ENDED', since, label: 'Acil durum sonlandırıldı' });

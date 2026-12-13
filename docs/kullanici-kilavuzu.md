@@ -26,7 +26,7 @@ Kılavuz H9-6 ([#170](https://github.com/Smart-Office-AOS/smart-office-aos/issue
 
 Hesabınız yeni açıldıysa önce e-posta adresinizi doğrulamanız gerekir: size gelen doğrulama bağlantısını açın. Bağlantı 24 saat geçerlidir; süresi geçtiyse yöneticinizden yeni bağlantı isteyin.
 
-Menü sol taraftadır; telefonda sol üstteki menü düğmesiyle açılır. Birden fazla rolünüz varsa her rolün bölümü menüde ayrı başlık altında görünür (ör. **Yönetim**, **Kişisel**).
+Menü sol taraftadır. Telefonda ekranın altında, ana bölümünüzün ilk dört ekranını gösteren bir sekme çubuğu vardır; menünün tamamı en sağdaki **Menü** sekmesiyle açılır. Uzun adlar sekmede kısaltılır: **Oda/masa** (Oda ve masalar), **Ziyaretler** (Bugünkü ziyaretler), **İnceleme** (Devam incelemesi). Birden fazla rolünüz varsa her rolün bölümü menüde ayrı başlık altında görünür (ör. **Yönetim**, **Kişisel**).
 
 ### 1.2 Parolamı unuttum
 

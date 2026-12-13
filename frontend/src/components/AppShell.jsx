@@ -217,10 +217,10 @@ export default function AppShell() {
       </main>
 
       <nav className="bottom-tabs" aria-label="Hızlı erişim">
-        {tabs.map(({ path, label, icon: Icon }) => (
-          <NavLink key={path} to={path} end className="bottom-tabs__item">
+        {tabs.map(({ path, label, tabLabel, icon: Icon }) => (
+          <NavLink key={path} to={path} end className="bottom-tabs__item" aria-label={tabLabel ? label : undefined}>
             <Icon size={22} aria-hidden="true" />
-            <span>{label}</span>
+            <span>{tabLabel ?? label}</span>
           </NavLink>
         ))}
         <button

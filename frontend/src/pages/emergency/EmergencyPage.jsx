@@ -216,7 +216,8 @@ function History({ refreshKey }) {
     content = (
       <>
         <div className="table-wrap">
-          <table className="data-table">
+          {/* Telefonda kart görünümü (#176): altı sütun yatay kaydırma gerektiriyordu. */}
+          <table className="data-table data-table--stack">
             <thead>
               <tr>
                 <th scope="col">Başlangıç</th>
@@ -231,12 +232,12 @@ function History({ refreshKey }) {
               {history.data.data.map((item) => (
                 <tr key={item.id}>
                   <td className="cell-nowrap">{formatDateTime(item.startedAt)}</td>
-                  <td className="cell-nowrap">
+                  <td data-label="Bitiş" className="cell-nowrap">
                     {item.endedAt ? formatDateTime(item.endedAt) : <StatusBadge tone="danger">Sürüyor</StatusBadge>}
                   </td>
-                  <td>{item.startedBy ?? '—'}</td>
-                  <td>{item.counts.total}</td>
-                  <td>
+                  <td data-label="Başlatan">{item.startedBy ?? '—'}</td>
+                  <td data-label="Kişi">{item.counts.total}</td>
+                  <td data-label="Doğrulanmayan">
                     {item.counts.UNVERIFIED > 0 ? <StatusBadge tone="warning">{item.counts.UNVERIFIED}</StatusBadge> : 0}
                   </td>
                   <td className="cell-actions">
