@@ -141,7 +141,7 @@ Depoda hazır olanlar:
 - API: [API sözleşmesi](docs/api/api-sozlesmesi.md) · [OpenAPI 3.1 belgesi](docs/api/openapi.yaml) (Swagger Editor ya da Swagger UI ile açılır)
 - Kurulum ve işletim: [Kurulum rehberi](docs/kurulum.md) (üretim kurulumu §6) · [Yedekleme](docs/yedekleme.md)
 - Güvenlik ve gizlilik: [Güvenlik ve gizlilik](docs/guvenlik-ve-gizlilik.md) (kişisel veri, saklama, KVKK talepleri, OWASP gözden geçirmesi, `npm audit`)
-- Test: [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
+- Test: [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
 
 ## Tasarım ve UI/UX
 
