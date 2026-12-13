@@ -1269,7 +1269,7 @@ K23 ve sözleşmenin 19. bölümü. Saklama görevi (`backend/src/jobs/retention
 | `sessions` | `userAgent`, `ipAddress` | İptal edilmiş ya da süresi dolmuş oturum 30 gün sonra silinir. |
 | `account_tokens` | `email` | Kullanılmış ya da süresi dolmuş bağlantı 30 gün sonra silinir. |
 | `users` | `email`, `passwordHash`, `firstName`, `lastName`, `phone`, `emailVerifiedAt` | Süreyle silinmez. KVKK silme talebi onaylanınca (hesap önce pasife alınmış olmalı) ad "Anonim Çalışan", e-posta `anonim-<id>@anonim.invalid` olur; telefon ve doğrulama zamanı boşalır; parola özeti hiçbir parolayla eşleşmeyen bir değere döner. Kişinin oturumları, hesap bağlantıları, bildirimleri ve giriş denemeleri silinir. |
-| `audit_logs`, `qr_scan_logs` | `ipAddress` | Hiçbir zaman silinmez. Denetim kaydının `metadata` alanına kişisel veri yazılmaz. |
+| `audit_logs`, `qr_scan_logs` | `ipAddress`; `qr_scan_logs.reason` ve bazı olaylarda `audit_logs.metadata.reason` (serbest metin gerekçe ve karar notu) | Hiçbir zaman silinmez. `metadata` alanına ad, e-posta, telefon yazılmaz; yalnızca kimlikler, durumlar ve alan adları yazılır. Gerekçe ve karar notları kullanıcının yazdığı metindir ve anonimleştirilmez ([Güvenlik ve gizlilik §9](../guvenlik-ve-gizlilik.md#9-log-ve-denetim-kaydı)). |
 | `attendance_records`, `attendance_corrections`, `leave_requests`, `parcels`, `data_requests` | İşaretli serbest metin ve doğruluk alanları | Süreyle silinmez; KVKK erişim dökümüne girer. Çalışan anonimleşince kayıtlar kalır ama artık kimseyle eşleşmez. |
 
 Silme işlemleri ve anonimleştirme yalnızca sayıları içeren bir `RETENTION_APPLIED` denetim kaydı bırakır (işlemi yapan boş).

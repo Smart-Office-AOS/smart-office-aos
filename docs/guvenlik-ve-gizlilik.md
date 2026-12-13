@@ -46,7 +46,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 | Devam QR kodu | Kısa süreli, sürekli yenilenir | Giriş ekranı; veritabanına yazılmaz, HMAC-SHA256 imzası ve süresiyle doğrulanır, imza sabit sürede karşılaştırılır | `attendanceQrService.js` |
 | Kiosk anahtarı | Cihaz pasife alınana kadar | Kiosk tarayıcısının `localStorage`'ı | `frontend/src/api/kiosk.js` |
 
-- JWT HMAC ile imzalanır (`JWT_SECRET`, en az 32 karakter; kısa anahtarla sunucu açılmaz). `jwt.verify` çağrısında `algorithms` seçeneği verilmez. Kullanılan `jsonwebtoken` 9 sürümü gizli bir anahtarla doğrularken yalnızca HMAC algoritmalarını kabul eder; `alg: none` ve başka anahtarla imzalanmış belirteçlerin reddi testlidir ([Güvenlik testleri §3](test/guvenlik-testleri.md#3-belirteç-istek-kaynağı-ve-hız-sınırı)). Algoritmanın açıkça yazılması teslim sonrası için önerilen bir sertleştirmedir.
+- JWT HMAC ile imzalanır (`JWT_SECRET`, en az 32 karakter; anahtar yoksa ya da kısaysa sunucu açılmaz). Koddaki gizli anahtarlar için yedek (varsayılan) değer yoktur. Devam QR imza anahtarı `JWT_SECRET`'tan HKDF ile türetilir; JWT ile aynı anahtar kullanılmaz (`backend/src/config/attendance.js`). `jwt.verify` çağrısında `algorithms` seçeneği verilmez. Kullanılan `jsonwebtoken` 9 sürümü gizli bir anahtarla doğrularken yalnızca HMAC algoritmalarını kabul eder; `alg: none` ve başka anahtarla imzalanmış belirteçlerin reddi testlidir ([Güvenlik testleri §3](test/guvenlik-testleri.md#3-belirteç-istek-kaynağı-ve-hız-sınırı)). Algoritmanın açıkça yazılması teslim sonrası için önerilen bir sertleştirmedir.
 - Çerez seçenekleri: `httpOnly`, üretimde `secure`, `sameSite: 'strict'`, `path: '/api/auth'`. Çerez yalnızca yenileme ve çıkış uçlarına gider.
 - **Döndürme:** her yenilemede yeni belirteç verilir, eskisi iptal edilir. İptal edilmiş bir belirteç 30 saniyelik pencereden sonra tekrar gelirse çalınmış sayılır ve kullanıcının bütün açık oturumları kapatılır. 30 saniye, aynı tarayıcının iki sekmesinin eşzamanlı yenilemesi içindir (`authService.js`, `ROTATION_GRACE_MS`).
 - **CSRF:** yenileme ve çıkış uçları `Origin` başlığını `ALLOWED_ORIGINS` listesiyle karşılaştırır; listede olmayan köken `403` alır (`csrfMiddleware.js`). Diğer uçlar çerez değil `Authorization` başlığı kullandığı için CSRF'ye açık değildir.
@@ -126,7 +126,7 @@ Testler: `backend/tests/integration/dataRequests.int.test.js`, `e2e/tests/privac
 - **Uygulama logu:** hata ara katmanı yalnızca hata mesajını (Prisma hatasında yalnızca hata adı ve kodu), yöntemi ve sorgu dizesi olmadan yolu yazar. İstek gövdesi, başlıklar, belirteç ve parola yazılmaz (`errorMiddleware.js`, `logSummary`).
 - **Denetim kaydı (`audit_logs`):** işlemi yapan, işlem, varlık türü ve kimliği, `metadata` ve IP adresi. Kayıt silinmez. Yalnızca ADMIN okur (`GET /audit-logs`). Olay listesi [API sözleşmesi §20](api/api-sozlesmesi.md#20-audit-log) bölümündedir.
 - `metadata` alanına kimlikler, durumlar, sayılar ve değişen alanların adları yazılır; ad, e-posta, telefon gibi değerler yazılmaz. Ayrıca `auditService.sanitizeMetadata` parola, gizli anahtar, belirteç ve QR anahtarlarının değerini ve QR içeriğine benzeyen her değeri `[GIZLENDI]` ile değiştirir (`backend/tests/auditService.test.js`).
-- İstisna gerekçe alanlarıdır: manuel işlemin gerekçesi (`MANUAL_OVERRIDE` kaydında `reason`) serbest metindir ve kullanıcı içine kişisel veri yazabilir. Bu alan anonimleştirilmez (bkz. §14).
+- İstisna gerekçe ve karar notlarıdır. Şu olaylarda kullanıcının yazdığı serbest metin `metadata.reason` olarak kaydedilir: `MANUAL_OVERRIDE`, `LEAVE_DECIDED`, `ATTENDANCE_REVIEWED`, `ATTENDANCE_CORRECTION_DECIDED`, `PARCEL_RETURNED`, `PARCEL_CANCELLED`, `RESERVATION_CANCELLED`. Kullanıcı bu metne kişisel veri yazabilir; alan anonimleştirilmez (bkz. §14).
 - **QR okutma kaydı (`qr_scan_logs`):** okutma türü, sonuç, okutan, manuel işlem gerekçesi ve IP. Silinmez.
 - **Yedek kaydı:** yedek betiği her çalıştırmayı ayrı bir dosyaya yazar ([Yedekleme](yedekleme.md)).
 
@@ -178,7 +178,9 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 
 ## 13. Otomatik güvenlik taraması
 
-Claude Security taraması bu oturumda **çalışmadı**. Tarama Workflow aracı gerektirir; bu oturumda araç yoktu. Ön koşul olarak depoya `.claude/settings.json` (`"enableWorkflows": true`) eklendi. Ayar yalnızca yeni açılan bir oturumda etkili olur; taramanın yeni bir oturumda çalıştırılması ve bulguların bu belgeye eklenmesi gerekir.
+Claude Security taraması Workflow aracı gerektirir. H8-6'da ve bu belgenin ilk sürümünde araç oturumda yoktu. Depoya `.claude/settings.json` (`"enableWorkflows": true`) eklendikten sonra araç aynı oturumda kullanılabilir hâle geldi.
+
+**Durum (13.12.2026):** tarama henüz çalıştırılmadı. Tarama uzun sürer ve kullanım kotası harcar; başlatılmadan önce ekibin onayı alınacak. Çalıştırıldığında bulgular ve kararları bu bölüme eklenecek.
 
 Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
 
@@ -186,11 +188,11 @@ Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden
 
 - **Rol değişikliği gecikmesi:** roller erişim belirtecinden okunur; kaldırılan rol en çok 15 dakika çalışır. Hesabın pasife alınması hemen etkilidir.
 - **Ziyaretçi şirketi:** saklama görevi ve silme talebi ziyaretçinin `company` alanını anonimleştirmez. Alanın kişisel veri sayılıp sayılmayacağı ekip ve danışman kararıdır.
-- **Denetim kaydındaki IP ve gerekçeler:** denetim ve QR okutma kayıtları silinmez; IP adresleri ve manuel işlem gerekçeleri (serbest metin, iki tabloda da) süresiz kalır, anonimleştirilmez.
+- **Denetim kaydındaki IP ve gerekçeler:** denetim ve QR okutma kayıtları silinmez. IP adresleri, QR okutma kaydındaki manuel işlem gerekçesi ve denetim kaydındaki gerekçe ve karar notları (§9) süresiz kalır, saklama görevi ve silme talebi bunlara dokunmaz. Kullanıcılara bu alanlara kişisel veri yazmamaları söylenmelidir; alanların süreyle temizlenmesi ekip kararıdır.
 - **Kiosk anahtarı:** kiosk tarayıcısının `localStorage`'ında tutulur. Üretim imajına yazılmaz (`frontend/Dockerfile`); kiosk ilk açılışta sorar. Cihaza fiziksel erişen kişi anahtarı okuyabilir; anahtar ADMIN tarafından cihaz pasife alınarak geçersiz kılınır.
 - **Arayüz başlıkları:** nginx arayüz için CSP ve HSTS göndermez. HSTS, HTTPS'i sonlandıran yük dengeleyicide ya da ters vekilde ayarlanmalıdır (H9-2).
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
 - **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` yüksek uyarısı kabul edildi (§12).
-- **Otomatik tarama:** Claude Security çalışmadı (§13).
+- **Otomatik tarama:** Claude Security taraması henüz çalıştırılmadı (§13).
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.
