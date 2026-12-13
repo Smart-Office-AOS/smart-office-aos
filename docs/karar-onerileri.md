@@ -59,9 +59,24 @@ Bulut ölçümü teslimden önce yapılamazsa SRS §9 madde 7 için ekibin kabul
 
 Bu ifade ekip onaylarsa SRS §9'a yazılır.
 
-## 4. Ekibin yapacakları
+## 4. Güvenlik taraması bulguları
+
+Otomatik güvenlik taraması ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması)) 7 bulguyu doğruladı. F4 (SMTP) ve F7 (rapor dışa aktarma) davranışı değiştirmeden düzeltildi. Kalan beşi bir kuralı ya da şemayı değiştirdiği için ekip kararına bırakıldı:
+
+| No | Bulgu | Seçenekler | Öneri | Değişiklik maliyeti |
+|---|---|---|---|---|
+| F1 (orta) | Hesap kilidi yalnızca e-postaya bağlı (#36: "aynı e-postaya 15 dakikada 5 hatalı giriş"). E-postayı bilen herkes hesabı sürekli kilitli tutabilir; sıfırlama kilidi kaldırmaz | (a) Kilidi e-posta ve IP çiftine bağlamak; (b) sert kilit yerine artan bekleme; (c) başarılı parola sıfırlamanın sayacı sıfırlaması | (a) ve (c) birlikte. Hesap başına toplam deneme ayrıca daha yüksek bir eşikle sınırlanabilir | Kod; (c) için sıfırlama anının saklanması: kod ve şema |
+| F2 (düşük) | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış: aynı anda gelen denemeler kilidi aşar | Denemeyi parola karşılaştırmasından önce kaydetmek ya da sayacı veritabanında kilitleyerek artırmak | F1 ile birlikte yapılması | Kod |
+| F3 (düşük) | Parola sıfırlamada verilmiş erişim belirteçleri 15 dakika daha geçerli | Kullanıcıya `passwordChangedAt` (ya da belirteç sürümü) eklenip daha eski belirteçlerin reddedilmesi | Uygulanması; ayrıca arayüzdeki "tüm oturumlarınız kapatıldı" iletisi şimdilik "15 dakika içinde" diye düzeltilebilir | Kod ve şema |
+| F5 (düşük) | Ziyaret penceresinin üst sınırı yok; pasife alınan çalışanın oluşturduğu ziyaretin QR'ı geçerli kalır | (a) Ziyaret başlangıcı en fazla N gün ileri, süresi en fazla 24 saat; (b) çalışan pasife alınınca planlı ziyaretlerinin iptali ve QR'ların geçersiz kılınması | İkisi birlikte; N için rezervasyondaki 30 gün örnek alınabilir | Kod |
+| F6 (düşük) | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" ise kayıt incelemeye düşmez | (a) Konumu yalnızca zayıf işaret saymak, şüpheli kayıtları incelemeye göndermek; (b) kiosk kodunun ekranda metin olarak gösterilmemesi ve yapıştırmanın kapatılması; (c) kişiye özel tek kullanımlık kod | (b) hemen yapılabilir; (a) ve (c) devam modelini değiştirir, K9 ile birlikte konuşulmalı | (b): kod; (c): kod ve şema |
+
+Tarama 16 bileşenden 12'sini okuyabildi. Kalan dört bileşenin (KVKK ve denetim, veritabanı şeması, frontend oturum ve API istemcisi, frontend sayfaları) taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+
+## 5. Ekibin yapacakları
 
 - [ ] K8–K24 için karar: onay ya da değişiklik. Değişen her karar için ayrı issue
 - [ ] K23, K24, KVKK aydınlatma metni ve İSG bilgilendirmesi için yetkili danışman görüşü
 - [ ] Performans hedefi ya da hedef konmama gerekçesi
+- [ ] Güvenlik taraması bulguları F1, F2, F3, F5, F6 için karar (§4)
 - [ ] SRS §9 ve API sözleşmesi §23'teki "ekip onayı bekliyor" ifadelerinin güncellenmesi

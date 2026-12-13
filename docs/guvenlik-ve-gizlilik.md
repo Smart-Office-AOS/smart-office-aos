@@ -66,6 +66,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 | `POST /auth/forgot-password` | 15 dakikada 10 istek, `429` ile `Retry-After` | IP | `authRoutes.js` |
 | Sıfırlama ve doğrulama bağlantısı uçları | 15 dakikada 20 istek, `Retry-After` | IP | `authRoutes.js` |
 | Kiosk uçları | Dakikada 30 istek | Cihaz | `kioskMiddleware.js` |
+| `GET /reports/:type/export` | Dakikada 10 indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`) ve aynı anda tek indirme; `429 RATE_LIMITED` ile `Retry-After` | Kullanıcı | `reportRoutes.js` |
 | Hesap kilidi | 15 dakikada 5 başarısız deneme | Hesap | `authService.js` |
 
 IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Ayar yanlışsa ya da uygulama portu dışarıya açıksa istemci `X-Forwarded-For` ile IP'sini değiştirip sınırı aşabilir; kurulum bunu kapatmayı anlatır ([Kurulum, üretim bölümü](kurulum.md)). Sınırlar bellekte tutulur; birden fazla backend kopyası çalıştırılırsa her kopya ayrı sayar.
@@ -146,12 +147,12 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 | Madde | Uygulamadaki kontrol | Test | Kalan risk |
 |---|---|---|---|
 | A01 Erişim kontrolü | Her uçta rol kontrolü; servis katmanında sahiplik ve departman kapsamı; yetkisiz kayıt için `404` | `routeAccess.int.test.js`, `visitAccess.int.test.js`, [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) | — |
-| A02 Kriptografik hatalar | bcrypt 12 tur; belirteç ve anahtarların SHA-256 özeti; çerez `secure` ve `httpOnly`; gizli değerlerde sabit süreli karşılaştırma | `passwordHasher.test.js`, `qrTokenService.test.js`, `securityEdges.int.test.js` | HTTPS kurulumu ekipte (H9-2); veritabanı ve yedekler şifrelenmez; JWT'de `algorithms` açık yazılmaz |
+| A02 Kriptografik hatalar | bcrypt 12 tur; belirteç ve anahtarların SHA-256 özeti; çerez `secure` ve `httpOnly`; gizli değerlerde sabit süreli karşılaştırma; üretimde SMTP için STARTTLS zorunlu (`SMTP_REQUIRE_TLS`) | `passwordHasher.test.js`, `qrTokenService.test.js`, `securityEdges.int.test.js`, `mailService.test.js` | HTTPS kurulumu ekipte (H9-2); veritabanı ve yedekler şifrelenmez; JWT'de `algorithms` açık yazılmaz |
 | A03 Enjeksiyon | Prisma ve parametreli `$queryRaw`; Zod ile katı doğrulama; Excel formül önlemi; React kaçışı | `securityEdges.int.test.js` (§4 girdi vakaları), `reportService.test.js` | — |
 | A04 Güvensiz tasarım | Durum makineleri ve koşullu güncellemeler (yarışta tek kazanan); kullanıcı adı tahminine karşı aynı yanıt ve süre; yenileme belirteci döndürme ve yeniden kullanım tespiti | `visitStateMachine.int.test.js`, `reception.int.test.js`, `emailVerification.int.test.js`, `passwordReset.int.test.js` | — |
 | A05 Yanlış yapılandırma | `helmet`; nginx güvenlik başlıkları; `server_tokens off`; hata yanıtında yığın izi yok; üretimde sahte mod kapalı; kısa `JWT_SECRET` ile sunucu açılmaz | `errorMiddleware.test.js` | Arayüz için CSP ve HSTS yok; `TRUST_PROXY` yanlış ayarlanırsa hız sınırı aşılabilir |
 | A06 Eski ve açıklı bileşenler | `npm audit` (§12); CI'da `npm ci` ile kilitli sürümler | §12 | Prisma CLI zincirinde 1 yüksek uyarı kabul edildi (§12) |
-| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı) |
+| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı). Hesap kilidi e-postaya bağlı olduğu için hizmet engellemeye açık (F1, §13); sıfırlamadan sonra erişim belirteci 15 dakika geçerli (F3) |
 | A08 Yazılım ve veri bütünlüğü | Kilit dosyalarıyla `npm ci`; JWT imza doğrulaması; imajlarda `.env` yok | `securityEdges.int.test.js` (değiştirilmiş JWT) | Bağımlılık imzası ya da SBOM yok |
 | A09 Log ve izleme | Silinmeyen denetim kaydı; kişisel veri ve gizli değer içermeyen hata logu; yedek kaydı | `auditService.test.js`, `auditLogRoutes.test.js` | Merkezi log toplama ve alarm yok; izleme ekibin kurulumuna bağlı |
 | A10 SSRF | Backend kullanıcı girdisiyle dış adrese istek yapmaz; dış bağlantı yalnızca yapılandırmadaki SMTP sunucusudur | — (yüzey yok) | — |
@@ -178,11 +179,32 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 
 ## 13. Otomatik güvenlik taraması
 
-Claude Security taraması Workflow aracı gerektirir. H8-6'da ve bu belgenin ilk sürümünde araç oturumda yoktu. Depoya `.claude/settings.json` (`"enableWorkflows": true`) eklendikten sonra araç aynı oturumda kullanılabilir hâle geldi.
+Claude Security taraması 13–14.12.2026'da `34b5a1a` üzerinde çalıştırıldı. Kapsam `backend/src`, `backend/prisma` ve `frontend/src` (220 dosya), düzey `medium`. Testler ve sabit dosyalar (görsel, stil) bilerek dışarıda bırakıldı. Her aday bulgu bağımsız doğrulayıcılarca sınandı; rapora yalnızca en az iki doğrulayıcının gerçek bulduğu bulgular girdi.
 
-**Durum (13.12.2026):** tarama henüz çalıştırılmadı. Tarama uzun sürer ve kullanım kotası harcar; başlatılmadan önce ekibin onayı alınacak. Çalıştırıldığında bulgular ve kararları bu bölüme eklenecek.
+**Tarama eksik kaldı.** Kullanım kotası dolduğu için 16 bileşenden 12'si okundu. Okunmayan dört bileşen:
 
-Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
+- KVKK ve denetim kaydı (`dataRequestService`, `retentionService`, `auditService` ve rotaları);
+- veritabanı şeması ve seed (`backend/prisma`);
+- frontend oturum ve API istemcisi (`frontend/src/api`, `frontend/src/auth`, hesap sayfaları);
+- frontend sayfaları ve bileşenleri.
+
+Bu alanlarda bulgu olmaması, sorun olmadığı anlamına gelmez; bu alanlar incelenmedi. Araştırmacıların takip için not ettiği 29 yer de kota yüzünden incelenemedi. Kalan bileşenlerin taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+
+Doğrulanan 7 bulgu (1 orta, 6 düşük):
+
+| No | Bulgu | Önem | Durum |
+|---|---|---|---|
+| F1 | Hesap kilidi yalnızca e-postaya bağlı. Saldırgan bir hesaba 15 dakikada 5 hatalı deneme yaparak o hesabı sürekli kilitli tutabilir; parola sıfırlama kilidi kaldırmaz (hizmet engelleme) | Orta | Ekip kararı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
+| F2 | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış var: aynı anda gelen denemeler kilidi aşabilir | Düşük | Ekip kararı (F1 ile birlikte) |
+| F3 | Parola sıfırlama oturumları kapatır ama verilmiş erişim belirteçleri 15 dakika daha geçerli kalır | Düşük | Ekip kararı (şema değişikliği gerekir) |
+| F4 | SMTP bağlantısı STARTTLS'ten düz metne düşürülebiliyordu; sıfırlama bağlantıları ve SMTP parolası açık gidebilirdi | Düşük | **Düzeltildi:** üretimde `requireTLS` zorunlu (`SMTP_REQUIRE_TLS`), `mailService.test.js` |
+| F5 | Ziyaret penceresinin üst sınırı yok; çalışan yıllarca geçerli bir giriş QR'ı üretebilir ve hesabı pasife alınınca bu QR iptal olmaz | Düşük | Ekip kararı (iş kuralı) |
+| F6 | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" görünürse kayıt resepsiyon incelemesine düşmez | Düşük | Ekip kararı (devam modelinin kendisi) |
+| F7 | 5000 satırlık PDF/XLSX dışa aktarma tek iş parçacığında üretilir; döngüyle çağrılırsa diğer kullanıcıları bekletebilir | Düşük | **Düzeltildi:** kullanıcı başına dakikada 10 indirme ve aynı anda tek indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`), `reportExportRateLimit.test.js` |
+
+Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporu depoya eklenmedi.
+
+Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
 
 ## 14. Bilinen sınırlar
 
@@ -194,5 +216,6 @@ Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
 - **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
-- **Otomatik tarama:** Claude Security taraması henüz çalıştırılmadı (§13).
+- **Otomatik tarama:** Claude Security taraması 16 bileşenden 12'sini okuyabildi; açık kalan bulgular ve taranmayan alanlar §13'tedir.
+- **Dışa aktarma sırası bellekte:** "aynı anda tek dışa aktarma" kuralı, hız sınırları gibi her backend kopyasında ayrı tutulur.
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.

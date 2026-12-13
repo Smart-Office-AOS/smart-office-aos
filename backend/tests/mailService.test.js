@@ -381,3 +381,35 @@ describe('Hesap e-postaları (#141, #142)', () => {
     }
   });
 });
+
+describe('SMTP bağlantı ayarları: STARTTLS düşürmeye karşı (güvenlik taraması F4)', () => {
+  const { smtpTransportOptions } = require('../src/services/mailService');
+  const base = { SMTP_HOST: 'smtp.ornek.test', SMTP_PORT: '587', SMTP_SECURE: 'false' };
+
+  test('üretimde 587/STARTTLS bağlantısı şifreleme zorunlu (requireTLS) açılmalı', () => {
+    const options = smtpTransportOptions({ ...base, NODE_ENV: 'production' });
+    expect(options).toMatchObject({ host: 'smtp.ornek.test', port: 587, secure: false, requireTLS: true });
+  });
+
+  test('geliştirmede varsayılan kapalı olmalı (Mailpit STARTTLS sunmaz)', () => {
+    expect(smtpTransportOptions({ ...base, NODE_ENV: 'development', SMTP_PORT: '1025' }).requireTLS).toBe(false);
+  });
+
+  test('SMTP_REQUIRE_TLS ortamdan bağımsız olarak açıkça seçilebilmeli', () => {
+    expect(smtpTransportOptions({ ...base, NODE_ENV: 'development', SMTP_REQUIRE_TLS: 'true' }).requireTLS).toBe(true);
+    expect(smtpTransportOptions({ ...base, NODE_ENV: 'production', SMTP_REQUIRE_TLS: 'false' }).requireTLS).toBe(false);
+  });
+
+  test('SMTP_SECURE=true baştan TLS olduğundan requireTLS gerekmez', () => {
+    expect(smtpTransportOptions({ ...base, SMTP_SECURE: 'true', SMTP_PORT: '465', NODE_ENV: 'production' })).toMatchObject({
+      secure: true,
+      requireTLS: false,
+      port: 465,
+    });
+  });
+
+  test('kullanıcı adı yoksa kimlik bilgisi gönderilmemeli', () => {
+    expect(smtpTransportOptions(base).auth).toBeUndefined();
+    expect(smtpTransportOptions({ ...base, SMTP_USER: 'u', SMTP_PASS: 'p' }).auth).toEqual({ user: 'u', pass: 'p' });
+  });
+});

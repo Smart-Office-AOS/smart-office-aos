@@ -23,27 +23,43 @@ const timeFormat = new Intl.DateTimeFormat('tr-TR', {
 
 let defaultTransport;
 
+// SMTP bağlantı ayarları. SMTP_SECURE=false iken (587/STARTTLS) bağlantının şifreli olması
+// requireTLS ile zorunlu tutulur: sunucu STARTTLS sunmazsa ya da araya giren biri bu teklifi
+// silerse gönderim düz metne düşmez, hata verir. Böylece sıfırlama bağlantıları, QR kodları ve
+// SMTP parolası açık metin gitmez. Varsayılan üretimde açık, geliştirmede kapalıdır (Mailpit
+// STARTTLS sunmaz); SMTP_REQUIRE_TLS=true/false ile açıkça seçilebilir.
+function smtpTransportOptions(env = process.env) {
+  const secure = env.SMTP_SECURE === 'true';
+  let requireTLS = env.NODE_ENV === 'production';
+
+  if (env.SMTP_REQUIRE_TLS === 'true') {
+    requireTLS = true;
+  } else if (env.SMTP_REQUIRE_TLS === 'false') {
+    requireTLS = false;
+  }
+
+  return {
+    host: env.SMTP_HOST,
+    port: Number(env.SMTP_PORT || 587),
+    secure,
+    // secure=true zaten baştan TLS'dir; requireTLS yalnızca STARTTLS yolunda anlamlıdır.
+    requireTLS: !secure && requireTLS,
+    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+  };
+}
+
 // SMTP ayarı yoksa (ör. testler, SMTP'siz kurulum) null döner; davet yine oluşturulur, PENDING kalır.
 function getDefaultTransport() {
   if (defaultTransport !== undefined) {
     return defaultTransport;
   }
 
-  const host = process.env.SMTP_HOST;
-
-  if (!host) {
+  if (!process.env.SMTP_HOST) {
     defaultTransport = null;
     return defaultTransport;
   }
 
-  defaultTransport = nodemailer.createTransport({
-    host,
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === 'true',
-    auth: process.env.SMTP_USER
-      ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
-      : undefined,
-  });
+  defaultTransport = nodemailer.createTransport(smtpTransportOptions());
 
   return defaultTransport;
 }
@@ -395,6 +411,7 @@ function queueAccountEmail(input, options) {
 }
 
 module.exports = {
+  smtpTransportOptions,
   buildInvitationEmail,
   deliverInvitation,
   queueInvitationDelivery,

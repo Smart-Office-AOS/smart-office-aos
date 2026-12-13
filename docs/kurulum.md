@@ -132,6 +132,18 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 - Acil durum modülü fiziksel alarm, sensör ya da turnikeye bağlı değildir; liste, olay başladığı andaki giriş kayıtlarından oluşur.
 - Sunucu bir ters vekilin (nginx, yük dengeleyici) arkasında çalışacaksa `TRUST_PROXY=1` yazın; yoksa hız sınırları bütün kullanıcılar için ortak işler ve audit log'da vekilin IP'si görünür. Yerel geliştirmede boş kalır.
 
+### 2.10 Güvenlik taraması düzeltmeleri (Hafta 9 sonrası)
+
+İki yeni ayar vardır; ikisinin de varsayılanı güvenlidir, `.env` dosyanızı değiştirmeniz gerekmez. Mevcut `backend/.env` dosyanızda `SMTP_REQUIRE_TLS` yoksa geliştirmede kapalı sayılır ve Mailpit eskisi gibi çalışır.
+
+| Değişken | Varsayılan | Ne işe yarar |
+|---|---|---|
+| `REPORT_EXPORT_RATE_LIMIT_PER_MINUTE` | 10 | Kullanıcı başına dakikada en fazla rapor dışa aktarma (PDF/XLSX); aynı anda tek dışa aktarma (isteğe bağlı) |
+| `SMTP_REQUIRE_TLS` | üretimde `true` | 587/STARTTLS bağlantısında şifrelemeyi zorunlu kılar; sunucu STARTTLS sunmazsa e-posta düz metin gitmez, gönderim hata verir. Geliştirmede (Mailpit) `false` |
+
+- Üretimde SMTP sunucusu 587 portunda STARTTLS sunmuyorsa e-postalar artık gönderilmez ve backend günlüğünde hata görünür. Sağlayıcınızın STARTTLS ya da 465 (`SMTP_SECURE=true`) desteklediğinden emin olun.
+- Aynı kullanıcı bir rapor indirmesi bitmeden ikincisini başlatırsa `429` ile "Önceki dışa aktarma henüz bitmedi" iletisi alır.
+
 ## 3. Günlük kullanım
 
 | İş | Komut |

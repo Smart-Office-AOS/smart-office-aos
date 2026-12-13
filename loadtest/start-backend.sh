@@ -13,7 +13,7 @@ export JWT_SECRET="${JWT_SECRET:-yuk-testi-icin-yerel-anahtar-en-az-32-karakter}
 export ALLOWED_ORIGINS="http://localhost:5173"
 export APP_URL="http://localhost:5173"
 # Davet e-postaları yerel Mailpit'e gider (SMTP 1025); gerçek adrese posta gitmez.
-export SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURE=false MAIL_FROM="Smart Office <no-reply@smartoffice.test>"
+export SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURE=false SMTP_REQUIRE_TLS=false MAIL_FROM="Smart Office <no-reply@smartoffice.test>"
 # Hız sınırı: 48 sanal kullanıcı aynı IP'den (127.0.0.1) gelir. Giriş sınırı yalnızca başarısız
 # denemeleri sayar; yine de yük testinde yükseltilir. Diğer sınırlar bu senaryoda kullanılmaz.
 export LOGIN_RATE_LIMIT=100000
