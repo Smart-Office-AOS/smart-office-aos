@@ -120,3 +120,35 @@ describe('İzin talepleri (#102)', () => {
     expect(res.body.code).toBe('NOT_CANCELLABLE');
   });
 });
+
+// H9-8 (#172): sayfalaması olmayan liste sınırı aşınca kesildiğini bildirir.
+describe('sabit sınırlı liste (H9-8)', () => {
+  beforeEach(async () => {
+    await resetTransactionalData();
+  });
+
+  test('GET /leave-requests/me 200 kayda kadar truncated: false, 201. kayıtta truncated: true ve 200 kayıt döner', async () => {
+    const employee = await createUser({ roles: ['EMPLOYEE'] });
+    const day = (offset) => new Date(Date.UTC(2026, 0, 1) + offset * 86400000);
+    const rows = (from, count) =>
+      Array.from({ length: count }, (_, i) => ({
+        userId: employee.id,
+        type: 'ANNUAL',
+        startDate: day(from + i),
+        endDate: day(from + i),
+      }));
+
+    await prisma.leaveRequest.createMany({ data: rows(0, 200) });
+    const atLimit = await request(app).get('/api/leave-requests/me').set(authHeaders(employee));
+    expect(atLimit.status).toBe(200);
+    expect(atLimit.body).toMatchObject({ success: true, truncated: false, limit: 200 });
+    expect(atLimit.body.data).toHaveLength(200);
+
+    await prisma.leaveRequest.createMany({ data: rows(200, 1) });
+    const over = await request(app).get('/api/leave-requests/me').set(authHeaders(employee));
+    expect(over.body).toMatchObject({ success: true, truncated: true, limit: 200 });
+    expect(over.body.data).toHaveLength(200);
+    // En yeni başlangıç önce sıralanır: kesilen kayıt en eskisidir.
+    expect(over.body.data[0].startDate).toBe('2026-07-20');
+  });
+});

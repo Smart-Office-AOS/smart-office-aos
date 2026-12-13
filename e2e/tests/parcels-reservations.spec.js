@@ -18,7 +18,7 @@ test('kargo: resepsiyon kaydeder, çalışan görür, resepsiyon teslim eder', a
   await dialog.getByRole('button', { name: 'Kargoyu kaydet' }).click();
   await expect(reception.getByText(new RegExp(`Kargo kaydedildi; ${first} Kargo bilgilendirildi`))).toBeVisible();
 
-  const me = await pageAs({ email: employee.email, password: employee.password, home: '/portal' }, { goto: '/portal/packages' });
+  const me = await pageAs({ email: employee.email, password: employee.password, home: '/portal/invitations' }, { goto: '/portal/packages' });
   await expect(me.getByText('Resepsiyonda sizi bekleyen 1 kargo var.')).toBeVisible();
 
   await reception.reload();
@@ -48,7 +48,7 @@ test('rezervasyon: dolu saatte hata, boş saatte kayıt, iptal', async ({ playwr
   await otherApi.dispose();
 
   const employee = await createUser();
-  const page = await pageAs({ email: employee.email, password: employee.password, home: '/portal' }, { goto: '/portal/reservations' });
+  const page = await pageAs({ email: employee.email, password: employee.password, home: '/portal/invitations' }, { goto: '/portal/reservations' });
   await page.getByRole('button', { name: 'Sonraki gün' }).click();
   await page.getByRole('button', { name: `${roomName} rezerve et` }).click();
   const dialog = page.getByRole('dialog', { name: 'Yeni rezervasyon' });
@@ -85,7 +85,7 @@ test('rezervasyon: başlamak üzere olan rezervasyona kullanım onayı verilir',
   });
   await api.dispose();
 
-  const page = await pageAs({ email: employee.email, password: employee.password, home: '/portal' }, { goto: '/portal/reservations' });
+  const page = await pageAs({ email: employee.email, password: employee.password, home: '/portal/invitations' }, { goto: '/portal/reservations' });
   await page.getByRole('tab', { name: 'Rezervasyonlarım' }).click();
   await itemWith(page, 'Odak çalışması').getByRole('button', { name: 'Kullanım onayı' }).click();
   await expect(page.getByText('Kullanım onayı verildi.')).toBeVisible();

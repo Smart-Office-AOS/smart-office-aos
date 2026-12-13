@@ -4,6 +4,10 @@
 // `hideInMenuFor`: sayfa bu rollerden birine sahip kullanıcının menüsünde gösterilmez
 // (aynı işin kendi bölümünde bağlantısı varsa tekrarı önlemek için); adres erişimi değişmez.
 // Yeni bir ekran eklemek için ilgili bölüme bir satır eklemek yeterlidir.
+//
+// Henüz yapılmamış ekranlar (kişisel ana sayfa, profil ve oturumlar, Ekibim, sistem ayarları)
+// menüde gösterilmez; "Bu ekran hazırlanıyor" sayfasına giden bağlantı bırakılmaz (#160 uzman
+// incelemesi). Ekran yapıldığında satırı buraya ve App.jsx'teki PAGE_COMPONENTS'a eklenir.
 
 import {
   BarChart3,
@@ -16,20 +20,16 @@ import {
   Clock,
   DoorOpen,
   FileBarChart,
-  Home,
   LayoutDashboard,
   MapPinned,
   Mail,
   Package,
   QrCode,
   ScrollText,
-  Settings,
   ShieldCheck,
   Siren,
-  UserCircle,
   UserPlus,
   Users,
-  UsersRound,
 } from 'lucide-react'
 import { ALL_ROLES, ROLES, hasAnyRole, homePathFor } from './auth/roles'
 
@@ -48,7 +48,6 @@ export const NAV_SECTIONS = [
       { path: '/admin/audit-log', label: 'Audit log', icon: ScrollText },
       { path: '/admin/emergency', label: 'Acil durum', icon: Siren },
       { path: '/admin/data-requests', label: 'KVKK talepleri', icon: ShieldCheck },
-      { path: '/admin/settings', label: 'Sistem ayarları', icon: Settings },
     ],
   },
   {
@@ -72,7 +71,6 @@ export const NAV_SECTIONS = [
     title: 'Departmanım',
     roles: [ROLES.DEPT_MANAGER],
     items: [
-      { path: '/manager/team', label: 'Ekibim', icon: UsersRound },
       { path: '/manager/approvals', label: 'Onay bekleyenler', icon: ClipboardCheck },
       { path: '/manager/reports', label: 'Departman raporları', icon: FileBarChart },
     ],
@@ -83,7 +81,6 @@ export const NAV_SECTIONS = [
     // Çalışan portalı: tüm roller kendi verileri için kullanır.
     roles: ALL_ROLES,
     items: [
-      { path: '/portal', label: 'Ana sayfa', icon: Home },
       { path: '/portal/invitations', label: 'Davetlerim', icon: Mail },
       { path: '/portal/attendance', label: 'Devamım', icon: Clock },
       { path: '/portal/reservations', label: 'Rezervasyon', icon: CalendarDays },
@@ -91,7 +88,6 @@ export const NAV_SECTIONS = [
       { path: '/portal/packages', label: 'Kargolarım', icon: Package },
       { path: '/portal/notifications', label: 'Bildirimler', icon: Bell },
       { path: '/portal/data-requests', label: 'KVKK taleplerim', icon: ShieldCheck },
-      { path: '/portal/profile', label: 'Profil', icon: UserCircle },
     ],
   },
 ]

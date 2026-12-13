@@ -111,7 +111,7 @@ router.get(
   '/reviews',
   authorizeRoles('RECEPTION', 'ADMIN'),
   handle(async (req, res) => {
-    res.json({ success: true, data: await attendanceService.listPendingReviews() });
+    res.json({ success: true, ...(await attendanceService.listPendingReviews()) });
   })
 );
 
@@ -125,7 +125,7 @@ const correctionSchema = z.object({
 router.get(
   '/corrections/me',
   handle(async (req, res) => {
-    res.json({ success: true, data: await attendanceService.listMyCorrections(req.user.id) });
+    res.json({ success: true, ...(await attendanceService.listMyCorrections(req.user.id)) });
   })
 );
 
@@ -138,7 +138,7 @@ router.get(
   handle(async (req, res) => {
     const query = parse(correctionListSchema, req.query, res);
     if (!query) return;
-    res.json({ success: true, data: await attendanceService.listCorrections(viewer(req), query) });
+    res.json({ success: true, ...(await attendanceService.listCorrections(viewer(req), query)) });
   })
 );
 

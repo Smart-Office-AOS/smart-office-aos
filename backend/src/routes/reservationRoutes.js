@@ -83,7 +83,7 @@ router.get(
   handle(async (req, res) => {
     const query = parse(mineSchema, req.query, res);
     if (!query) return;
-    res.json({ success: true, data: await reservationService.listMine(req.user.id, query) });
+    res.json({ success: true, ...(await reservationService.listMine(req.user.id, query)) });
   })
 );
 
@@ -102,7 +102,7 @@ router.get(
   handle(async (req, res) => {
     const query = parse(listSchema, req.query, res);
     if (!query) return;
-    res.json({ success: true, data: await reservationService.listAll(query) });
+    res.json({ success: true, ...(await reservationService.listAll(query)) });
   })
 );
 

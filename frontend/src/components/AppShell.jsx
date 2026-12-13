@@ -105,9 +105,6 @@ function UserMenu({ user, onSignOut }) {
               ))}
             </ul>
           </div>
-          <Link className="user-menu__item" to="/portal/profile" onClick={() => setOpen(false)}>
-            Profil ve oturumlar
-          </Link>
           <button type="button" className="user-menu__item user-menu__item--danger" onClick={onSignOut}>
             <LogOut size={16} aria-hidden="true" />
             Çıkış yap

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Search } from 'lucide-react'
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { listMyDataRequests, searchVisitorsForRequest } from '../../api/dataRequests'
 import { useApiResource } from '../../hooks/useApiResource'
@@ -26,7 +26,7 @@ export default function VisitorDataRequestPage() {
     term,
   )
   const created = useApiResource((signal) => listMyDataRequests({ signal }), 'my-visitor-requests')
-  const visitorRequests = (created.data ?? []).filter((request) => request.subjectType === 'VISITOR')
+  const visitorRequests = (created.data?.data ?? []).filter((request) => request.subjectType === 'VISITOR')
 
   function renderResults() {
     if (term.length < 2) return <p className="privacy-search-hint">Aramak için en az 2 karakter yazın.</p>
@@ -83,6 +83,7 @@ export default function VisitorDataRequestPage() {
         <div className="card__header">
           <h2 id="visitor-requests-title" className="card__title">Açtığım ziyaretçi talepleri</h2>
         </div>
+        <TruncatedNotice body={created.data} hint="En eski talepler listede yok." />
         {created.error ? (
           <ErrorState message={created.error.message} onRetry={created.reload} />
         ) : !created.data ? (

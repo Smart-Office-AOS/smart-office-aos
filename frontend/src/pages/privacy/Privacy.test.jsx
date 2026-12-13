@@ -39,6 +39,21 @@ describe('KVKK ekranları › boş ve hata durumları', () => {
     expect(await screen.findByText('Henüz KVKK talebiniz yok')).toBeInTheDocument()
   })
 
+  it('çalışanın talep listesi sınıra takılırsa uyarı görünür (#172)', async () => {
+    const request = {
+      id: 'r1', type: 'ACCESS', subjectType: 'EMPLOYEE', userId: USERS.EMPLOYEE.id, visitorId: null,
+      subjectName: 'Örnek Çalışan', status: 'PENDING', description: 'Deneme', createdAt: '2026-12-01T09:00:00.000Z',
+      dueAt: '2026-12-31T09:00:00.000Z', overdue: false,
+    }
+    signedIn(USERS.EMPLOYEE, (req) => {
+      if (req.path === '/data-requests/me') return json(200, { data: [request], truncated: true, limit: 100 })
+      return undefined
+    })
+    renderApp('/portal/data-requests')
+    expect(await screen.findByText(/Liste 100 kayıtla sınırlı/)).toBeInTheDocument()
+    expect(screen.getByText('Erişim talebi')).toBeInTheDocument()
+  })
+
   it('yönetici ekranında bekleyen talep yoksa boş durum görünür', async () => {
     signedIn(USERS.ADMIN, (request) => {
       if (request.method === 'GET' && request.path.startsWith('/data-requests')) {

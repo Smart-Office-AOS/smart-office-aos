@@ -89,7 +89,7 @@ router.post(
 router.get(
   '/me',
   handle(async (req, res) => {
-    res.json({ success: true, data: await dataRequestService.listMine(actor(req)) });
+    res.json({ success: true, ...(await dataRequestService.listMine(actor(req))) });
   })
 );
 

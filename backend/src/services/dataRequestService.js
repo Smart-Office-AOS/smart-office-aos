@@ -6,6 +6,7 @@ const prisma = require('../config/prisma');
 const auditService = require('./auditService');
 const notificationService = require('./notificationService');
 const retentionService = require('./retentionService');
+const { limitedList } = require('../utils/limitedList');
 
 const { AUDIT_ACTIONS, ENTITY_TYPES } = auditService;
 
@@ -127,15 +128,17 @@ async function create(actor, { type, description, subjectType = 'EMPLOYEE', visi
   return toDto(created, now);
 }
 
+const MY_LIST_LIMIT = 100;
+
 // GET /api/data-requests/me — kişinin kendi talepleri ve kendisinin açtığı ziyaretçi talepleri
 async function listMine(actor, now = new Date()) {
   const rows = await prisma.dataRequest.findMany({
     where: { OR: [{ userId: actor.id }, { createdById: actor.id }] },
     include: requestInclude,
     orderBy: { createdAt: 'desc' },
-    take: 100,
+    take: MY_LIST_LIMIT + 1,
   });
-  return rows.map((row) => toDto(row, now));
+  return limitedList(rows, MY_LIST_LIMIT, (row) => toDto(row, now));
 }
 
 // GET /api/data-requests (ADMIN). Bekleyenler son tarihi en yakın olan önce, diğerleri en yeni önce.

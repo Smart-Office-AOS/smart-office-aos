@@ -7,7 +7,7 @@
 | Araç | Not |
 |---|---|
 | Git | Windows'ta Git Bash ile gelir |
-| Node.js | 20 veya üzeri (LTS önerilir) |
+| Node.js | 22.12 veya üzeri (22 LTS önerilir). Node 20 kullanılacaksa en az 20.19 olmalı: frontend'deki Vite 8 daha eski sürümlerde çalışmaz. Sürümü `node -v` ile kontrol edin |
 | Docker Desktop | **Açık olmalı** (sol altta "Engine running" görünene kadar bekleyin) |
 
 Windows'ta komutları **Git Bash**'te çalıştırın. Satır başındaki `$` işaretini kopyalamayın. Etkileşimli araçlar (`gh auth login`, `npm create vite`) Git Bash'te takılırsa **PowerShell** kullanın.
@@ -41,7 +41,14 @@ npm run dev
 ```
 Beklenen çıktılar:
 
-- `npm run db:seed`: `Kiosk hazir: Gelistirme kiosku, KVKK ve ISG metinleri (2026-12)`, `Roller hazir: ADMIN, RECEPTION, DEPT_MANAGER, EMPLOYEE`, `Departmanlar hazir: Genel, Bilgi Teknolojileri, Muhasebe` ve `Test kullanicilari hazir: admin@smartoffice.test, resepsiyon@smartoffice.test, yonetici@smartoffice.test, calisan@smartoffice.test`
+- `npm run db:seed` şu beş satırı yazar:
+  ```
+  Roller hazir: ADMIN, RECEPTION, DEPT_MANAGER, EMPLOYEE
+  Departmanlar hazir: Genel, Bilgi Teknolojileri, Muhasebe
+  Test kullanicilari hazir: admin@smartoffice.test, resepsiyon@smartoffice.test, yonetici@smartoffice.test, calisan@smartoffice.test
+  Kiosk hazir: Gelistirme kiosku, KVKK ve ISG metinleri (2026-12)
+  Oda ve masalar hazir: Toplantı Odası 1, Toplantı Odası 2, Masa A-1, Masa A-2
+  ```
 - `npm run dev`: `API 3000 portunda calisiyor`
 
 Tarayıcıda http://localhost:3000/api/health adresi `{"status":"ok"}` döndürmelidir.
@@ -121,7 +128,7 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 
 - **Yeni kullanıcılar** e-postalarındaki doğrulama bağlantısını açmadan giriş yapamaz. Geliştirmede e-postalar Mailpit'e düşer (http://localhost:8025). SMTP ayarlı değilse bağlantı yalnızca `NODE_ENV=development` iken backend konsoluna yazılır; diğer durumlarda **Yönetim › Kullanıcılar › Doğrulama gönder** ile SMTP ayarlandıktan sonra yeniden gönderin.
 - Saklama görevi sunucuyla birlikte başlar ve günde bir çalışır; `DISABLE_JOBS=true` ile kapanır. Denetim kaydı hiçbir zaman silinmez.
-- Ekranlar: **Yönetim › Acil durum** ve **KVKK talepleri**, **Resepsiyon › Acil durum** ve **KVKK talebi**, **Kişisel › KVKK taleplerim**; giriş ekranında **Parolamı unuttum**. Örnek akış için [Hafta 7 demosuna](demo/hafta7/README.md) bakın.
+- Ekranlar: **Yönetim › Acil durum** ve **KVKK talepleri**, **Resepsiyon › Acil durum** ve **Ziyaretçi KVKK talebi**, **Kişisel › KVKK taleplerim**; giriş ekranında **Parolamı unuttum**. Örnek akış için [Hafta 7 demosuna](demo/hafta7/README.md) bakın.
 - Acil durum modülü fiziksel alarm, sensör ya da turnikeye bağlı değildir; liste, olay başladığı andaki giriş kayıtlarından oluşur.
 - Sunucu bir ters vekilin (nginx, yük dengeleyici) arkasında çalışacaksa `TRUST_PROXY=1` yazın; yoksa hız sınırları bütün kullanıcılar için ortak işler ve audit log'da vekilin IP'si görünür. Yerel geliştirmede boş kalır.
 
@@ -170,6 +177,9 @@ Docker Desktop henüz tam açılmamış. "Engine running" görünene kadar bekle
 
 ### 4.4 `port is already allocated`
 Aynı portu başka bir konteyner ya da program kullanıyor. Bölüm 4.1'deki teşhisi uygulayıp portu değiştirin.
+
+### 4.4.1 `toomanyrequests` / `429 Too Many Requests` (Docker imajı indirilirken)
+Docker Hub, oturum açmadan yapılan imaj indirmelerini sınırlar. `docker login` ile ücretsiz hesabınızla oturum açın ya da bir süre bekleyip `docker compose up -d` komutunu tekrarlayın. Yalnızca veritabanı gerekiyorsa `docker compose up -d db` yeterlidir; Mailpit olmadan davetler oluşturulur ama e-posta gönderilmez.
 
 ### 4.5 npm: `packages have install scripts not yet covered by allowScripts`
 npm 11 ve üzeri, paketlerin kurulum betiklerini onay istemeden çalıştırmaz. Prisma paketleri için:
@@ -247,3 +257,132 @@ Notlar:
 - Seçiciler rol ve erişilebilir adla yazılır (`getByRole`, `getByLabel`); CSS sınıfına bağlanmaz.
 - CI'daki `e2e` işi aynı testleri PostgreSQL ve Mailpit servisleriyle çalıştırır. Bir test kırılırsa HTML raporu ve iz dosyaları işin "Artifacts" bölümünden indirilebilir.
 
+
+## 6. Üretim kurulumu (Docker)
+
+Bu bölüm uygulamanın bir sunucuda gerçek kullanıcılara açılmasını anlatır (H9-1, [#165](https://github.com/Smart-Office-AOS/smart-office-aos/issues/165)). Geliştirme kurulumundan (Bölüm 2) farkları:
+- Seed çalıştırılmaz. Test hesapları, geliştirme kiosku ve örnek odalar yoktur.
+- İlk yönetici kurulum betiğiyle açılır.
+- Bütün gizli değerler yeniden üretilir.
+
+### 6.1 Ne kurulur
+
+`docker-compose.prod.yml` dört servis tanımlar:
+
+| Servis | İmaj | Görevi |
+|---|---|---|
+| `db` | `postgres:16` | Veritabanı. Dışarıya port açmaz; veri `pgdata` biriminde kalır |
+| `migrate` | `smart-office-backend` | Göçleri uygular ve çıkar. Backend yalnızca bu adım başarıyla bitince başlar |
+| `backend` | `smart-office-backend` | API. Root olmayan kullanıcıyla çalışır; imajda kabuk ve paket yöneticisi yoktur |
+| `frontend` | `smart-office-frontend` | nginx. Arayüzü sunar ve `/api` isteklerini backend'e aktarır. Dışarıya açılan tek porttur (`HTTP_PORT`, varsayılan 8080) |
+
+İmajlara `.env` dosyaları, testler, geliştirme bağımlılıkları ve geliştirme seed'i (bilinen test parolaları ve kiosk anahtarı) girmez.
+
+### 6.2 Gereksinimler
+
+| Gereksinim | Neden |
+|---|---|
+| Docker Engine ve Docker Compose v2 (`docker compose version`) | Servisler bu dosyayla kurulur |
+| Alan adı ve **HTTPS** | Oturum çerezi yalnızca HTTPS üzerinden gönderilir. Tarayıcılar kamera (QR okuma) ve konum (devam kaydı) iznini de yalnızca HTTPS'te verir. HTTPS, bulut sağlayıcısının yük dengeleyicisinde ya da sunucudaki bir ters vekilde sonlanır ve `HTTP_PORT`'a yönlendirilir |
+| **SMTP** hesabı | Davet, parola sıfırlama ve e-posta doğrulama bağlantıları e-postayla gider. SMTP olmadan yeni kullanıcılar hesaplarını doğrulayamaz ve giriş yapamaz |
+
+`HTTP_PORT` sunucunun bütün ağ arayüzlerinde açılır. HTTPS'i aynı sunucudaki bir ters vekil sonlandırıyorsa bu porta dışarıdan doğrudan erişilmemelidir: güvenlik duvarıyla kapatın ya da `docker-compose.prod.yml`'deki port satırını `"127.0.0.1:${HTTP_PORT:-8080}:80"` yapın. Aksi hâlde doğrudan gelen biri `X-Forwarded-For` başlığıyla kendini başka bir IP gibi gösterebilir ve hız sınırlarını aşabilir.
+
+### 6.3 İlk kurulum
+
+1. Repoyu indirin ve ayar dosyasını oluşturun:
+   ```bash
+   git clone https://github.com/Smart-Office-AOS/smart-office-aos.git
+   cd smart-office-aos
+   cp .env.production.example .env.production
+   ```
+2. `.env.production` dosyasını doldurun. Gizli değerleri şu komutlarla üretin; veritabanı parolası bağlantı adresine yazıldığı için yalnızca harf ve rakamdan oluşmalıdır:
+   ```bash
+   openssl rand -hex 24
+   ```
+   ```bash
+   openssl rand -hex 32
+   ```
+   İlki `POSTGRES_PASSWORD`, ikincisi `JWT_SECRET` olur. `ALLOWED_ORIGINS` ve `APP_URL`, kullanıcıların açacağı HTTPS adresidir (ör. `https://ofis.example.com`, sonda `/` olmadan). Önünde yük dengeleyici varsa `TRUST_PROXY=2` yazın. `.env.production` commit edilmez (`git status`'ta görünmemelidir).
+3. İmajları derleyip başlatın:
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+   ```
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production ps -a
+   ```
+   `migrate` için `Exited (0)`, `backend` için `healthy` görünmelidir. Göç hatası olursa `logs migrate` ile bakın.
+4. Rolleri, kiosk bilgilendirme metinlerini ve ilk yöneticiyi oluşturun. Parola ortam değişkeniyle verilir; `read -rs` yazılanı ekrana yansıtmaz ve kabuk geçmişine yazmaz:
+   ```bash
+   read -rs -p "Yönetici parolası: " ADMIN_PASSWORD; echo; export ADMIN_PASSWORD
+   ```
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -e ADMIN_PASSWORD backend scripts/bootstrap.js yonetici@ofis.example.com Ad Soyad
+   ```
+   ```bash
+   unset ADMIN_PASSWORD
+   ```
+   Parola en az 8, en çok 128 karakter olmalıdır. Betik tekrar çalıştırılabilir: var olan kayda dokunmaz, bir yönetici zaten varsa yeni yönetici açmaz. Parola komut satırına argüman olarak yazılmaz.
+5. Onaylı KVKK ve İSG metinlerini ekleyin. Metin verilmezse betik örnek metinleri ekler ve uyarır; örnek metinler hukuki metin değildir. Onaylı metinler bir JSON dosyasında verilir:
+   ```json
+   [
+     { "type": "KVKK", "version": "2027-01", "title": "…", "body": "…" },
+     { "type": "ISG", "version": "2027-01", "title": "…", "body": "…" }
+   ]
+   ```
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -v ./metinler.json:/app/metinler.json:ro backend scripts/bootstrap.js --notices metinler.json
+   ```
+   Dosya kapsayıcıya salt okunur bağlanır ve kapsayıcıdaki kullanıcı (uid 65532) tarafından okunabilmelidir (`chmod 644 metinler.json`). Dosyadaki her yeni sürüm eklenir ve kioskta en son eklenen gösterilir. Var olan sürüm değiştirilmez, çünkü ziyaretçi onayları metnin sürümüne bağlıdır. Metin değişince yeni bir `version` ile tekrar çalıştırın.
+6. Kiosk tableti için cihaz anahtarı oluşturun. Anahtar yalnızca bir kez yazılır:
+   ```bash
+   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm backend scripts/createKioskDevice.js "Lobi tableti"
+   ```
+7. HTTPS adresini açıp ilk yöneticiyle giriş yapın. Departmanları, odaları ve kullanıcıları **Yönetim** menüsünden oluşturun.
+
+İmajda `npm` yoktur. Betikler yukarıdaki gibi yollarıyla çalıştırılır (`scripts/bootstrap.js`, `scripts/createKioskDevice.js`).
+
+### 6.4 Güncelleme
+
+```bash
+git pull
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+```
+
+Yeni göçler `migrate` adımında kendiliğinden uygulanır. Güncellemeden önce yedek alın (6.5).
+
+### 6.5 Yedek
+
+[`docs/yedekleme.md`](yedekleme.md) betikleri üretim kurulumunda da çalışır; `pg_dump` `db` kapsayıcısının içinde çağrılır:
+
+```bash
+set -a; . ./.env.production; set +a
+PG_DUMP="docker compose -f docker-compose.prod.yml --env-file .env.production exec -T db pg_dump" \
+DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5432/${POSTGRES_DB}" \
+  bash scripts/backup/backup-db.sh
+```
+
+`docker compose -f docker-compose.prod.yml down -v` veritabanı birimini **siler**; üretimde kullanmayın.
+
+### 6.6 Doğrulama
+
+**Yapılanlar (13.12.2026, Linux, Docker 29.9.3; commit `6e28068`, kurulum betiği için `1feb947`):** Temiz bir klonda imajlar derlendi ve `up` ile başlatıldı. Sonuçlar:
+- Dört göç uygulandı (`migrate` `Exited (0)`) ve backend `healthy` oldu.
+- Kurulum betiği şunları yaptı: rolleri ve örnek metinleri ekledi; parola verilmeden yönetici açmadı; ilk yöneticiyi açtı ve ikinci çalıştırmada yeni yönetici açmadı. İlk sürümdeki etkileşimli parola sorusu pty altında denendiğinde Backspace'ten sonra parolayı ekrana yansıttığı görüldü; kaldırıldı, parola yalnızca `ADMIN_PASSWORD` ile verilir. `--notices` ile yeni sürüm eklendi; aynı dosya ikinci kez verilince sürüm tekrar eklenmedi.
+- nginx üzerinden şunlar çalıştı:
+  - `/api/health`
+  - Giriş ve `Secure` bayraklı yenileme çerezi
+  - Yenileme isteği. Başka bir kökenden gelen yenileme isteği `403` aldı
+  - Yetkili liste isteği ve rapor PDF'i (`%PDF`; yazı tipi imajda)
+  - Kiosk anahtarıyla `/api/kiosk/notices` (`200`); anahtarsız istek `401` aldı
+  - Derin bağlantı (`/admin/users`), güvenlik başlıkları, tarayıcıda giriş ve sayfa yenilemesinden sonra oturumun sürmesi
+- Denetim kaydında ve giriş denemelerinde istemcinin adresi kaydedildi, nginx kapsayıcısının adresi kaydedilmedi. İstemcinin gönderdiği sahte `X-Forwarded-For` dikkate alınmadı.
+- Yedek betiği üretim veritabanından yedek aldı (`BASARILI`).
+- İmajlarda `.env`, seed, test parolası ve geliştirme kiosk anahtarı aranarak bulunmadı.
+- İmaj boyutları: backend 613 MB, frontend 94 MB.
+
+Bu doğrulamada derleme, ajan vekili arkasındaki bir bulut oturumunda yapıldı. Bu yüzden Dockerfile'ların yerel bir kopyasına vekil sertifikası satırları eklendi; depodaki Dockerfile'larda bu satırlar yoktur.
+
+**Yapılmayanlar:** Gerçek alan adı ve HTTPS ile kurulum, bulut sağlayıcısında çalıştırma ve SMTP ile e-posta gönderimi. Bunlar H9-2 ([#166](https://github.com/Smart-Office-AOS/smart-office-aos/issues/166)) ve H9-3'te ([#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167)) ekip tarafından yapılacak. Windows'ta Docker Desktop ile derleme de denenmedi.

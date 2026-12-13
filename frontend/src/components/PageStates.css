@@ -106,3 +106,13 @@
     animation-iteration-count: 1;
   }
 }
+
+/* Sabit sınırlı listenin kesildiği uyarısı (H9-8) */
+.list-limit-note {
+  margin: 0;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--color-text);
+  background: var(--color-warning-bg);
+  border-bottom: 1px solid var(--color-border);
+}

@@ -7,10 +7,12 @@ const auditService = require('./auditService');
 const notificationService = require('./notificationService');
 const mailService = require('./mailService');
 const { httpError } = require('./approvalPolicy');
+const { limitedList } = require('../utils/limitedList');
 
 // Saat farkı ve formun açık kalması için küçük tolerans: geliş zamanı ileri tarihli olamaz.
 const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
 const LIST_LIMIT = 500;
+const MY_LIST_LIMIT = 200;
 
 const PERSON = { select: { id: true, firstName: true, lastName: true } };
 const INCLUDE = {
@@ -129,10 +131,10 @@ async function list({ status, recipientId, from, to, search } = {}) {
   const parcels = await prisma.parcel.findMany({
     where,
     orderBy: [{ arrivedAt: 'desc' }],
-    take: LIST_LIMIT,
+    take: LIST_LIMIT + 1,
     include: INCLUDE,
   });
-  return parcels.map((parcel) => serialize(parcel));
+  return limitedList(parcels, LIST_LIMIT, (parcel) => serialize(parcel));
 }
 
 // Çalışan yalnızca kendi kargolarını görür (PRC-05); önce bekleyenler.
@@ -140,11 +142,12 @@ async function listMine(userId) {
   const parcels = await prisma.parcel.findMany({
     where: { recipientId: userId },
     orderBy: [{ arrivedAt: 'desc' }],
-    take: 200,
+    take: MY_LIST_LIMIT + 1,
   });
-  const waiting = parcels.filter((parcel) => parcel.status === 'WAITING');
-  const others = parcels.filter((parcel) => parcel.status !== 'WAITING');
-  return [...waiting, ...others].map((parcel) => serialize(parcel, { forRecipient: true }));
+  const { data: kept, truncated, limit } = limitedList(parcels, MY_LIST_LIMIT);
+  const waiting = kept.filter((parcel) => parcel.status === 'WAITING');
+  const others = kept.filter((parcel) => parcel.status !== 'WAITING');
+  return { data: [...waiting, ...others].map((parcel) => serialize(parcel, { forRecipient: true })), truncated, limit };
 }
 
 const TRANSITIONS = {

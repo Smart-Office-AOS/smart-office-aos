@@ -1,8 +1,8 @@
 # Smart Office (AOS) – API Sözleşmesi
 
-**Sürüm:** 0.7 (Hafta 7 sonu, koda göre güncellendi)  
+**Sürüm:** 0.9 (Hafta 9, OpenAPI ile karşılaştırıldı)  
 **Kapsam:** Kimlik doğrulama, parola sıfırlama ve e-posta doğrulama, kullanıcı, departman, audit log, ziyaret/davet, QR, resepsiyon, kiosk, devam, izin, bildirim, kargo, rezervasyon, dashboard ve raporlar, acil durum, KVKK talepleri ve saklama  
-**İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md)
+**İlgili belgeler:** [`docs/rol-yetki-matrisi.md`](../rol-yetki-matrisi.md), [`docs/kurulum.md`](../kurulum.md), [`docs/api/openapi.yaml`](openapi.yaml) (aynı uçların OpenAPI 3.1 karşılığı)
 
 > Bu belge `backend/src/routes` ve `backend/src/services` altındaki **çalışan kodu** anlatır. Kod değişirse belge aynı PR'da güncellenir. Henüz yazılmamış uç noktalar en sondaki [24. bölümde](#24-henüz-uygulanmayanlar) ayrıca listelenmiştir; frontend bunları kullanmamalıdır.
 
@@ -18,6 +18,10 @@
 | Doğrudan backend | `http://localhost:3000/api` |
 
 Vite, `/api` ile başlayan istekleri `http://localhost:3000`'e iletir (`frontend/vite.config.js`). Frontend her zaman `API_BASE` kullanır, adres yazmaz.
+
+`GET /health` oturum gerektirmez ve `{ "status": "ok" }` döner; Docker sağlık kontrolü bunu kullanır.
+
+Uçların makine tarafından okunabilir listesi, istek ve yanıt şemaları [`openapi.yaml`](openapi.yaml) dosyasındadır. `openapi.yaml` ilk kez test yanıtlarından üretildi, bundan sonra elle güncellenir. `backend/tests/openapi.test.js` o dosyadaki uç listesini uygulamanınkiyle, rolleri (`x-roles`) yetki taramasının beklenen tablosuyla karşılaştırır; yeni bir uç eklenince bu belge ve `openapi.yaml` aynı PR'da güncellenir.
 
 ### 1.2 İstek ve yanıt
 
@@ -35,7 +39,7 @@ Tek kayıt:
 { "data": { "id": "…" } }
 ```
 
-Bazı uç noktalar `data`'nın yanında kullanıcıya gösterilebilecek bir `message` da döner. Resepsiyon uç noktaları ayrıca `"success": true` ekler ve kaydı `data.visit` / `data.visits` / `data.hosts` altında verir.
+Bazı uç noktalar `data`'nın yanında kullanıcıya gösterilebilecek bir `message` da döner. Resepsiyon, kiosk, devam, izin, bildirim, kargo, oda/masa, rezervasyon, rapor, acil durum ve KVKK uç noktaları ayrıca `"success": true` ekler (istisna: `GET /data-requests/:id/export` dökümün kendisini döner). Kullanıcı, departman, ziyaret ve audit uç noktalarında bu alan yoktur (istisna: `POST /users/:id/resend-verification`). Kimlik doğrulamada `forgot-password`, `reset-password` ve `verify-email` ekler; `login`, `refresh` ve `logout` eklemez. Resepsiyon uç noktaları kaydı `data.visit` / `data.visits` / `data.hosts` altında verir. İstemci başarıyı `success` alanına değil HTTP durumuna göre anlamalıdır.
 
 Liste (sayfalı):
 
@@ -47,6 +51,25 @@ Liste (sayfalı):
 ```
 
 `page` 1'den başlar. `limit` varsayılanı 20, üst sınırı 100'dür.
+
+Liste (sayfasız, sabit sınırlı; H9-8, #172): aşağıdaki uçlar sayfalama yapmaz, en fazla `limit` kayıt döner. Sınırı aşan kayıt varsa liste kesilir ve `truncated: true` olur; arayüz bu durumda listenin eksik olduğunu gösterir.
+
+```json
+{ "success": true, "data": [], "truncated": false, "limit": 200 }
+```
+
+| Uç nokta | `limit` | Sıra (kesilen kayıtlar sondadır) |
+|---|---|---|
+| `GET /leave-requests/me` | 200 | En yeni başlangıç önce |
+| `GET /leave-requests` | 500 | Durum, sonra başlangıç |
+| `GET /reservations/me` | 200 | Yaklaşanlar: en yakın önce; geçmiş: en yeni önce |
+| `GET /reservations` | 500 | Başlangıç |
+| `GET /attendance/reviews` | 200 | En eski giriş önce |
+| `GET /attendance/corrections/me` | 100 | En yeni önce |
+| `GET /attendance/corrections` | 200 | En yeni önce |
+| `GET /parcels/me` | 200 | Son 200 kargo; içinde bekleyenler önce |
+| `GET /parcels` | 500 | En yeni gelen önce |
+| `GET /data-requests/me` | 100 | En yeni önce |
 
 ### 1.4 Kimlik doğrulama başlığı
 
@@ -195,7 +218,7 @@ Kullanıcı ve departman hataları ile giriş/yenileme hataları şimdilik yaln�
 
 - **Access token:** JWT, ömrü 15 dakika. Frontend yalnızca bellekte tutar; `localStorage`/`sessionStorage`'a yazmaz.
 - **Refresh token:** `refreshToken` adlı cookie. `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`, üretimde `Secure`. Ömrü 7 gün; her yenilemede değişir (rotation).
-- Rol değişikliği access token'a ancak bir sonraki yenilemede yansır (en geç 15 dakika).
+- Yetki kontrolünde roller access token'dan değil, her istekte veritabanından okunur; rol değişikliği hemen etkilidir (H9-8, #172). Token'daki `roles` alanı yalnızca bilgi amaçlıdır. Arayüzdeki menü, kullanıcı bilgisi yeniden alınana kadar (sayfa yenilemesi ya da yeniden giriş) eski rollere göre görünebilir; API ise her istekte yeni rolleri uygular.
 
 ### 3.2 CSRF ve `Origin` başlığı
 
@@ -1036,11 +1059,13 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
-| 0.1 | 2026-10-31 | İlk taslak |
-| 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.9 | 2026-12-13 | Hafta 9 (#172): roller yetki kontrolünde her istekte veritabanından okunur; rol değişikliği hemen etkilidir (3). Sabit sınırlı on liste ucu `truncated` ve `limit` döner (1.3) |
+| 0.8 | 2026-12-13 | Hafta 9 (#168): OpenAPI 3.1 belgesi (`openapi.yaml`) eklendi ve bu belgeyle karşılaştırıldı. Koda göre düzeltilenler: `GET /health` eklendi (1.1); `success: true` alanının yalnızca resepsiyonda değil çoğu modülde döndüğü yazıldı (1.3). Karşılaştırma uç listesi ve `success` alanı düzeyinde yapıldı; uç listesi kodla aynı çıktı. `x-roles` yetki taramasının beklenen tablosuyla (`backend/tests/support/routeRoles.js`) aynıdır; alan düzeyindeki gövde şemaları ayrıca karşılaştırılmadı |
 | 0.7 | 2026-12-11 | Hafta 7: parola sıfırlama ve e-posta doğrulama (3.7, 3.8), girişte `403 EMAIL_NOT_VERIFIED`, kullanıcı nesnesinde `emailVerifiedAt`, acil durum (17), KVKK talepleri (18), saklama ve anonimleştirme (19), yeni hata kodları, bildirim türleri, audit olayları ve yetki satırları, K20–K24 önerileri. Eski 17–22 bölümleri 20–25 oldu |
 | 0.6 | 2026-12-11 | Hafta 6: dashboard ve raporlar (Bölüm 16), rapor hata kodları, `REPORT_EXPORTED` audit olayı ve `REPORT` kaynak türü, yetki satırları, K16–K19 önerileri. Eski 16–21 bölümleri 17–22 oldu |
 | 0.5.1 | 2026-12-11 | Genel kontrol düzeltmeleri: yönetici ziyaret kapsamı (6.2), düzeltme talebinde `CHECK_OUT_REQUIRED` / `CORRECTION_OUTDATED`, onay bildirimlerinin bağlantısı alıcıya göre (`/manager/approvals` ya da `/admin/approvals`), eşzamanlı refresh toleransı (30 sn) |
 | 0.5 | 2026-12-11 | Hafta 5: kargo, oda/masa, rezervasyon (Bölüm 13–15), yeni hata kodları, bildirim türleri ve audit olayları, K12–K15 önerileri. Eski 13–18 bölümleri 16–21 oldu |
 | 0.4 | 2026-12-08 | Hafta 4: kiosk, çalışan devamı, izin talepleri, bildirimler (Bölüm 9–12), yeni hata kodları, K8–K11 önerileri, `ALLOWED_ORIGINS` (#86). Eski 9–14 bölümleri 13–18 oldu |
 | 0.3 | 2026-12-08 | Belge çalışan koda göre yeniden yazıldı (#67): gerçek uç noktalar ve gövdeler, `{ message, code }` hata biçimi, hata kodu tablosu, CSRF/`Origin` kuralı, ziyaret/davet/resepsiyon, K1–K7. Uygulanmayan uç noktalar ayrı bölüme alındı |
+| 0.2 | 2026-11-03 | Rol adları Prisma/seed ile eşitlendi: `RECEPTION`, `DEPT_MANAGER` |
+| 0.1 | 2026-10-31 | İlk taslak |

@@ -5,7 +5,7 @@ const { OFFICE, displayCode, scanAttendance } = require('../support/attendance')
 test('konumla giriş kaydedilir; hemen ikinci tarama çıkış sayılmaz', async ({ browser, createUser, pageAs }) => {
   const employee = await createUser();
   const page = await pageAs(
-    { email: employee.email, password: employee.password, home: '/portal' },
+    { email: employee.email, password: employee.password, home: '/portal/invitations' },
     { goto: '/portal/attendance', contextOptions: { geolocation: OFFICE, permissions: ['geolocation'] } },
   );
   await scanAttendance(page, await displayCode(browser), 'Giriş için QR tara');
@@ -22,7 +22,7 @@ test('çıkış: girişten bir dakika sonra çıkış kaydedilir', async ({ brow
   test.setTimeout(120_000);
   const employee = await createUser();
   const page = await pageAs(
-    { email: employee.email, password: employee.password, home: '/portal' },
+    { email: employee.email, password: employee.password, home: '/portal/invitations' },
     { goto: '/portal/attendance', contextOptions: { geolocation: OFFICE, permissions: ['geolocation'] } },
   );
   await scanAttendance(page, await displayCode(browser), 'Giriş için QR tara');
@@ -37,7 +37,7 @@ test('konum izni yoksa kayıt incelemeye düşer; resepsiyon onaylar', async ({ 
   const lastName = uniqueName('Konumsuz');
   const employee = await createUser({ lastName });
   const page = await pageAs(
-    { email: employee.email, password: employee.password, home: '/portal' },
+    { email: employee.email, password: employee.password, home: '/portal/invitations' },
     { goto: '/portal/attendance', contextOptions: { permissions: [] } },
   );
   await scanAttendance(page, await displayCode(browser), 'Giriş için QR tara');

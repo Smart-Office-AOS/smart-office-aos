@@ -28,7 +28,7 @@ test.describe('kiosk', () => {
 
   test('davetli ziyaretçi QR ile kendini bulur; sorgu QR kodunu tüketmez', async ({ page, createUser, pageAs }) => {
     const host = await createUser({ firstName: uniqueName('Evsahibi') });
-    const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal' });
+    const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal/invitations' });
     const visitorEmail = uniqueEmail('kiosk');
     await hostPage.goto('/portal/invitations');
     await hostPage.getByRole('button', { name: 'Yeni davet' }).first().click();
@@ -88,7 +88,7 @@ test.describe('kiosk', () => {
     const reception = await pageAs('RECEPTION');
     await manualCheckIn(reception, visitorName);
 
-    const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal' }, { goto: '/portal/notifications' });
+    const hostPage = await pageAs({ email: host.email, password: host.password, home: '/portal/invitations' }, { goto: '/portal/notifications' });
     await expect(hostPage.getByText('Davetsiz ziyaretçiniz var').first()).toBeVisible();
   });
 });

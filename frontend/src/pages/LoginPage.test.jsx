@@ -63,8 +63,8 @@ describe('Giriş ekranı', () => {
   it.each([
     ['ADMIN', '/admin', 'Genel bakış'],
     ['RECEPTION', '/reception', 'Bugünkü ziyaretler'],
-    ['DEPT_MANAGER', '/portal', 'Ana sayfa'],
-    ['EMPLOYEE', '/portal', 'Ana sayfa'],
+    ['DEPT_MANAGER', '/portal/invitations', 'Davetlerim'],
+    ['EMPLOYEE', '/portal/invitations', 'Davetlerim'],
   ])('%s girişinde %s sayfasına yönlendirir', async (role, path, heading) => {
     loginApi(() => json(200, { data: { accessToken: 'access-1', user: USERS[role] } }))
     const { user } = renderApp('/login')

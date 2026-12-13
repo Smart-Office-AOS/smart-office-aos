@@ -2,7 +2,8 @@
 import { apiFetch, apiFetchBlob, toQuery } from './client'
 
 export const createDataRequest = async (body) => (await apiFetch('/data-requests', { method: 'POST', body })).data
-export const listMyDataRequests = async ({ signal } = {}) => (await apiFetch('/data-requests/me', { signal })).data
+// { data, truncated, limit }: liste 100 kayıtla sınırlıdır (Hafta 9, #172).
+export const listMyDataRequests = ({ signal } = {}) => apiFetch('/data-requests/me', { signal })
 // { data, pagination, overdue }
 export const listDataRequests = (params = {}, { signal } = {}) => apiFetch(`/data-requests${toQuery(params)}`, { signal })
 // Onaylanan erişim talebinde yanıtta export (JSON döküm) bulunur.

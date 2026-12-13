@@ -23,6 +23,10 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm test
+      # OpenAPI belgesinin şema doğrulaması (#168). Uç listesi ve roller npm test içindeki openapi.test.js'tedir.
+      - run: npx --yes @redocly/cli@2.91.0 lint ../docs/api/openapi.yaml
+        env:
+          REDOCLY_TELEMETRY: 'off'
 
   # Gerçek PostgreSQL ile entegrasyon testleri (eşzamanlılık, transaction, kilit).
   backend-integration:
@@ -138,3 +142,52 @@ jobs:
             e2e/playwright-report/
             e2e/test-results/
           retention-days: 7
+
+  # Üretim imajları (H9-1, #165): temiz makinede docker-compose.prod.yml ile kurulum.
+  # Göçler uygulanır, kurulum betiği ilk yöneticiyi açar ve nginx üzerinden giriş yapılır.
+  production-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deneme ayarları (gizli değerler her çalıştırmada üretilir)
+        run: |
+          cp .env.production.example .env.production
+          sed -i "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=$(openssl rand -hex 24)#" .env.production
+          sed -i "s#^JWT_SECRET=.*#JWT_SECRET=$(openssl rand -hex 32)#" .env.production
+          sed -i "s#^ALLOWED_ORIGINS=.*#ALLOWED_ORIGINS=http://localhost:8080#; s#^APP_URL=.*#APP_URL=http://localhost:8080#" .env.production
+      - name: İmajları derle ve başlat
+        run: docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+      - name: İmajlarda geliştirme sırrı ve dosyası yok
+        run: |
+          for image in smart-office-backend smart-office-frontend; do
+            id=$(docker create "$image:latest")
+            docker export "$id" > "$image.tar"
+            docker rm "$id" > /dev/null
+            if tar -tf "$image.tar" | grep -v node_modules/ | grep -E '(^|/)\.env($|\.)|prisma/seed\.js$|(^|/)tests/'; then
+              echo "$image: imajda olmaması gereken dosya var"; exit 1
+            fi
+            # Yalnızca uygulama dosyaları açılır (kök dosya sistemini açmak root ister).
+            mkdir -p "fs-$image"
+            tar -xf "$image.tar" -C "fs-$image" --wildcards 'app/*' 'usr/share/nginx/*' 2>/dev/null || true
+            test -d "fs-$image/app" -o -d "fs-$image/usr/share/nginx/html"
+            if grep -rlI -e 'gelistirme-kiosk-anahtari' -e 'Admin123!dev' -e 'Test123!dev' "fs-$image/app" "fs-$image/usr/share/nginx" 2>/dev/null; then
+              echo "$image: imajda geliştirme anahtarı ya da parolası var"; exit 1
+            fi
+          done
+      - name: İlk yönetici ve giriş
+        env:
+          ADMIN_PASSWORD: ci-Parola-${{ github.run_id }}
+        run: |
+          compose="docker compose -f docker-compose.prod.yml --env-file .env.production"
+          $compose run --rm -e ADMIN_PASSWORD backend scripts/bootstrap.js ci-yonetici@ornek.test CI Yonetici
+          curl -fsS http://localhost:8080/api/health
+          status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d "{\"email\":\"ci-yonetici@ornek.test\",\"password\":\"$ADMIN_PASSWORD\"}" http://localhost:8080/api/auth/login)
+          test "$status" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/admin/users)" = 200
+      - name: Hata olursa kayıtlar
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml --env-file .env.production logs --no-color
+      - name: Temizlik
+        if: always()
+        run: docker compose -f docker-compose.prod.yml --env-file .env.production down -v

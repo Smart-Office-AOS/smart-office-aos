@@ -9,13 +9,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
 const prisma = new PrismaClient();
-
-const ROLES = [
-  { name: 'ADMIN', description: 'Sistem yoneticisi' },
-  { name: 'RECEPTION', description: 'Resepsiyon' },
-  { name: 'DEPT_MANAGER', description: 'Departman yoneticisi' },
-  { name: 'EMPLOYEE', description: 'Calisan' },
-];
+const { ROLES, NOTICES } = require('./baseData');
 
 const DEPARTMENTS = ['Genel', 'Bilgi Teknolojileri', 'Muhasebe'];
 
@@ -63,34 +57,6 @@ const DEV_KIOSK = {
   key: process.env.SEED_KIOSK_KEY || 'gelistirme-kiosk-anahtari-yalnizca-yerel-0001',
 };
 
-const PARAGRAPH = '\n\n';
-
-// KVKK ve ISG metinlerinin ilk surumu. Ornek metinlerdir, hukuki metin degildir;
-// gercek metin KVKK danismaninin onayiyla yeni surum olarak eklenir.
-const NOTICES = [
-  {
-    type: 'KVKK',
-    version: '2026-12',
-    title: 'Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni',
-    body: [
-      'Ziyaretiniz sırasında adınız, soyadınız, şirketiniz, telefon numaranız ve ziyaret bilgileriniz; bina güvenliğinin sağlanması ve ziyaretinizin ev sahibinize bildirilmesi amacıyla işlenir.',
-      'Verileriniz yalnızca yetkili resepsiyon ve yönetici personel tarafından görüntülenir, üçüncü kişilerle paylaşılmaz ve saklama süresi sonunda silinir ya da anonimleştirilir.',
-      'Kişisel verilerinize ilişkin erişim, düzeltme ve silme taleplerinizi resepsiyona iletebilirsiniz.',
-      '(Bu metin geliştirme ortamı için örnektir.)',
-    ].join(PARAGRAPH),
-  },
-  {
-    type: 'ISG',
-    version: '2026-12',
-    title: 'İş Sağlığı ve Güvenliği Bilgilendirmesi',
-    body: [
-      'Bina içinde ev sahibinizle birlikte hareket edin ve yalnızca izin verilen alanlara girin.',
-      'Acil durum alarmında en yakın çıkış işaretlerini izleyerek toplanma alanına gidin; asansör kullanmayın.',
-      'Ziyaretiniz bitince resepsiyona uğrayarak çıkış yapın.',
-      '(Bu metin geliştirme ortamı için örnektir.)',
-    ].join(PARAGRAPH),
-  },
-];
 
 async function seedKiosk() {
   const keyHash = crypto.createHash('sha256').update(DEV_KIOSK.key).digest('hex');

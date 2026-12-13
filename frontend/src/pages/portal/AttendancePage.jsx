@@ -10,7 +10,7 @@ import FormField from '../../components/FormField'
 import FormAlert from '../../components/FormAlert'
 import QrReader from '../../components/QrReader'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { listMyAttendance, listMyCorrections, requestCorrection, scanAttendance } from '../../api/attendance'
 import { useApiResource } from '../../hooks/useApiResource'
@@ -243,6 +243,7 @@ export default function AttendancePage() {
       {correctionList.length > 0 && (
         <section className="card" aria-label="Düzeltme taleplerim">
           <div className="card__header"><h2 className="card__title">Düzeltme taleplerim</h2></div>
+          <TruncatedNotice body={corrections.data} hint="En eski talepler listede yok." />
           <ul className="request-list">
             {correctionList.map((item) => (
               <li key={item.id}>

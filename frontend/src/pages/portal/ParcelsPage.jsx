@@ -2,7 +2,7 @@
 // Adıma gelen kargolar: bekleyenler üstte; firma/açıklama, geliş zamanı, durum ve teslim bilgisi.
 import PageHeader from '../../components/PageHeader'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { listMyParcels } from '../../api/parcels'
 import { useApiResource } from '../../hooks/useApiResource'
 import { formatDateTime } from '../../utils/datetime'
@@ -58,7 +58,7 @@ export default function MyParcelsPage() {
             : 'Adınıza gelen kargoları takip edin.'
         }
       />
-      <section className="card" aria-label="Kargolarım">{renderList()}</section>
+      <section className="card" aria-label="Kargolarım"><TruncatedNotice body={parcels.data} hint="En eski kargolar listede yok." />{renderList()}</section>
     </>
   )
 }

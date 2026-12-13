@@ -36,7 +36,7 @@ test('izin: çalışan iki talep açar, departman yöneticisi birini onaylar bir
   const since = istanbulInput(-1);
   const lastName = uniqueName('İzinli');
   const employee = await createUser({ lastName, departmentId: await managedDepartmentId(playwright) });
-  const employeePage = await pageAs({ email: employee.email, password: employee.password, home: '/portal' }, { goto: '/portal/leave' });
+  const employeePage = await pageAs({ email: employee.email, password: employee.password, home: '/portal/invitations' }, { goto: '/portal/leave' });
 
   async function requestLeave(typeLabel, start, end) {
     await employeePage.getByRole('button', { name: 'Yeni talep' }).click();
@@ -75,7 +75,7 @@ test('devam düzeltmesi: çalışan giriş saatinin düzeltilmesini ister, yöne
   const lastName = uniqueName('Düzeltme');
   const employee = await createUser({ lastName, departmentId: await managedDepartmentId(playwright) });
   const employeePage = await pageAs(
-    { email: employee.email, password: employee.password, home: '/portal' },
+    { email: employee.email, password: employee.password, home: '/portal/invitations' },
     { goto: '/portal/attendance', contextOptions: { geolocation: OFFICE, permissions: ['geolocation'] } },
   );
   await scanAttendance(employeePage, await displayCode(browser), 'Giriş için QR tara');

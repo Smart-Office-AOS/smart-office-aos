@@ -20,8 +20,8 @@ const { waitForLink, tokenOf } = require('./mail');
 const ACCOUNTS = {
   ADMIN: { email: 'admin@smartoffice.test', password: 'Admin123!dev', home: '/admin' },
   RECEPTION: { email: 'resepsiyon@smartoffice.test', password: 'Test123!dev', home: '/reception' },
-  DEPT_MANAGER: { email: 'yonetici@smartoffice.test', password: 'Test123!dev', home: '/portal' },
-  EMPLOYEE: { email: 'calisan@smartoffice.test', password: 'Test123!dev', home: '/portal' },
+  DEPT_MANAGER: { email: 'yonetici@smartoffice.test', password: 'Test123!dev', home: '/portal/invitations' },
+  EMPLOYEE: { email: 'calisan@smartoffice.test', password: 'Test123!dev', home: '/portal/invitations' },
 };
 
 let counter = 0;

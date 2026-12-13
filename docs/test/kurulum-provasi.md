@@ -1,8 +1,36 @@
 # Kurulum provası: başka bir bilgisayarda
 
-**Issue:** [#161](https://github.com/Smart-Office-AOS/smart-office-aos/issues/161) · **Kabul kriteri:** "Kurulum ve demo başka bir bilgisayarda tekrarlanabilir" · **Durum:** Şablon hazır, prova yapılmadı.
+**Issue:** [#161](https://github.com/Smart-Office-AOS/smart-office-aos/issues/161) · **Kabul kriteri:** "Kurulum ve demo başka bir bilgisayarda tekrarlanabilir" · **Durum:** Şablon hazır, bulut ön kontrolü yapıldı (Bölüm 0), ekip provası yapılmadı.
 
 > Prova bir ekip üyesi tarafından kendi bilgisayarında yapılır. Bulut oturumunda ya da geliştirme yapılan makinede yapılan deneme sayılmaz. Aşağıdaki tablolar prova sırasında doldurulur; doldurulmamış bir satır "yapıldı" sayılmaz.
+
+## 0. Ön kontrol (bulut oturumu; kabul ölçütüne sayılmaz)
+
+Ekip provasından önce belgedeki hatalı adımları ayıklamak için Claude Code bulut oturumunda (Linux konteyneri) bir ön kontrol yapıldı. Kural 1'e göre bu deneme **prova sayılmaz**; aşağıdaki tablolar boş kalır ve kabul ölçütü işaretlenmez.
+
+| Alan | Değer |
+|---|---|
+| Tarih | 13.12.2026 |
+| Ortam | Linux konteyneri, Node 22.23.5, npm 10.9.9, Docker 29.9.3 |
+| Commit | `d18843a` (`claude/relaxed-mayer-nvlott`), temiz klon |
+| Yöntem | §2.1–2.6 komutları sırayla; giriş, kiosk, ziyaretçi ve acil durum adımları Playwright ile tarayıcıdan |
+
+| Adım | Sonuç | Not |
+|---|---|---|
+| §2.2 `docker compose up -d` | ⚠️ | Konteynerde 5432'yi başka bir PostgreSQL tutuyordu; §4.1'deki gibi dış port 5434 yapıldı. Mailpit imajı Docker Hub sınırına takıldı (`429 Too Many Requests`), yalnızca `db` başlatıldı ve Mailpit yerel olarak çalıştırıldı. Belgeye §4.4.1 eklendi |
+| §2.3 backend: `npm install`, `prisma generate`, `migrate deploy`, seed, `npm run dev` | ✅ | Dört migration uygulandı. Seed çıktısının sırası ve "Oda ve masalar" satırı belgede yanlıştı; düzeltildi |
+| §2.4 frontend | ✅ | `http://localhost:5173` 200 döndü |
+| §2.5 dört rolle giriş | ✅ | Admin `/admin`, resepsiyon `/reception`, yönetici ve çalışan `/portal/invitations` |
+| §2.6 kiosk | ✅ | Geliştirme anahtarıyla "Hoş geldiniz" ekranı açıldı |
+| Ziyaretçi akışı | ✅ | Davet → Mailpit'teki QR kodu → resepsiyonda QR ile giriş ve çıkış |
+| §2.9 acil durum | ✅ | Başlatma, sonlandırma, PDF raporu (`%PDF` başlığı doğrulandı) |
+
+Belgede düzeltilenler:
+- Node sürümü "20 veya üzeri" yazıyordu; frontend'deki Vite 8, Node 20.19 ya da 22.12'den eskisinde çalışmaz. `kurulum.md` §1 ve `README.md` düzeltildi.
+- Seed'in beklenen çıktısı gerçek sırayla yazıldı.
+- Hafta 8'de adı değişen menü öğesi ("KVKK talebi" → "Ziyaretçi KVKK talebi") `kurulum.md` §2.9 ve Hafta 7 demosunda güncellendi.
+
+Windows ya da macOS'ta Docker Desktop, Git Bash ve PowerShell'e özgü adımlar bu ön kontrolde denenmedi; ekip provası bunları kapsar.
 
 ## 1. Kurallar
 

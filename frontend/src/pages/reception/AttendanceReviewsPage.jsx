@@ -5,7 +5,7 @@ import { useState } from 'react'
 import PageHeader from '../../components/PageHeader'
 import PersonCell from '../../components/PersonCell'
 import StatusBadge from '../../components/StatusBadge'
-import { EmptyState, ErrorState, LoadingState } from '../../components/PageStates'
+import { EmptyState, ErrorState, LoadingState, TruncatedNotice } from '../../components/PageStates'
 import { useToast } from '../../components/ToastContext'
 import { useAuth } from '../../auth/AuthContext'
 import { listAttendanceReviews, reviewAttendance } from '../../api/attendance'
@@ -85,7 +85,7 @@ export default function AttendanceReviewsPage() {
         title="Devam incelemesi"
         description="Konumu doğrulanamayan giriş kayıtları. Kişiyi tanıyorsanız onaylayın."
       />
-      <section className="card" aria-label="İnceleme bekleyen kayıtlar">{renderList()}</section>
+      <section className="card" aria-label="İnceleme bekleyen kayıtlar"><TruncatedNotice body={reviews.data} hint="Önce en eski kayıtlar gösterilir; incelendikçe kalanlar listeye gelir." />{renderList()}</section>
       {deciding && (
         <DecisionModal
           title={deciding.decision === 'APPROVED' ? 'Kaydı onayla' : 'Kaydı reddet'}

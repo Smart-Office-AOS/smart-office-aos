@@ -65,7 +65,7 @@ router.post(
 router.get(
   '/me',
   handle(async (req, res) => {
-    res.json({ success: true, data: await parcelService.listMine(req.user.id) });
+    res.json({ success: true, ...(await parcelService.listMine(req.user.id)) });
   })
 );
 
@@ -84,7 +84,7 @@ router.get(
   handle(async (req, res) => {
     const query = parse(listSchema, req.query, res);
     if (!query) return;
-    res.json({ success: true, data: await parcelService.list(query) });
+    res.json({ success: true, ...(await parcelService.list(query)) });
   })
 );
 

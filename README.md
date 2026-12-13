@@ -36,7 +36,7 @@ smart-office-aos/
 
 ## Kurulum
 
-Gereksinimler: Node.js 20 LTS, Docker, Git.
+Gereksinimler: Node.js 22.12 veya üzeri (ya da en az 20.19), Docker, Git.
 
 ```bash
 git clone https://github.com/Smart-Office-AOS/smart-office-aos.git
@@ -134,6 +134,17 @@ npm run dev
 ## Teslim Paketi
 
 Kaynak kod · Jira/GitHub Projects kayıtları · SRS, UML, ER · Swagger/OpenAPI ve veri sözlüğü · Test planı ve çıktıları · Güvenlik/gizlilik belgesi · Kullanıcı kılavuzu ve kurulum rehberi · Canlı demo, sunum ve final raporu
+
+Depoda hazır olanlar:
+
+- Gereksinimler ve tasarım: [SRS](docs/srs/srs.md) · [Sistem mimarisi ve UML](docs/uml/sistem-mimarisi-ve-uml.md) · [ER diyagramı](docs/er/er-diagram.md) · [Veri sözlüğü](docs/er/veri-sozlugu.md) · [Rol-yetki matrisi](docs/rol-yetki-matrisi.md)
+- API: [API sözleşmesi](docs/api/api-sozlesmesi.md) · [OpenAPI 3.1 belgesi](docs/api/openapi.yaml) (Swagger Editor ya da Swagger UI ile açılır)
+- Kullanım: [Kullanıcı kılavuzu](docs/kullanici-kilavuzu.md) (rol başına sık işler, hata mesajları, sınırlar)
+- Kurulum ve işletim: [Kurulum rehberi](docs/kurulum.md) (üretim kurulumu §6) · [Yedekleme](docs/yedekleme.md)
+- Güvenlik ve gizlilik: [Güvenlik ve gizlilik](docs/guvenlik-ve-gizlilik.md) (kişisel veri, saklama, KVKK talepleri, OWASP gözden geçirmesi, `npm audit`)
+- Teslim: [Final demo senaryosu](docs/demo/final/README.md) (taslak, prova bekliyor) · [Final raporu](docs/final-raporu.md) (taslak)
+- Test: [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
+
 ## Tasarım ve UI/UX
 
 ### Google Stitch Tasarımları

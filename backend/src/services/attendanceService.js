@@ -6,6 +6,7 @@ const auditService = require('./auditService');
 const notificationService = require('./notificationService');
 const attendanceQrService = require('./attendanceQrService');
 const approvalPolicy = require('./approvalPolicy');
+const { limitedList } = require('../utils/limitedList');
 const {
   OFFICE_LOCATION,
   OFFICE_RADIUS_M,
@@ -22,6 +23,10 @@ const {
 const { httpError } = approvalPolicy;
 const MAX_RANGE_DAYS = 62;
 const MAX_ROWS = 2000;
+// Sabit sınırlı listeler (H9-8): sınır aşılırsa yanıtta truncated: true döner.
+const REVIEW_LIST_LIMIT = 200;
+const MY_CORRECTION_LIMIT = 100;
+const CORRECTION_LIST_LIMIT = 200;
 const LATE_AFTER_MINUTES = Number(LATE_AFTER.slice(0, 2)) * 60 + Number(LATE_AFTER.slice(3));
 
 const USER_SELECT = {
@@ -220,10 +225,10 @@ async function listPendingReviews() {
   const records = await prisma.attendanceRecord.findMany({
     where: { reviewStatus: 'PENDING' },
     orderBy: { checkInAt: 'asc' },
-    take: 200,
+    take: REVIEW_LIST_LIMIT + 1,
     include: { user: { select: USER_SELECT } },
   });
-  return records.map((record) => serialize(record));
+  return limitedList(records, REVIEW_LIST_LIMIT, (record) => serialize(record));
 }
 
 async function review(viewer, recordId, { decision, note }) {
@@ -347,10 +352,10 @@ async function listMyCorrections(userId) {
   const corrections = await prisma.attendanceCorrection.findMany({
     where: { requesterId: userId },
     orderBy: { createdAt: 'desc' },
-    take: 100,
+    take: MY_CORRECTION_LIMIT + 1,
     include: { decidedBy: CORRECTION_INCLUDE.decidedBy },
   });
-  return corrections.map(serializeCorrection);
+  return limitedList(corrections, MY_CORRECTION_LIMIT, serializeCorrection);
 }
 
 async function listCorrections(viewer, { status } = {}) {
@@ -358,10 +363,10 @@ async function listCorrections(viewer, { status } = {}) {
   const corrections = await prisma.attendanceCorrection.findMany({
     where: { ...(status ? { status } : {}), requester: userWhere },
     orderBy: { createdAt: 'desc' },
-    take: 200,
+    take: CORRECTION_LIST_LIMIT + 1,
     include: CORRECTION_INCLUDE,
   });
-  return corrections.map((correction) => ({
+  return limitedList(corrections, CORRECTION_LIST_LIMIT, (correction) => ({
     ...serializeCorrection(correction),
     canDecide:
       correction.status === 'PENDING' &&

@@ -39,7 +39,7 @@ import VisitorDataRequestPage from './pages/privacy/VisitorDataRequestPage'
 
 // Hazır olan ekranlar burada adreslerine bağlanır; listede olmayanlar
 // "Bu ekran hazırlanıyor" sayfasını gösterir.
-const PAGE_COMPONENTS = {
+export const PAGE_COMPONENTS = {
   '/admin': DashboardPage,
   '/admin/reports': ReportsPage,
   '/manager/reports': ReportsPage,
@@ -97,6 +97,8 @@ export default function App() {
               }
             >
               <Route index element={<HomeRedirect />} />
+              {/* Eski "/portal" bağlantıları (e-postalar, yer imleri) kullanıcının ana sayfasına gider. */}
+              <Route path="/portal" element={<HomeRedirect />} />
 
               {NAV_SECTIONS.flatMap((section) =>
                 section.items.map((item) => {

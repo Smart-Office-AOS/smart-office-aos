@@ -25,7 +25,7 @@ test('çalışanın erişim talebi onaylanır ve dökümü indirilir; düzeltme 
   const since = istanbulInput(-1);
   const lastName = uniqueName('Kvkk');
   const employee = await createUser({ lastName });
-  const employeePage = await pageAs({ email: employee.email, password: employee.password, home: '/portal' }, { goto: '/portal/data-requests' });
+  const employeePage = await pageAs({ email: employee.email, password: employee.password, home: '/portal/invitations' }, { goto: '/portal/data-requests' });
 
   async function openRequest(typeLabel, description) {
     await employeePage.getByRole('button', { name: 'Yeni talep' }).click();
