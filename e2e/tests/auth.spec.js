@@ -82,7 +82,9 @@ test('parola sıfırlama: bağlantı tek kullanımlık, eski parola ve açık ot
   const otherPage = await other.newPage();
   await otherPage.request.post(`${test.info().project.use.baseURL}/api/auth/login`, { data: { email: user.email, password: user.password } });
   await otherPage.goto(`${test.info().project.use.baseURL}/portal`);
-  await expect(otherPage).toHaveURL(/\/portal$/);
+  // "/portal" oturum açık kullanıcıyı ana sayfasına (çalışanda Davetlerim) yönlendirir; oturum
+  // kapalı olsaydı /login'e giderdi. Ara adres (/portal) beklenirse yönlendirme hızına göre test kırılır.
+  await expect(otherPage).toHaveURL(/\/portal\/invitations$/);
 
   const requestedAt = Date.now() - 1000;
   await page.goto('/login');
