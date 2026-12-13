@@ -181,16 +181,20 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 
 Claude Security taraması 13–14.12.2026'da `34b5a1a` üzerinde çalıştırıldı. Kapsam `backend/src`, `backend/prisma` ve `frontend/src` (220 dosya), düzey `medium`. Testler ve sabit dosyalar (görsel, stil) bilerek dışarıda bırakıldı. Her aday bulgu bağımsız doğrulayıcılarca sınandı; rapora yalnızca en az iki doğrulayıcının gerçek bulduğu bulgular girdi.
 
-**Tarama eksik kaldı.** Kullanım kotası dolduğu için 16 bileşenden 12'si okundu. Okunmayan dört bileşen:
+**İlk tarama eksik kaldı.** Kullanım kotası dolduğu için 16 bileşenden 12'si okundu. Okunmayan dört bileşen:
 
 - KVKK ve denetim kaydı (`dataRequestService`, `retentionService`, `auditService` ve rotaları);
 - veritabanı şeması ve seed (`backend/prisma`);
 - frontend oturum ve API istemcisi (`frontend/src/api`, `frontend/src/auth`, hesap sayfaları);
 - frontend sayfaları ve bileşenleri.
 
-Bu alanlarda bulgu olmaması, sorun olmadığı anlamına gelmez; bu alanlar incelenmedi. Araştırmacıların takip için not ettiği 29 yer de kota yüzünden incelenemedi. Kalan bileşenlerin taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+Bu dört alan 13.12.2026'da `90dc30a` üzerinde ayrı bir taramayla okundu. Kapsam yukarıdaki yedi KVKK ve denetim dosyası, `backend/prisma`, `backend/src/config/prisma.js` ve `frontend/src`'nin tamamıydı (164 dosya). Düzey `low` idi: 164 dosyayı tek bir araştırmacı okudu, ikinci bir araştırmacı ağaçta gömülü parola ve anahtar aradı.
 
-Doğrulanan 7 bulgu (1 orta, 6 düşük):
+Bu taramada doğrulanmış bulgu çıkmadı. Üç aday vardı; üçü de geliştirme seed betiğindeki (`backend/prisma/seed.js`) varsayılan parola ve anahtarlardı. Doğrulayıcılar üçünü de gerçek bulgu saymadı. Gerekçeleri: betik üretim imajına girmez (`backend/.dockerignore`); CI, imajda betik ya da bu değerler bulunursa derlemeyi durdurur; üretim kurulumu yalnızca göçleri ve işletmecinin verdiği parolayla `scripts/bootstrap.js`'i çalıştırır.
+
+Bu sonuç sınırlıdır. Tek araştırmacının hızlı okumasıdır; `medium` düzeyindeki bileşen başına okuma kadar güçlü kanıt değildir. İlk taramada araştırmacıların takip için not ettiği 29 yer hâlâ incelenmedi. Komşu dosyaları birlikte okuyan aşama da çalışmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+
+İlk taramada doğrulanan 7 bulgu (1 orta, 6 düşük):
 
 | No | Bulgu | Önem | Durum |
 |---|---|---|---|
@@ -216,6 +220,6 @@ Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış tes
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
 - **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
-- **Otomatik tarama:** Claude Security taraması 16 bileşenden 12'sini okuyabildi; açık kalan bulgular ve taranmayan alanlar §13'tedir.
+- **Otomatik tarama:** ilk Claude Security taraması 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen ikinci bir taramada yalnızca `low` düzeyde okundu. Açık kalan bulgular ve derinlemesine taranmamış alanlar §13'tedir.
 - **Dışa aktarma sırası bellekte:** "aynı anda tek dışa aktarma" kuralı, hız sınırları gibi her backend kopyasında ayrı tutulur.
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.

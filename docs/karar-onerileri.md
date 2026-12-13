@@ -71,7 +71,7 @@ Otomatik güvenlik taraması ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.
 | F5 (düşük) | Ziyaret penceresinin üst sınırı yok; pasife alınan çalışanın oluşturduğu ziyaretin QR'ı geçerli kalır | (a) Ziyaret başlangıcı en fazla N gün ileri, süresi en fazla 24 saat; (b) çalışan pasife alınınca planlı ziyaretlerinin iptali ve QR'ların geçersiz kılınması | İkisi birlikte; N için rezervasyondaki 30 gün örnek alınabilir | Kod |
 | F6 (düşük) | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" ise kayıt incelemeye düşmez | (a) Konumu yalnızca zayıf işaret saymak, şüpheli kayıtları incelemeye göndermek; (b) kiosk kodunun ekranda metin olarak gösterilmemesi ve yapıştırmanın kapatılması; (c) kişiye özel tek kullanımlık kod | (b) hemen yapılabilir; (a) ve (c) devam modelini değiştirir, K9 ile birlikte konuşulmalı | (b): kod; (c): kod ve şema |
 
-Tarama 16 bileşenden 12'sini okuyabildi. Kalan dört bileşenin (KVKK ve denetim, veritabanı şeması, frontend oturum ve API istemcisi, frontend sayfaları) taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+İlk tarama 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen (KVKK ve denetim, veritabanı şeması, frontend oturum ve API istemcisi, frontend sayfaları) ikinci bir taramada `low` düzeyde okundu ve doğrulanmış bulgu çıkmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
 
 ## 5. Ekibin yapacakları
 
