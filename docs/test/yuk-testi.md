@@ -334,8 +334,8 @@ Node CPU'sunun 120'yi aştığı örneklerin hepsi koşuların ilk 6 saniyesinde
 ### 8.4 Gözlemler
 
 - Dört koşuda da hata oranı %0.
-- Giriş dışı uçlarda en yüksek süre 36–172 ms arasında; Hafta 8'in vu30-2 koşusunda birçok uçta 800 ms ile 2,8 sn arasındaydı (§4.7). Giriş p50 değeri 30 kullanıcıda 1,9–2,0 sn, 40 kullanıcıda 2,4–2,6 sn (Hafta 8'in ilk dört koşusunda 5,0–8,1 sn ve 10,7–11,0 sn).
+- Giriş dışı uçlarda en yüksek süre 36–172 ms arasında. Giriş p50 değeri 30 kullanıcıda 1,9–2,0 sn, 40 kullanıcıda 2,4–2,6 sn; Node CPU en çok 310–324. Bu değerler Y1 düzeltmesinden sonraki vu30-3 ve vu40-3 koşularıyla aynı düzeydedir (giriş p50 2 344 ve 2 826 ms, Node CPU en çok 331 ve 336; §5.2). Hafta 8'in ilk dört koşusuyla aradaki büyük fark (giriş p50 5,0–8,1 sn ve 10,0–11,0 sn) Hafta 9'dan değil, Y1 düzeltmesinden gelir.
 - `GET /reports/summary` p50 değeri koşu sırasıyla 8,6 → 10,1 → 11,0 → 13,1 ms; Hafta 8'de benzer veri büyümesinde 25,6 → 40,5 → 49,3 → 65,8 ms idi. İki ölçüm arasında birden çok kod değişikliği var (§5.2 ve Hafta 9); ziyaret bölümünün tek başına etkisi [Hafta 9 iyileştirmeleri §3](hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi)'teki aynı veride önce/sonra ölçümündedir.
-- `GET /reports/occupancy` p50 değeri koşu sırasıyla 7,7 → 26,9 ms arttı. Hafta 8'de de benzer artış vardı (7,9 → 25,1 ms). Bu uç Hafta 9'da değişmedi; nedeni ayrıca incelenmedi.
+- `GET /reports/occupancy` p50 değeri koşu sırasıyla 7,7 → 26,9 ms arttı. Hafta 8'de de benzer artış vardı (7,9 → 25,1 ms). Bu ucun kendi sorgusu Hafta 9'da değişmedi (Hafta 9'da her istekte rollerin okunması bütün uçlar için ortaktır); artışın nedeni ayrıca incelenmedi.
 
 **Tekrar:** §7'deki adımlar, veritabanı adı için `LOAD_DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office_load_h9` ve etiketler için `h9-` önekiyle. Hafta 8 etiketleri (`vu30-1` vb.) kullanılırsa depodaki Hafta 8 sonuç dosyalarının üzerine yazılır.
