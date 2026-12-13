@@ -16,7 +16,7 @@ Ayrıntılı gereksinimler [SRS](srs/srs.md) belgesindedir.
 
 **README kabul kriterleri:** 10 maddenin 9'u işaretli; her işaretli maddenin yanında kanıt bağlantısı var. Açık olan madde aynıdır: kurulum ve demonun başka bir bilgisayarda tekrarlanması.
 
-**Ekip onayı bekleyen kararlar:** K8, K10, K14 ve K16–K24 uygulandı, ekip onayı bekliyor ([SRS §9](srs/srs.md), [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173)). Sonuç ekip tarafından yazılacak.
+**Ekip onayı bekleyen kararlar:** K8, K10, K14 ve K16–K24 uygulandı, ekip onayı bekliyor ([SRS §9](srs/srs.md), [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173)). Her karar için uygulanan hâl, test, öneri ve değişiklik maliyeti: [Karar önerileri](karar-onerileri.md). Sonuç ekip tarafından yazılacak.
 
 ## 3. Mimari
 
@@ -40,7 +40,7 @@ Veri sözlüğü ve OpenAPI belgesi birim testleriyle koda bağlıdır: şemada 
 | Frontend birim (Vitest) | 132 geçti | 136 geçti (21 dosya) |
 | Uçtan uca (Playwright, masaüstü ve telefon) | 59 geçti, 3 bilerek atlandı | 63 geçti, 7 bilerek atlandı |
 
-Hafta 9 sütunu yerel çalıştırmadır: backend `1a24d6d`, frontend ve E2E `4337874` üzerinde. E2E'de yeni atlanan 4 test, alt sekme çubuğunu denetleyen ve yalnızca telefonda çalışan testlerin masaüstü kopyalarıdır. Hafta 9 PR'ında ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) `c94c7e6` üzerinde CI'ın beş işi de yeşil: backend (Redocly dahil), backend-integration, frontend, e2e ve üretim imajlarını derleyip `docker-compose.prod.yml` ile başlatan `production-images` ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49061840912)). Kaynaklar: [Hafta 8 test raporu](test/hafta8-test-raporu.md), [Hafta 9 iyileştirmeleri](test/hafta9-iyilestirmeler.md).
+Hafta 9 sütunu yerel çalıştırmadır: backend `1a24d6d`, frontend ve E2E `4337874` üzerinde. E2E'de yeni atlanan 4 test, alt sekme çubuğunu denetleyen ve yalnızca telefonda çalışan testlerin masaüstü kopyalarıdır. Hafta 9 PR'ında ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) `c94c7e6` üzerinde CI'ın beş işi de yeşil: backend (Redocly dahil), backend-integration, frontend, e2e ve üretim imajlarını derleyip `docker-compose.prod.yml` ile başlatan `production-images` ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49061840912)). Hafta 9 sonrası PR'da ([#178](https://github.com/Smart-Office-AOS/smart-office-aos/pull/178)) `698d580` üzerinde de beş iş yeşil; bu çalıştırma rapor özetindeki SQL değişikliğini, Davetlerim düzeltmesini ve `deepmerge-ts` 8.0.2 ile üretim imajı derlemesini kapsar ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49135860866)). Kaynaklar: [Hafta 8 test raporu](test/hafta8-test-raporu.md), [Hafta 9 iyileştirmeleri](test/hafta9-iyilestirmeler.md).
 
 ### 4.2 Güvenlik testleri
 
@@ -76,7 +76,7 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 
 ## 7. Açık işlerin durumu
 
-13.12.2026 itibarıyla açık issue'lar. Hafta 9 PR'ı birleşince teslim edilenler kapatılacak; kalanlar gerekçesiyle teslim sonrasına bırakılacak.
+13.12.2026 itibarıyla açık issue'lar. Hafta 9 PR'ları ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177), [#178](https://github.com/Smart-Office-AOS/smart-office-aos/pull/178)) birleşince teslim edilenler kapatılacak; kalanlar gerekçesiyle teslim sonrasına bırakılacak.
 
 | Issue | Konu | Durum |
 |---|---|---|
@@ -84,14 +84,14 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 | [#161](https://github.com/Smart-Office-AOS/smart-office-aos/issues/161) | H8-10 Başka bilgisayarda kurulum | Ekip yapar |
 | [#165](https://github.com/Smart-Office-AOS/smart-office-aos/issues/165) | H9-1 Üretim imajları | Teslim edildi; imajlar CI'da temiz makinede derlenip başlatıldı ([PR #177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) |
 | [#166](https://github.com/Smart-Office-AOS/smart-office-aos/issues/166) | H9-2 Bulut kurulumu | Ekip yapar |
-| [#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167) | H9-3 Bulutta doğrulama | Ekip yapar (H9-2'ye bağlı) |
+| [#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167) | H9-3 Bulutta doğrulama | Ekip yapar (H9-2'ye bağlı). Yük testi Hafta 9 koduyla yerelde yeniden koşturuldu ([Yük testi §8](test/yuk-testi.md#8-hafta-9-yeniden-koşu-yerel)) |
 | [#168](https://github.com/Smart-Office-AOS/smart-office-aos/issues/168) | H9-4 OpenAPI | Teslim edildi; CI yeşil ([PR #177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) |
 | [#169](https://github.com/Smart-Office-AOS/smart-office-aos/issues/169) | H9-5 Veri sözlüğü | Teslim edildi |
 | [#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170) | H9-6 Kullanıcı kılavuzu | Teslim edildi; 17 ekran görüntüsü sentetik veriyle eklendi. Okuma denemesi ekipte |
 | [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Belge teslim edildi, `deepmerge-ts` uyarısı kapatıldı; otomatik tarama açık |
-| [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | Üç madde düzeltildi; rapor özetindeki ziyaret sayımı veritabanına taşındı, önce/sonra ölçümü [Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi) |
-| [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Ekip yapar |
-| [#174](https://github.com/Smart-Office-AOS/smart-office-aos/issues/174) | H9-10 Demo ve sunum | Senaryo taslağı hazır; prova ve sunum ekipte |
+| [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | Tamamlandı. Üç madde düzeltildi; rapor özetindeki ziyaret sayımı veritabanına taşındı, önce/sonra ölçümü [Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi) |
+| [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Karar başına öneri belgesi hazır ([Karar önerileri](karar-onerileri.md)); kararlar ve danışman görüşü ekipte |
+| [#174](https://github.com/Smart-Office-AOS/smart-office-aos/issues/174) | H9-10 Demo ve sunum | Senaryo ve sunum taslağı hazır ([demo belgesi §5](demo/final/README.md#5-sunum-taslağı)); yer tutucuların doldurulması, prova ve sunum ekipte |
 | [#175](https://github.com/Smart-Office-AOS/smart-office-aos/issues/175) | H9-11 Final raporu | Bu taslak |
 | [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) | Yapılmamış ekranlar | Menüden kaldırıldı; ekranların yapılıp yapılmayacağı ekip kararı. Telefondaki iki görünüm bulgusu (acil durum geçmişi, kesilen sekme adları) düzeltildi |
 
@@ -101,4 +101,4 @@ Ekip tarafından yazılacak.
 
 ## 9. Teslim paketi
 
-Teslim paketi kontrol listesi ve bağlantıları README'deki "Teslim Paketi" bölümündedir. Eksik öğeler: bulut ortamı ve canlı demo adresi, sunum dosyası ve bu raporun ekip tarafından doldurulacak bölümleri.
+Teslim paketi kontrol listesi ve bağlantıları README'deki "Teslim Paketi" bölümündedir. Eksik öğeler: bulut ortamı ve canlı demo adresi, sunumun son hâli (taslak hazır, yer tutucular ekipte) ve bu raporun ekip tarafından doldurulacak bölümleri.
