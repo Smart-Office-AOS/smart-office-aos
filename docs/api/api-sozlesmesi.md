@@ -1003,7 +1003,7 @@ Hafta 3 ekip kararları (milestone açıklamasında):
 | K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [17.2](#202-olaylar) |
 | K7 | Her davet yeni ziyaretçi kaydı, e-posta zorunlu | [6.4](#64-post-visits--davet-oluştur) |
 
-Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 4 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1012,7 +1012,7 @@ Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K10 | Ofis yarıçapı 150 m; kesinlik 100 m'den kötüyse belirsiz → resepsiyon incelemesi; koordinat saklanmaz | [10.2](#102-post-attendancescan) |
 | K11 | Yalnızca uygulama içi bildirim, 60 sn sorgulama; Socket.IO/FCM sonra | [12](#12-bildirimler) |
 
-Hafta 5 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 5 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1021,7 +1021,7 @@ Hafta 5 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K14 | Başlangıçtan 15 dk sonra kullanım onayı yoksa otomatik iptal | [15.4](#154-kullanım-onayı-ve-otomatik-iptal-k14-res-04) |
 | K15 | Bakımdaki / kullanım dışı kaynağa yeni rezervasyon alınmaz; mevcutlar otomatik iptal edilmez | [14](#14-oda-ve-masalar) |
 
-Hafta 6 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 6 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1030,7 +1030,7 @@ Hafta 6 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K18 | İçeride sayımı bugün açılmış kayıtlarla; oda kullanımı iş günleri 08:00–18:00 | [16.3](#163-tanımlar-k18) |
 | K19 | Excel `fflate` üstünde kendi yazıcımızla, PDF `pdfkit` + DejaVu Sans ile | [16.4](#164-dosya-biçimleri-k19) |
 
-Hafta 7 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 7 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi; K23 ve K24'ün hukuki uygunluğu KVKK danışmanı görüşü bekliyor):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1065,6 +1065,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
+| 0.10 | 2026-12-14 | Güvenlik taraması düzeltmeleri (#180, PR #181): hesap kilidi e-posta ve IP çiftine bağlı, hesap başına toplam sınır, sıfırlama sayacı sıfırlar (3); ziyaret penceresi sınırları `VISIT_TOO_FAR_AHEAD`, `VISIT_TOO_LONG` (6.4); `RESEND_LIMIT_REACHED`, `DAILY_INVITATION_LIMIT`, `RESERVATION_LIMIT_REACHED`, `DELIVERY_BEFORE_ARRIVAL`; tarama kayıtlarında IP yalnızca ADMIN ve RECEPTION'a (6.6); KVKK silmenin kapsamı. K8–K24 PR #181 incelemesiyle kabul edildi (23) |
 | 0.9 | 2026-12-13 | Hafta 9 (#172): roller yetki kontrolünde her istekte veritabanından okunur; rol değişikliği hemen etkilidir (3). Sabit sınırlı on liste ucu `truncated` ve `limit` döner (1.3) |
 | 0.8 | 2026-12-13 | Hafta 9 (#168): OpenAPI 3.1 belgesi (`openapi.yaml`) eklendi ve bu belgeyle karşılaştırıldı. Koda göre düzeltilenler: `GET /health` eklendi (1.1); `success: true` alanının yalnızca resepsiyonda değil çoğu modülde döndüğü yazıldı (1.3). Karşılaştırma uç listesi ve `success` alanı düzeyinde yapıldı; uç listesi kodla aynı çıktı. `x-roles` yetki taramasının beklenen tablosuyla (`backend/tests/support/routeRoles.js`) aynıdır; alan düzeyindeki gövde şemaları ayrıca karşılaştırılmadı |
 | 0.7 | 2026-12-11 | Hafta 7: parola sıfırlama ve e-posta doğrulama (3.7, 3.8), girişte `403 EMAIL_NOT_VERIFIED`, kullanıcı nesnesinde `emailVerifiedAt`, acil durum (17), KVKK talepleri (18), saklama ve anonimleştirme (19), yeni hata kodları, bildirim türleri, audit olayları ve yetki satırları, K20–K24 önerileri. Eski 17–22 bölümleri 20–25 oldu |

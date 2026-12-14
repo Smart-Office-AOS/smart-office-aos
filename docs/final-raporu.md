@@ -33,14 +33,14 @@ Veri sözlüğü ve OpenAPI belgesi birim testleriyle koda bağlıdır: şemada 
 
 ### 4.1 Otomatik testler
 
-| Tür | Hafta 8 sonu (12.12.2026, `31b071c`, CI dahil) | Hafta 9 sonu (13.12.2026, yerel) |
-|---|---|---|
-| Backend birim (Jest) | 407 geçti | 422 geçti (33 dosya); güvenlik düzeltmeleriyle 430 (34 dosya), ikinci düzeltmelerle 431 (35 dosya) |
-| Backend entegrasyon (Jest + Supertest, PostgreSQL) | 220 geçti | 236 geçti (29 dosya); ikinci güvenlik düzeltmeleriyle 237 |
-| Frontend birim (Vitest) | 132 geçti | 136 geçti (21 dosya) |
-| Uçtan uca (Playwright, masaüstü ve telefon) | 59 geçti, 3 bilerek atlandı | 63 geçti, 7 bilerek atlandı |
+| Tür | Hafta 8 sonu (12.12.2026, `31b071c`, CI dahil) | Hafta 9 sonu (13.12.2026, yerel) | Güvenlik düzeltmeleri sonrası (14.12.2026, `35a8ec7`, yerel) |
+|---|---|---|---|
+| Backend birim (Jest) | 407 geçti | 422 geçti (33 dosya); güvenlik düzeltmeleriyle 430 (34 dosya), ikinci düzeltmelerle 431 (35 dosya) | 434 geçti (35 dosya) |
+| Backend entegrasyon (Jest + Supertest, PostgreSQL) | 220 geçti | 236 geçti (29 dosya); ikinci güvenlik düzeltmeleriyle 237 | 251 geçti (32 dosya) |
+| Frontend birim (Vitest) | 132 geçti | 136 geçti (21 dosya) | 137 geçti (21 dosya); lint temiz, derleme başarılı |
+| Uçtan uca (Playwright, masaüstü ve telefon) | 59 geçti, 3 bilerek atlandı | 63 geçti, 7 bilerek atlandı | 63 geçti, 7 bilerek atlandı |
 
-Hafta 9 sütunu yerel çalıştırmadır: backend `1a24d6d`, frontend ve E2E `4337874` üzerinde. E2E'de yeni atlanan 4 test, alt sekme çubuğunu denetleyen ve yalnızca telefonda çalışan testlerin masaüstü kopyalarıdır. Hafta 9 PR'ında ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) `c94c7e6` üzerinde CI'ın beş işi de yeşil: backend (Redocly dahil), backend-integration, frontend, e2e ve üretim imajlarını derleyip `docker-compose.prod.yml` ile başlatan `production-images` ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49061840912)). Hafta 9 sonrası PR'da ([#178](https://github.com/Smart-Office-AOS/smart-office-aos/pull/178)) `698d580` üzerinde de beş iş yeşil; bu çalıştırma rapor özetindeki SQL değişikliğini, Davetlerim düzeltmesini ve `deepmerge-ts` 8.0.2 ile üretim imajı derlemesini kapsar ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49135860866)). Kaynaklar: [Hafta 8 test raporu](test/hafta8-test-raporu.md), [Hafta 9 iyileştirmeleri](test/hafta9-iyilestirmeler.md).
+Hafta 9 sütunu yerel çalıştırmadır: backend `1a24d6d`, frontend ve E2E `4337874` üzerinde. E2E'de yeni atlanan 4 test, alt sekme çubuğunu denetleyen ve yalnızca telefonda çalışan testlerin masaüstü kopyalarıdır. Hafta 9 PR'ında ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) `c94c7e6` üzerinde CI'ın beş işi de yeşil: backend (Redocly dahil), backend-integration, frontend, e2e ve üretim imajlarını derleyip `docker-compose.prod.yml` ile başlatan `production-images` ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49061840912)). Hafta 9 sonrası PR'da ([#178](https://github.com/Smart-Office-AOS/smart-office-aos/pull/178)) `698d580` üzerinde de beş iş yeşil; bu çalıştırma rapor özetindeki SQL değişikliğini, Davetlerim düzeltmesini ve `deepmerge-ts` 8.0.2 ile üretim imajı derlemesini kapsar ([çalıştırma](https://github.com/Smart-Office-AOS/smart-office-aos/actions/runs/49135860866)). Son sütun [PR #181](https://github.com/Smart-Office-AOS/smart-office-aos/pull/181) dalındaki yerel çalıştırmadır: güvenlik taraması bulgularının düzeltmeleri yeni entegrasyon testleriyle geldi; OpenAPI belgesi Redocly denetiminden geçti (2 uyarı, öncekiyle aynı). Test yaklaşımı: [Test planı](test/test-plani.md). Kaynaklar: [Hafta 8 test raporu](test/hafta8-test-raporu.md), [Hafta 9 iyileştirmeleri](test/hafta9-iyilestirmeler.md).
 
 ### 4.2 Güvenlik testleri
 
@@ -63,20 +63,20 @@ Görev senaryoları ve SUS anketi hazır: [Kullanılabilirlik](test/kullanilabil
 Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envanteri, saklama ve anonimleştirme, KVKK talepleri, log ve denetim kaydı, yedeklerin korunması, OWASP Top 10 (2021) gözden geçirmesi ve `npm audit` sonuçları: [Güvenlik ve gizlilik](guvenlik-ve-gizlilik.md).
 
 - `npm audit`: frontend ve e2e 0 uyarı. Backend üretim bağımlılıklarında da 0: Prisma CLI zincirindeki tek yüksek uyarı (`deepmerge-ts`) `overrides` ile yamalı sürüme yükseltilerek kapatıldı. Geliştirme araçlarında 19 orta uyarı kalır, üretim imajına girmez.
-- Claude Security otomatik taraması `34b5a1a` üzerinde çalıştırıldı ama eksik kaldı: kullanım kotası dolduğu için 16 bileşenden 12'si okundu. Okunmayan dört bileşen önce `low`, sonra `322a0da` üzerinde `medium` düzeyde tarandı; `medium` tarama 9 düşük bulgu daha doğruladı (M1–M9). Bunlardan ikisi düzeltildi (eşzamanlı KVKK talebi, yedekleme betiğinde parola), biri sınırlandı (davet gönderimine kullanıcı başına sınır). KVKK silmenin kapsamıyla ilgili dört bulgu (M2–M4, M9) ve rezervasyon üst sınırı (M6) ekip kararına bırakıldı. İlk taramada doğrulanan 7 bulgudan (1 orta, 6 düşük) biri düzeltildi (SMTP'de STARTTLS zorunluluğu), biri sınırlandı (rapor dışa aktarmaya kullanıcı başına sınır). Biri orta olmak üzere beşi bir kuralı ya da şemayı değiştirdiği için ekip kararına bırakıldı ([Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları)). Taramaların kapsamı, sınırları ve bulgular: [Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması).
+- Claude Security otomatik taraması `34b5a1a` üzerinde çalıştırıldı ama eksik kaldı: kullanım kotası dolduğu için 16 bileşenden 12'si okundu. Okunmayan dört bileşen önce `low`, sonra `322a0da` üzerinde `medium` düzeyde tarandı. İki taramada doğrulanan 16 bulgunun (1 orta, 15 düşük) hiçbiri yüksek ya da kritik değil. [PR #181](https://github.com/Smart-Office-AOS/smart-office-aos/pull/181) ile orta bulgu (F1, hesap kilidinin hizmet engellemeye açık olması) ve düşük bulguların çoğu düzeltildi: hesap kilidi e-posta ve IP çiftine bağlandı, ziyaret penceresine ve davet, rezervasyon sayılarına üst sınır kondu, KVKK silmenin kapsamı genişletildi, bildirimlerden kişi adları çıkarıldı. İki bulgu gerekçesiyle ertelendi: F3 (sıfırlamadan sonra erişim belirtecinin 15 dakika geçerli kalması; şema gerekir, arayüz iletisi düzeltildi) ve F6/M1 (devam kaydında konum ve kiosk kodu; kodu gizlemek iPhone'da yoklamayı engeller, kişiye özel kod şema gerekir). Medium taramada araştırmacıların not edip takip etmediği 5 yer sonradan elle okundu; ilk taramanın takip edilmeyen yerleri incelenmedi. Kapsam, sınırlar ve bulgu başına durum: [Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması), seçenekler ve gerekçeler: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları).
 - KVKK metinleri ve saklama süreleri yetkili bir danışmanca doğrulanmalıdır; uygulama bu konuda bir uygunluk iddiası taşımaz.
 
 ## 6. Bilinen sınırlar
 
 - Acil durum modülü yangın alarmına, sensöre ya da turnikeye bağlı değildir; kişi listesi uygulamadaki giriş kayıtlarından oluşur.
 - Konum tek başına kanıt değildir; QR, konum ve resepsiyon incelemesi birlikte değerlendirilir.
-- Yapılmamış ekranlar (kişisel ana sayfa, profil ve oturumlar, Ekibim, sistem ayarları) menüde gösterilmez ([#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176)).
+- Yapılmamış ekranlar (kişisel ana sayfa, profil ve oturumlar, Ekibim, sistem ayarları) yapılmadı ve menüde gösterilmez ([#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176)). Yapılmaları yeni özellik sayıldığı için özellik dondurmasına takıldı; teslim sonrasına bırakıldı.
 - Sabit sınırlı listeler sayfalama yapmaz; sınır aşılınca uyarı gösterir.
 - Güvenlikle ilgili sınırlar: [Güvenlik ve gizlilik §14](guvenlik-ve-gizlilik.md#14-bilinen-sınırlar).
 
 ## 7. Açık işlerin durumu
 
-13.12.2026 itibarıyla açık issue'lar. Hafta 9 PR'ları ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177), [#178](https://github.com/Smart-Office-AOS/smart-office-aos/pull/178)) birleşince teslim edilenler kapatılacak; kalanlar gerekçesiyle teslim sonrasına bırakılacak.
+14.12.2026 itibarıyla. Hafta 9 PR'ları ([#177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177), [#178](https://github.com/Smart-Office-AOS/smart-office-aos/pull/178)) birleşti. [PR #181](https://github.com/Smart-Office-AOS/smart-office-aos/pull/181) güvenlik düzeltmelerini ve K8–K24 önerilerini getirir; birleşince teslim edilenler kapatılacak. Kalanlar insan, bulut ya da danışman gerektirir ve gerekçesiyle aşağıdadır.
 
 | Issue | Konu | Durum |
 |---|---|---|
@@ -88,12 +88,13 @@ Kimlik doğrulama, yetki, belirteçler, hız sınırları, kişisel veri envante
 | [#168](https://github.com/Smart-Office-AOS/smart-office-aos/issues/168) | H9-4 OpenAPI | Teslim edildi; CI yeşil ([PR #177](https://github.com/Smart-Office-AOS/smart-office-aos/pull/177)) |
 | [#169](https://github.com/Smart-Office-AOS/smart-office-aos/issues/169) | H9-5 Veri sözlüğü | Teslim edildi |
 | [#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170) | H9-6 Kullanıcı kılavuzu | Teslim edildi; 17 ekran görüntüsü sentetik veriyle eklendi. Okuma denemesi ekipte |
-| [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Belge teslim edildi, `deepmerge-ts` uyarısı kapatıldı; otomatik tarama 16 bileşenden 12'sini okudu, 1 bulgu düzeltildi, 1 bulgu sınırlandı, 5 bulgu ekip kararında; kalan 4 bileşen `medium` düzeyde tarandı: 9 düşük bulgu, 2'si düzeltildi, 1'i sınırlandı, kalanı ekip kararında ([#180](https://github.com/Smart-Office-AOS/smart-office-aos/issues/180)) |
+| [#171](https://github.com/Smart-Office-AOS/smart-office-aos/issues/171) | H9-7 Güvenlik ve gizlilik | Tamamlandı. Tarama bulgularının takibi #180'de |
+| [#180](https://github.com/Smart-Office-AOS/smart-office-aos/issues/180) | Güvenlik taraması sonrası | Bulguların düzeltmeleri [PR #181](https://github.com/Smart-Office-AOS/smart-office-aos/pull/181)'de; F3 ve F6/M1 gerekçesiyle ertelendi (§5). Üretim SMTP sağlayıcısının TLS denemesi bulut kurulumuna bağlı, ekip yapar |
 | [#172](https://github.com/Smart-Office-AOS/smart-office-aos/issues/172) | H9-8 Hafta 8 bulguları | Tamamlandı. Üç madde düzeltildi; rapor özetindeki ziyaret sayımı veritabanına taşındı, önce/sonra ölçümü [Hafta 9 iyileştirmeleri §3](test/hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi) |
-| [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Karar başına öneri belgesi hazır ([Karar önerileri](karar-onerileri.md)); kararlar ve danışman görüşü ekipte |
+| [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) | H9-9 Ekip kararları | Öneriler SRS §9 ve API sözleşmesi §23'e işlendi; PR #181'in onayı önerilerin kabulüdür. Performans hedefi konmadı, gerekçesi SRS §9 madde 7'de. K23, K24 ve KVKK/İSG metinlerinin hukuki uygunluğu için danışman görüşü bekliyor |
 | [#174](https://github.com/Smart-Office-AOS/smart-office-aos/issues/174) | H9-10 Demo ve sunum | Senaryo ve sunum taslağı hazır ([demo belgesi §5](demo/final/README.md#5-sunum-taslağı)); yer tutucuların doldurulması, prova ve sunum ekipte |
-| [#175](https://github.com/Smart-Office-AOS/smart-office-aos/issues/175) | H9-11 Final raporu | Bu taslak |
-| [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) | Yapılmamış ekranlar | Menüden kaldırıldı; ekranların yapılıp yapılmayacağı ekip kararı. Telefondaki iki görünüm bulgusu (acil durum geçmişi, kesilen sekme adları) düzeltildi |
+| [#175](https://github.com/Smart-Office-AOS/smart-office-aos/issues/175) | H9-11 Final raporu | Bu taslak. [Test planı](test/test-plani.md) eklendi; ekip katkıları (§8) ekipte |
+| [#176](https://github.com/Smart-Office-AOS/smart-office-aos/issues/176) | Yapılmamış ekranlar | Ekranlar yapılmadı, teslim sonrasına bırakıldı (özellik dondurması); menüden kaldırıldılar. Telefondaki iki görünüm bulgusu (acil durum geçmişi, kesilen sekme adları) düzeltildi |
 
 ## 8. Ekip katkıları
 

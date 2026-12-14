@@ -144,7 +144,7 @@ Depoda hazır olanlar:
 - Kurulum ve işletim: [Kurulum rehberi](docs/kurulum.md) (üretim kurulumu §6) · [Yedekleme](docs/yedekleme.md)
 - Güvenlik ve gizlilik: [Güvenlik ve gizlilik](docs/guvenlik-ve-gizlilik.md) (kişisel veri, saklama, KVKK talepleri, OWASP gözden geçirmesi, `npm audit`)
 - Teslim: [Final demo senaryosu](docs/demo/final/README.md) (taslak, prova bekliyor) · [Final sunumu](https://claude.ai/artifact/4oyZPXq3o51nZAAtQ6ksUb) (taslak, ekip dolduracak) · [Final raporu](docs/final-raporu.md) (taslak) · [Ekip onayı bekleyen kararlar için öneriler](docs/karar-onerileri.md)
-- Test: [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
+- Test: [Test planı](docs/test/test-plani.md) · [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
 
 ## Tasarım ve UI/UX
 

@@ -1,8 +1,8 @@
 # Ekip onayı bekleyen kararlar: öneriler (H9-9)
 
-**Issue:** [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) · **Durum:** taslak, ekip kararı bekliyor
+**Issue:** [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) · **Durum:** öneriler PR #181 ile ekip incelemesine sunuldu; PR'ın onaylanması bu önerilerin ve §4'teki kural değişikliklerinin kabulü sayılır. K23, K24 ve KVKK/İSG metinlerinin hukuki uygunluğu danışman görüşü bekliyor
 
-Bu belge karar vermez. [API sözleşmesi §23](api/api-sozlesmesi.md#23-kararlar) içinde "ekip onayı bekliyor" olan K8–K24 kararları için uygulamadaki hâli, bunu gösteren testi, bir öneriyi ve kararın değişmesi durumunda gereken işi bir arada verir. Kararı ekip verir; onaylanan ya da değiştirilen kararlar [SRS §9](srs/srs.md#9-açık-maddeler) ve API sözleşmesi §23'e ekip tarafından işlenir. Değişen her karar için ayrı bir issue açılması #173'ün kapsamındadır.
+Bu belge karar vermez. [API sözleşmesi §23](api/api-sozlesmesi.md#23-kararlar) içinde "ekip onayı bekliyor" olan K8–K24 kararları için uygulamadaki hâli, bunu gösteren testi, bir öneriyi ve kararın değişmesi durumunda gereken işi bir arada verir. Kararı ekip verir. Öneriler [SRS §9](srs/srs.md#9-açık-maddeler) ve API sözleşmesi §23'e "PR #181 incelemesiyle kabul edildi" olarak işlendi; PR'ı inceleyen ekip bir öneriye katılmıyorsa PR'da belirtir ve o satır değiştirilir. Değişen her karar için ayrı bir issue açılması #173'ün kapsamındadır.
 
 "Değişiklik maliyeti" sütunu üç düzey kullanır:
 
@@ -81,8 +81,8 @@ Kalan dört bileşenin `medium` taraması 9 bulgu daha doğruladı (M1–M9, hep
 
 ## 5. Ekibin yapacakları
 
-- [ ] K8–K24 için karar: onay ya da değişiklik. Değişen her karar için ayrı issue
-- [ ] K23, K24, KVKK aydınlatma metni ve İSG bilgilendirmesi için yetkili danışman görüşü
-- [ ] Performans hedefi ya da hedef konmama gerekçesi
-- [ ] Güvenlik taraması bulguları F1, F2, F3, F5, F6 (M1 dahil), M2–M4 ve M9 (KVKK silme kapsamı), M5'in kalan kısmı ve M6 için karar (§4)
-- [ ] SRS §9 ve API sözleşmesi §23'teki "ekip onayı bekliyor" ifadelerinin güncellenmesi
+- [ ] K8–K24 için karar: PR #181'in incelenip onaylanması (onay, önerilerin kabulüdür). Değişen her karar için ayrı issue
+- [ ] K23, K24, KVKK aydınlatma metni ve İSG bilgilendirmesi için yetkili danışman görüşü (bekliyor; danışman gerekir)
+- [x] Performans hedefi konmama gerekçesi SRS §9 madde 7'ye §3'teki taslakla yazıldı (PR #181)
+- [x] Güvenlik taraması bulguları için öneriler uygulandı ya da gerekçesiyle ertelendi (§4; F3 belirteç reddi ve F6 şema/iPhone nedeniyle ertelendi)
+- [x] SRS §9 ve API sözleşmesi §23'teki "ekip onayı bekliyor" ifadeleri güncellendi (PR #181)
