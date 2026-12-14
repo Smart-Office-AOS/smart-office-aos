@@ -196,6 +196,16 @@ Bu dört alan iki taramayla daha okundu:
 
 İlk taramanın diğer bileşenlerinde not edilen 29 takip yeri bu taramaların kapsamında değildi; hâlâ incelenmedi.
 
+`medium` taramada incelenmeyen 5 yer sonradan elle okundu (14.12.2026, otomatik tarama değildir; doğrulayıcı paneli yoktur):
+
+| Yer | Sonuç |
+|---|---|
+| Ziyaret ayrıntısı, tarama geçmişi | Tarama cihazının IP adresi ev sahibine ve departman yöneticisine de dönüyordu. **Düzeltildi:** yalnızca ADMIN ve resepsiyona döner (`visitAccess.int.test.js`) |
+| Kargo teslimi | Elle girilen teslim zamanı geliş zamanından önce olabiliyordu. **Düzeltildi:** `400 DELIVERY_BEFORE_ARRIVAL` (`parcels.int.test.js`) |
+| Üretim Docker Compose, arayüz portu | Port bütün ağ arayüzlerinde açılır; [kurulum rehberi §6](kurulum.md) güvenlik duvarıyla kapatılmasını zaten söylüyor. Değişiklik yok |
+| Resepsiyon manuel işlem | Gerekçenin ve davetsiz kayıt alanlarının üst uzunluğu yoktu. **Düzeltildi:** gerekçe en fazla 500 karakter; davetsiz kayıt alanları davet formuyla aynı sınırlarda |
+| Devam kaydı, konum doğruluğu | Doğruluk değeri istemciden gelir; F6 ve M1 ile aynı konu |
+
 İlk taramada doğrulanan 7 bulgu (1 orta, 6 düşük):
 
 | No | Bulgu | Önem | Durum |

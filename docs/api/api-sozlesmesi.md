@@ -167,6 +167,7 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `PARCEL_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `RESERVATION_NOT_FOUND` | 404 | Kayıt yok ya da kullanıcının kapsamında değil (başkasının rezervasyonu da 404) |
 | `INVALID_RECIPIENT` | 400 | Kargo alıcısı yok ya da aktif değil |
 | `FUTURE_ARRIVAL`, `FUTURE_DELIVERY` | 400 | Geliş / teslim zamanı ileri tarihli |
+| `DELIVERY_BEFORE_ARRIVAL` | 400 | Elle girilen teslim zamanı kargonun geliş zamanından önce |
 | `PARCEL_NOT_WAITING` | 409 | Kargo artık beklemede değil (teslim, iade ya da iptal edilmiş) |
 | `RESOURCE_NAME_TAKEN` | 409 | Aynı adla oda/masa var |
 | `RESOURCE_UNAVAILABLE` | 409 | Oda/masa bakımda ya da kullanım dışı; rezervasyon alınmaz (K15) |
@@ -456,7 +457,7 @@ Yanıt `200`: sayfalı liste, `scheduledStart`'a göre yeniden eskiye.
 
 ### 6.6 `GET /visits/:id` — detay
 
-Yanıt `200 { "data": … }`. Ziyaret nesnesine ek olarak `qrTokens[]` döner: her token için `type`, `status` (`ACTIVE`, `USED`, `REVOKED`, `EXPIRED`), `validFrom`, `validUntil`, `usedAt`, `revokedAt` ve `scanLogs[]` (tarama geçmişi: `scanType`, `result`, `reason`, `scannedById`, `createdAt`). QR değeri ya da sırrı dönmez.
+Yanıt `200 { "data": … }`. Ziyaret nesnesine ek olarak `qrTokens[]` döner: her token için `type`, `status` (`ACTIVE`, `USED`, `REVOKED`, `EXPIRED`), `validFrom`, `validUntil`, `usedAt`, `revokedAt` ve `scanLogs[]` (tarama geçmişi: `scanType`, `result`, `reason`, `scannedById`, `ipAddress`, `createdAt`). `ipAddress` yalnızca `ADMIN` ve `RECEPTION` için doludur, ev sahibi ve departman yöneticisi için `null` döner. QR değeri ya da sırrı dönmez.
 
 ### 6.7 `POST /visits/:id/cancel`
 
@@ -516,7 +517,7 @@ QR'sız ya da QR'ı reddedilen ziyaretçi için gerekçeli giriş/çıkış.
 
 İstek: `{ "visitId": "<uuid>", "action": "CHECK_IN", "reason": "Telefonu kapalı, kimlik kontrol edildi" }`
 
-- `reason` en az 10 karakter (boşluklar sayılmaz); yoksa `400`.
+- `reason` en az 10, en fazla 500 karakter (baştaki ve sondaki boşluklar sayılmaz); yoksa `400`.
 - Ziyaret aynı durum makinesine uyar (`409 INVALID_STATE`). Olmayan ziyaret: `404 VISIT_NOT_FOUND`.
 - İşlem, gerekçe ve işlemi yapanla birlikte **audit log'a (`MANUAL_OVERRIDE`) ve tarama geçmişine** (`result: MANUAL_OVERRIDE`) yazılır.
 - Resepsiyon, ziyaretçinin kimliğini kontrol ettikten sonra bu işlemi yapar; ekran bunu hatırlatır.

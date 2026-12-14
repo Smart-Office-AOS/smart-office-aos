@@ -608,6 +608,15 @@ async function getVisitById(visitId, viewer) {
     );
   }
 
+  // Tarama geçmişindeki IP adresi (resepsiyon ya da kiosk cihazı) yalnızca ADMIN ve resepsiyona
+  // gösterilir; ev sahibi ve departman yöneticisi için boş döner (elle inceleme, veri en azlığı).
+  const roles = viewer?.roles || [];
+  if (!roles.includes('ADMIN') && !roles.includes('RECEPTION')) {
+    for (const token of visit.qrTokens ?? []) {
+      for (const log of token.scanLogs ?? []) log.ipAddress = null;
+    }
+  }
+
   return visit;
 }
 

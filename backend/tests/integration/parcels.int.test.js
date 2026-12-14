@@ -143,4 +143,21 @@ describe('Kargo API (#118)', () => {
       errorSpy.mockRestore();
     }
   });
+
+  test('teslim zamanı geliş zamanından önce olamaz (elle inceleme)', async () => {
+    const arrivedAt = new Date(Date.now() - 60 * 60 * 1000);
+    const { body } = await register({ arrivedAt: arrivedAt.toISOString() });
+    const early = await request(app)
+      .post(`/api/parcels/${body.data.id}/deliver`)
+      .set(authHeaders(reception))
+      .send({ deliveredToName: 'Alıcı', deliveredAt: new Date(arrivedAt.getTime() - 60 * 1000).toISOString() });
+    expect(early.status).toBe(400);
+    expect(early.body.code).toBe('DELIVERY_BEFORE_ARRIVAL');
+
+    const ok = await request(app)
+      .post(`/api/parcels/${body.data.id}/deliver`)
+      .set(authHeaders(reception))
+      .send({ deliveredToName: 'Alıcı', deliveredAt: new Date(arrivedAt.getTime() + 60 * 1000).toISOString() });
+    expect(ok.status).toBe(200);
+  });
 });

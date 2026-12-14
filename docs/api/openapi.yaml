@@ -3638,7 +3638,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-      x-error-codes: [ PARCEL_NOT_WAITING, VALIDATION_ERROR ]
+      x-error-codes: [ DELIVERY_BEFORE_ARRIVAL, PARCEL_NOT_WAITING, VALIDATION_ERROR ]
   /parcels/{id}/return:
     post:
       tags: [ parcels ]

@@ -239,4 +239,21 @@ describe('Ziyaret yetkileri ve yeniden gönderme, gerçek veritabanı', () => {
     const list = await request(app).get('/api/visits').set(auth(manager, ['DEPT_MANAGER']));
     expect(list.body.data.map((item) => item.id)).toEqual([res.body.data.id]);
   });
+
+  test('tarama geçmişindeki IP adresi ev sahibine boş, resepsiyona dolu döner (elle inceleme)', async () => {
+    const visit = await createVisitAsHost();
+    const token = await prisma.qrToken.findFirst({ where: { visitId: visit.id, type: 'CHECK_IN' } });
+    await prisma.qrScanLog.create({
+      data: { qrTokenId: token.id, scannedById: receptionist.id, scanType: 'CHECK_IN', result: 'SUCCESS', ipAddress: '10.0.0.7' },
+    });
+    const logsOf = (res) => res.body.data.qrTokens.flatMap((item) => item.scanLogs);
+
+    const asHost = await request(app).get(`/api/visits/${visit.id}`).set(auth(host, ['EMPLOYEE']));
+    expect(asHost.status).toBe(200);
+    expect(logsOf(asHost)).toHaveLength(1);
+    expect(logsOf(asHost)[0].ipAddress).toBeNull();
+
+    const asReception = await request(app).get(`/api/visits/${visit.id}`).set(auth(receptionist, ['RECEPTION']));
+    expect(logsOf(asReception)[0].ipAddress).toBe('10.0.0.7');
+  });
 });

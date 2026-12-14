@@ -29,17 +29,18 @@ const manualSchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(10, 'Reason must be at least 10 characters'),
+    .min(10, 'Reason must be at least 10 characters')
+    .max(500, 'Reason must be at most 500 characters'),
 });
 
 // Walk-in visit validation
 const walkInSchema = z.object({
-  visitorName: z.string().trim().min(1, 'Visitor name is required'),
-  visitorEmail: z.string().trim().email().optional(),
-  visitorPhone: z.string().trim().optional(),
-  visitorCompany: z.string().trim().optional(),
+  visitorName: z.string().trim().min(1, 'Visitor name is required').max(100),
+  visitorEmail: z.string().trim().email().max(255).optional(),
+  visitorPhone: z.string().trim().max(30).optional(),
+  visitorCompany: z.string().trim().max(150).optional(),
   hostId: z.string().trim().uuid('Host ID must be a valid UUID'),
-  purpose: z.string().trim().min(1, 'Purpose is required'),
+  purpose: z.string().trim().min(1, 'Purpose is required').max(500),
   immediateCheckIn: z.boolean().optional().default(false),
 });
 
