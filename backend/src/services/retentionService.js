@@ -32,9 +32,39 @@ async function anonymizeVisitor(tx, visitorId, now = new Date()) {
   return result.count === 1;
 }
 
+// KVKK silme talebi için aynı kişiye ait ziyaretçi kayıtları (güvenlik taraması M2). Her davet ve
+// davetsiz kayıt yeni bir ziyaretçi satırı açtığı için aynı kişi birden çok satırda olabilir. Seçilen
+// kayıtla aynı e-postayı (büyük-küçük harf farkı gözetmeden) ya da aynı telefonu taşıyan, henüz
+// anonimleşmemiş kayıtlar döner; seçilen kayıt her zaman listededir.
+async function findMatchingVisitorIds(tx, visitorId) {
+  const visitor = await tx.visitor.findUnique({
+    where: { id: visitorId },
+    select: { id: true, email: true, phone: true },
+  });
+  if (!visitor) return [];
+
+  const email = visitor.email?.trim();
+  const phone = visitor.phone?.trim();
+  const or = [];
+  if (email) or.push({ email: { equals: email, mode: 'insensitive' } });
+  if (phone) or.push({ phone });
+  if (or.length === 0) return [visitor.id];
+
+  const matches = await tx.visitor.findMany({
+    where: { anonymizedAt: null, OR: or },
+    select: { id: true },
+  });
+  return [...new Set([visitor.id, ...matches.map((match) => match.id)])];
+}
+
+// Zorunlu serbest metin alanlarına silmede yazılan değer.
+const ERASED_TEXT = 'Silindi (KVKK talebi)';
+
 // KVKK silme talebi (#144): pasif çalışan hesabını anonimleştirir. Hesap önce pasife alınmış olmalıdır
 // (son ADMIN ve departman yöneticiliği kuralları o adımda işler). Devam, izin ve rezervasyon kayıtları
 // kalır, ama artık kimseyle eşleşmez. Oturumlar, hesap bağlantıları, bildirimler ve giriş denemeleri silinir.
+// Kayıtlardaki serbest metin alanları (izin açıklaması, rezervasyon başlığı, kargo notu gibi) ad ve
+// ayrıntı taşıyabildiği için boşaltılır (güvenlik taraması M9); tarih, süre ve durum alanları kalır.
 async function anonymizeUser(tx, userId) {
   const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true, email: true } });
   if (!user) return false;
@@ -51,6 +81,24 @@ async function anonymizeUser(tx, userId) {
       passwordHash: `!anonim-${crypto.randomBytes(16).toString('hex')}`,
     },
   });
+
+  await tx.leaveRequest.updateMany({ where: { userId }, data: { description: null, decisionNote: null } });
+  await tx.reservation.updateMany({ where: { userId }, data: { title: null, cancelReason: null } });
+  await tx.attendanceRecord.updateMany({ where: { userId }, data: { reviewNote: null } });
+  await tx.attendanceCorrection.updateMany({
+    where: { requesterId: userId },
+    data: { reason: ERASED_TEXT, decisionNote: null },
+  });
+  await tx.parcel.updateMany({
+    where: { recipientId: userId },
+    data: { description: null, note: null, trackingNumber: null },
+  });
+  // Teslim edilmiş kargoda teslim alan kişi zorunludur (veritabanı kısıtı); ad yerine işaret yazılır.
+  await tx.parcel.updateMany({
+    where: { recipientId: userId, deliveredToName: { not: null } },
+    data: { deliveredToName: ERASED_TEXT },
+  });
+  await tx.dataRequest.updateMany({ where: { userId }, data: { description: ERASED_TEXT } });
 
   await tx.session.deleteMany({ where: { userId } });
   await tx.accountToken.deleteMany({ where: { userId } });
@@ -152,6 +200,8 @@ async function applyRetention({ now = new Date(), days = RETENTION_DAYS } = {}) 
 }
 
 module.exports = {
+  ERASED_TEXT,
+  findMatchingVisitorIds,
   ANONYMOUS_NAME,
   OPEN_VISIT_STATUSES,
   anonymizeVisitor,

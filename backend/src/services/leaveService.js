@@ -117,7 +117,9 @@ async function create(user, { type, startDate, endDate, description }, now = new
   notificationService.notifyLater(approvers, {
     type: notificationService.NOTIFICATION_TYPES.LEAVE_REQUESTED,
     title: 'Yeni izin talebi',
-    body: `${leave.user.firstName} ${leave.user.lastName}: ${LEAVE_TYPE_LABELS[type]}, ${startDate} – ${endDate}`,
+    // Ad ve izin türü yazılmaz (güvenlik taraması M4): bildirim çalışanın KVKK silmesinde
+    // anonimleşmez ve izin türü sağlık bilgisi olabilir. Ayrıntı onay ekranındadır.
+    body: `Onayınızı bekleyen bir izin talebi var: ${startDate} – ${endDate}.`,
     link: approvalsLink,
   });
 

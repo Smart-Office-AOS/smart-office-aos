@@ -341,7 +341,8 @@ async function requestCorrection(user, recordId, { checkInAt, checkOutAt, reason
   notificationService.notifyLater(approvers, {
     type: notificationService.NOTIFICATION_TYPES.CORRECTION_REQUESTED,
     title: 'Yeni devam düzeltme talebi',
-    body: `${correction.requester.firstName} ${correction.requester.lastName} bir devam kaydı için düzeltme istedi.`,
+    // Ad yazılmaz (güvenlik taraması M4); ayrıntı onay ekranındadır.
+    body: 'Onayınızı bekleyen bir devam düzeltme talebi var.',
     link: approvalsLink,
   });
 

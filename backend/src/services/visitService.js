@@ -147,13 +147,23 @@ function safeNotify(send) {
   }
 }
 
+const ISTANBUL_TIME = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'Europe/Istanbul',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+// Bildirim metinlerine ziyaretçinin adı yazılmaz (güvenlik taraması M3): bildirim KVKK silmesinde
+// anonimleşmez ve ev sahibinin erişim dökümüne girer. Ad, bağlantıdaki ziyaret kaydında görünür ve
+// silmede orada anonimleşir.
 // Ev sahibine bildirim (iş işleminden sonra, arka planda; NTF-04)
 function notifyHostCheckedIn(visit) {
   if (!visit?.hostId) return;
+  const time = visit.scheduledStart ? ISTANBUL_TIME.format(new Date(visit.scheduledStart)) : null;
   safeNotify(() => notificationService.notifyLater(visit.hostId, {
     type: notificationService.NOTIFICATION_TYPES.VISITOR_CHECKED_IN,
     title: 'Ziyaretçiniz geldi',
-    body: `${visit.visitor?.fullName ?? 'Ziyaretçiniz'} giriş yaptı.`,
+    body: time ? `Saat ${time} için davet ettiğiniz ziyaretçi giriş yaptı.` : 'Ziyaretçiniz giriş yaptı.',
     link: '/portal/invitations',
   }));
 }
@@ -165,8 +175,8 @@ function notifyHostWalkIn(visit) {
     title: 'Davetsiz ziyaretçiniz var',
     body:
       visit.status === 'CHECKED_IN'
-        ? `${visit.visitor?.fullName ?? 'Bir ziyaretçi'} sizi ziyarete geldi ve içeri alındı.`
-        : `${visit.visitor?.fullName ?? 'Bir ziyaretçi'} sizi ziyarete geldi, resepsiyonda bekliyor.`,
+        ? 'Bir ziyaretçi sizi ziyarete geldi ve içeri alındı.'
+        : 'Bir ziyaretçi sizi ziyarete geldi, resepsiyonda bekliyor.',
     link: '/portal/invitations',
   }));
 }

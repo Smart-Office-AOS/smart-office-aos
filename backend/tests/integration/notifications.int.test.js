@@ -97,7 +97,9 @@ describe('Bildirimler (#103)', () => {
     const notes = await prisma.notification.findMany({ where: { userId: alice.id } });
     expect(notes).toHaveLength(1);
     expect(notes[0]).toMatchObject({ type: 'VISITOR_CHECKED_IN', title: 'Ziyaretçiniz geldi' });
-    expect(notes[0].body).toContain('Deniz Ziyaretçi');
+    // Ziyaretçinin adı bildirime yazılmaz (güvenlik taraması M3).
+    expect(notes[0].body).not.toContain('Deniz Ziyaretçi');
+    expect(notes[0].body).toMatch(/^Saat \d{2}:\d{2} için davet ettiğiniz ziyaretçi giriş yaptı\.$/);
   });
 
   test('bildirim yazılamasa da giriş işlemi başarılı olur (NTF-04)', async () => {

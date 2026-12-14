@@ -363,16 +363,24 @@ async function decide(actor, id, { decision, note }, now = new Date()) {
     }
 
     let anonymized = false;
+    let anonymizedVisitorRecords;
 
     if (decision === 'APPROVED' && row.type === 'ERASURE') {
       if (row.subjectType === 'VISITOR') {
+        // Aynı kişinin bütün ziyaretçi kayıtları (aynı e-posta ya da telefon) birlikte anonimleşir
+        // (güvenlik taraması M2). Herhangi birinin açık ziyareti varsa hiçbiri anonimleşmez.
+        const visitorIds = await retentionService.findMatchingVisitorIds(tx, row.visitorId);
         const openVisits = await tx.visit.count({
-          where: { visitorId: row.visitorId, status: { in: retentionService.OPEN_VISIT_STATUSES } },
+          where: { visitorId: { in: visitorIds }, status: { in: retentionService.OPEN_VISIT_STATUSES } },
         });
         if (openVisits > 0) {
           throw httpError(409, 'VISITOR_HAS_OPEN_VISIT', 'Ziyaretçinin planlı ya da süren ziyareti var; önce ziyaret kapanmalı.');
         }
-        anonymized = await retentionService.anonymizeVisitor(tx, row.visitorId, now);
+        anonymizedVisitorRecords = 0;
+        for (const visitorId of visitorIds) {
+          if (await retentionService.anonymizeVisitor(tx, visitorId, now)) anonymizedVisitorRecords += 1;
+        }
+        anonymized = anonymizedVisitorRecords > 0;
       } else {
         const subject = await tx.user.findUnique({ where: { id: row.userId }, select: { status: true } });
         if (subject?.status === 'ACTIVE') {
@@ -397,7 +405,14 @@ async function decide(actor, id, { decision, note }, now = new Date()) {
       action: AUDIT_ACTIONS.DATA_REQUEST_DECIDED,
       entityType: ENTITY_TYPES.DATA_REQUEST,
       entityId: id,
-      metadata: { type: row.type, subjectType: row.subjectType, decision, anonymized, exported: withExport },
+      metadata: {
+        type: row.type,
+        subjectType: row.subjectType,
+        decision,
+        anonymized,
+        exported: withExport,
+        ...(anonymizedVisitorRecords !== undefined ? { anonymizedVisitorRecords } : {}),
+      },
     });
 
     const updated = await tx.dataRequest.findUnique({ where: { id }, include: requestInclude });

@@ -146,7 +146,8 @@ async function createWalkIn(input, kiosk) {
     notificationService.notifyLater(created.host.id, {
       type: notificationService.NOTIFICATION_TYPES.WALK_IN_ARRIVED,
       title: 'Davetsiz ziyaretçiniz var',
-      body: `${created.visitor.fullName} kiosk'tan kayıt oldu, resepsiyonda bekliyor.`,
+      // Ad yazılmaz (güvenlik taraması M3); ziyaret kaydında görünür.
+      body: "Bir ziyaretçi kiosk'tan kayıt oldu, resepsiyonda bekliyor.",
       link: '/portal/invitations',
     });
   } catch (error) {

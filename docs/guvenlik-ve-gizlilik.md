@@ -117,7 +117,7 @@ Kurallar [API sözleşmesi §18](api/api-sozlesmesi.md#18-kvkk-veri-talepleri) b
 - Çalışan yalnızca kendisi için talep açar. Ziyaretçi adına talebi resepsiyon ya da ADMIN, kimliği doğruladıktan sonra açar. Kimlik doğrulamasının nasıl yapılacağı uygulamanın dışında, kurum prosedürüdür.
 - Türler: erişim, düzeltme, silme. Karar yalnızca ADMIN'dedir. Son tarih talepten 30 gün sonradır; geciken talepler listede işaretlenir.
 - **Erişim:** onayda kişinin verisi JSON olarak indirilir. Dökümde parola ya da belirteç özeti ve başka kişilerin verisi yoktur; istisna, kişiye gelen bildirim metinlerinde geçen adlardır (§14). Her indirme denetime yazılır.
-- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaret, devam, izin kayıtları ve denetim izi kalır; anonimleşen kayıt artık kimseyle eşleşmez. Silmenin kapsamına girmeyen kayıtlar §14'tedir.
+- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaretçi silmesi aynı e-postayı ya da telefonu taşıyan bütün ziyaretçi kayıtlarını birlikte anonimleştirir. Çalışan silmesinde kişinin kendi kayıtlarındaki serbest metin alanları (izin açıklaması, rezervasyon başlığı, kargo notu, düzeltme gerekçesi, talep açıklaması) boşaltılır. Ziyaret, devam, izin kayıtları ve denetim izi kalır; anonimleşen kayıt artık kimseyle eşleşmez. Bildirim metinlerine kişi adı ve izin türü yazılmaz. Kalan sınırlar §14'tedir.
 - **Düzeltme:** onaydan sonra ilgili ekrandan elle yapılır; uygulama kaydı kendisi değiştirmez.
 - Ziyaretçi aramasında anonimleşmiş kayıtlar gelmez, e-posta maskeli gösterilir.
 
@@ -213,14 +213,14 @@ Bu dört alan iki taramayla daha okundu:
 | No | Bulgu | Durum |
 |---|---|---|
 | M1 | Devam kaydında kiosk kodu kişiye bağlı değil ve konum istemciden gelir (F6 ile aynı konu) | Ekip kararı (F6 ile birlikte) |
-| M2 | Ziyaretçi silme talebi yalnızca seçilen ziyaretçi kaydını anonimleştirir; aynı kişinin diğer ziyaretlerindeki kayıtlar kalır | Ekip kararı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
-| M3 | Ziyaretçi silindikten sonra adı ev sahibinin bildirimlerinde ve ev sahibinin erişim dökümünde kalır | Ekip kararı (M2 ile birlikte) |
-| M4 | Çalışan silindikten sonra adı ve izin türü başkalarına giden bildirimlerde kalır | Ekip kararı (M2 ile birlikte) |
+| M2 | Ziyaretçi silme talebi yalnızca seçilen ziyaretçi kaydını anonimleştirir; aynı kişinin diğer ziyaretlerindeki kayıtlar kalır | **Düzeltildi:** aynı e-postayı ya da telefonu taşıyan kayıtlar birlikte anonimleşir; birinin açık ziyareti varsa hiçbiri anonimleşmez. `dataRequests.int.test.js` |
+| M3 | Ziyaretçi silindikten sonra adı ev sahibinin bildirimlerinde ve ev sahibinin erişim dökümünde kalır | **Düzeltildi:** ev sahibine giden bildirimlere ziyaretçi adı yazılmaz (ziyaret saati yazılır). `notifications.int.test.js` |
+| M4 | Çalışan silindikten sonra adı ve izin türü başkalarına giden bildirimlerde kalır | **Düzeltildi:** onaycılara giden izin ve devam düzeltme bildirimlerine ad ve izin türü yazılmaz |
 | M5 | Davet oluşturma ve yeniden gönderme sınırsızdı; her istek dış bir adrese e-posta gönderir | **Sınırlandı:** kullanıcı başına 15 dakikada 30 istek (`INVITATION_RATE_LIMIT`), `visitInvitationRateLimit.test.js`. Ayrıca bir davet en fazla 5 kez yeniden gönderilir (`INVITATION_MAX_RESENDS`) ve ev sahibi başına son 24 saatte en fazla 100 davet oluşturulur (`INVITATION_DAILY_LIMIT`), `abuseLimits.int.test.js` |
 | M6 | Bir çalışanın açabileceği etkin rezervasyon sayısına üst sınır yok | **Düzeltildi:** kullanıcı başına en fazla 10 etkin, bitmemiş rezervasyon (`RESERVATION_MAX_ACTIVE_PER_USER`), `abuseLimits.int.test.js` |
 | M7 | Aynı kişi ve türde iki KVKK talebi aynı anda gelirse ikisi de açılabiliyordu | **Düzeltildi:** denetim ve kayıt aynı serializable işlemde, `dataRequests.int.test.js` (5 eşzamanlı istekten düzeltmeden önce 5'i, sonra 1'i açıldı) |
 | M8 | Yedekleme betikleri veritabanı parolasını komut satırında geçiriyordu (aynı makinedeki kullanıcılar `ps` ile görebilir) | **Düzeltildi:** parola `PGPASSWORD` ile verilir, `compare-db.js` adresleri ortam değişkeninden okur. Parola isteyen bir PostgreSQL ve Docker Compose ile denendi ([Yedekleme §5.6](yedekleme.md#56-parolanın-komut-satırından-çıkarılması)) |
-| M9 | Çalışan silindikten sonra kendi kayıtlarındaki serbest metin alanlarında (izin açıklaması, kargo notu, rezervasyon başlığı gibi) adı ve ayrıntıları kalabilir | Ekip kararı (M2 ile birlikte) |
+| M9 | Çalışan silindikten sonra kendi kayıtlarındaki serbest metin alanlarında (izin açıklaması, kargo notu, rezervasyon başlığı gibi) adı ve ayrıntıları kalabilir | **Düzeltildi:** çalışan silmesinde kendi kayıtlarındaki serbest metin alanları boşaltılır. `erasureFreeText.int.test.js` |
 
 Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporları depoya eklenmedi.
 
@@ -237,6 +237,6 @@ Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış tes
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
 - **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
 - **Otomatik tarama:** Claude Security taramaları uygulama kodunun bütün bileşenlerini `medium` düzeyde okudu (ilki 12, sonuncusu kalan 4 bileşeni). Açık kalan bulgular ve incelenmemiş takip notları §13'tedir.
-- **KVKK silmenin kapsamı:** silme onayı yalnızca seçilen ziyaretçi ya da çalışan kaydını anonimleştirir. Aynı ziyaretçinin diğer ziyaretlerindeki kayıtlar, başka kullanıcılara giden bildirim metinleri ve kişinin kendi kayıtlarındaki serbest metin alanları kalır (§13, M2–M4 ve M9). Ev sahibinin erişim dökümü, ziyaretçi adını içeren bildirim metinlerini de içerir. Kapsamın genişletilmesi ekip ve danışman kararıdır ([Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları)); o zamana kadar aynı ziyaretçinin diğer kayıtları için ayrı silme talebi açılabilir. Bildirim metinleri ve serbest metin alanları için uygulamada bir araç yoktur.
+- **KVKK silmenin kapsamı:** ziyaretçi kayıtları e-posta ya da telefonla eşleştirilir; ikisi de farklı girilmiş bir kayıt (örneğin yalnızca adı aynı olan) eşleşmez, onun için ayrı silme talebi açılır. Bildirimlere ad yazılmaması bu değişiklikten sonra oluşan bildirimler için geçerlidir; daha önce oluşmuş bildirimler okunduktan 180 gün sonra saklama işiyle silinir. Ziyaret amacı gibi başkalarının yazdığı serbest metinlerde geçen adlar temizlenmez. Kapsamın hukuken yeterliliği K24 ile birlikte danışmana sorulmalıdır ([Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları)).
 - **Dışa aktarma sırası bellekte:** "aynı anda tek dışa aktarma" kuralı, hız sınırları gibi her backend kopyasında ayrı tutulur.
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.

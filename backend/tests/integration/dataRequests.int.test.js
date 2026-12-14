@@ -230,3 +230,50 @@ test('Aynı kişi ve türde eşzamanlı iki talepten yalnızca biri açılmalı 
   const createdId = results.find((r) => r.status === 201).body.data.id;
   expect(await prisma.auditLog.count({ where: { entityId: createdId, action: 'DATA_REQUEST_CREATED' } })).toBe(1);
 });
+
+test('Ziyaretçi silmesi aynı e-posta ya da telefonla açılmış öteki kayıtları da anonimleştirmeli (güvenlik taraması M2)', async () => {
+  const visitor = await createVisitor();
+  const sameEmail = await prisma.visitor.create({
+    data: { fullName: 'Deneme Ziyaretçi', email: 'INT-KVKK-ZIYARETCI@example.com', company: 'Örnek Ltd.' },
+  });
+  const samePhone = await prisma.visitor.create({
+    data: { fullName: 'D. Ziyaretçi', email: 'baska-adres@example.com', phone: '05551112233' },
+  });
+  const stranger = await prisma.visitor.create({
+    data: { fullName: 'Başka Kişi', email: 'baska-kisi@example.com', phone: '05559998877' },
+  });
+
+  // Eşleşen kayıtlardan birinin planlı ziyareti varken silme yapılmaz; hiçbiri anonimleşmez.
+  const planned = await prisma.visit.create({
+    data: {
+      visitorId: samePhone.id,
+      hostId: employee.id,
+      purpose: 'Planlı',
+      scheduledStart: new Date(Date.now() + DAY),
+      scheduledEnd: new Date(Date.now() + DAY + 60 * 60 * 1000),
+      status: 'PLANNED',
+    },
+  });
+  const created = await api(reception).post('/', {
+    type: 'ERASURE', subjectType: 'VISITOR', visitorId: visitor.id, description: 'Ziyaretçi bütün kayıtlarının silinmesini istiyor.',
+  });
+  const id = created.body.data.id;
+  const blocked = await api(admin).post(`/${id}/decide`, { decision: 'APPROVED' });
+  expect(blocked.status).toBe(409);
+  expect(blocked.body.code).toBe('VISITOR_HAS_OPEN_VISIT');
+  expect(await prisma.visitor.count({ where: { anonymizedAt: { not: null } } })).toBe(0);
+
+  await prisma.visit.update({ where: { id: planned.id }, data: { status: 'CANCELLED' } });
+  const approved = await api(admin).post(`/${id}/decide`, { decision: 'APPROVED' });
+  expect(approved.status).toBe(200);
+
+  for (const record of [visitor, sameEmail, samePhone]) {
+    const row = await prisma.visitor.findUnique({ where: { id: record.id } });
+    expect(row).toMatchObject({ fullName: 'Anonim ziyaretçi', email: null, phone: null });
+  }
+  const untouched = await prisma.visitor.findUnique({ where: { id: stranger.id } });
+  expect(untouched).toMatchObject({ fullName: 'Başka Kişi', anonymizedAt: null });
+
+  const audit = await prisma.auditLog.findFirst({ where: { entityId: id, action: 'DATA_REQUEST_DECIDED' } });
+  expect(audit.metadata).toMatchObject({ anonymized: true, anonymizedVisitorRecords: 3 });
+});
