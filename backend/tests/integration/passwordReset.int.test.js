@@ -151,6 +151,22 @@ describe('Yeni parola belirleme', () => {
     expect(again.body.code).toBe('TOKEN_INVALID');
   });
 
+  test('Başarılı sıfırlama hesap kilidini açmalı: yeni parolayla hemen giriş yapılabilmeli (F1)', async () => {
+    const user = await createUser();
+    for (let i = 0; i < authService.MAX_FAILED_ATTEMPTS; i++) {
+      await authService.login({ email: user.email, password: 'yanlis-parola', ...client }).catch(() => {});
+    }
+    await expect(
+      authService.login({ email: user.email, password: TEST_PASSWORD, ...client })
+    ).rejects.toBeInstanceOf(authService.AccountLockedError);
+
+    await forgot(user.email);
+    expect((await reset(lastMailedToken())).status).toBe(200);
+
+    const result = await authService.login({ email: user.email, password: NEW_PASSWORD, ...client });
+    expect(result.user.email).toBe(user.email);
+  });
+
   test('Süresi dolmuş, uydurma ya da e-postası değişmiş hesaba ait bağlantı reddedilmeli', async () => {
     const user = await createUser();
     const opts = { minDurationMs: 0 };

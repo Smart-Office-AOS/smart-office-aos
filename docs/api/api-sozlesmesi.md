@@ -268,7 +268,7 @@ Hatalar:
 |---:|---|---|
 | 400 | `{ "message": "Geçersiz e-posta veya şifre formatı." }` | Biçim hatalı |
 | 401 | `{ "message": "E-posta veya şifre hatalı." }` | Yanlış bilgi (hangi alanın yanlış olduğu söylenmez) |
-| 429 | `{ "message": "…", "retryAfterSeconds": 840 }` + `Retry-After` | Hesap kilitli: 15 dakika içinde 5 hatalı deneme → 15 dakika kilit. Kilitliyken denemeler sayılmaz |
+| 429 | `{ "message": "…", "retryAfterSeconds": 840 }` + `Retry-After` | Hesap kilitli: aynı e-posta ve IP için 15 dakika içinde 5 hatalı deneme ya da e-posta için bütün IP'lerden toplam 50 hatalı deneme (`LOGIN_ACCOUNT_MAX_FAILURES`) → 15 dakika kilit. Kilitliyken denemeler sayılmaz; son başarılı giriş ve son başarılı parola sıfırlamadan önceki hatalar sayılmaz. Aynı anda gelen denemelerde sınırı aşanların parolası denenmez |
 | 403 | `{ "success": false, "code": "EMAIL_NOT_VERIFIED", "message": "…" }` | Parola doğru, e-posta doğrulanmamış (K22). Deneme hatalı sayılmaz, kilide eklenmez. Yanlış parolada bu yanıt dönmez |
 | 429 | `{ "message": "Çok fazla giriş denemesi yaptınız. …" }` | IP sınırı aşıldı |
 

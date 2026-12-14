@@ -51,6 +51,56 @@ describe('Hesap kilidi ve oturum yenileme, gerçek veritabanı', () => {
     ).rejects.toBeInstanceOf(authService.AccountLockedError);
   });
 
+  test('Aynı anda gelen 20 hatalı denemede parola en fazla 5 kez denenmeli (F2)', async () => {
+    const passwordHasher = require('../../src/services/passwordHasher');
+    const compareSpy = jest.spyOn(passwordHasher, 'compare');
+    const user = await createUser();
+
+    try {
+      await Promise.allSettled(
+        Array.from({ length: 20 }, () =>
+          authService.login({ email: user.email, password: 'yanlis-parola', ...client })
+        )
+      );
+      expect(compareSpy.mock.calls.length).toBeLessThanOrEqual(authService.MAX_FAILED_ATTEMPTS);
+    } finally {
+      compareSpy.mockRestore();
+    }
+  });
+
+  test('Başka IP adresinden gelen hatalar hesap sahibini kilitlememeli (F1)', async () => {
+    const user = await createUser();
+    const attacker = { ipAddress: '10.66.0.1', userAgent: 'jest-integration' };
+
+    for (let i = 0; i < authService.MAX_FAILED_ATTEMPTS; i++) {
+      await authService.login({ email: user.email, password: 'yanlis-parola', ...attacker }).catch(() => {});
+    }
+    await expect(
+      authService.login({ email: user.email, password: TEST_PASSWORD, ...attacker })
+    ).rejects.toBeInstanceOf(authService.AccountLockedError);
+
+    const result = await authService.login({ email: user.email, password: TEST_PASSWORD, ...client });
+    expect(result.user.email).toBe(user.email);
+  });
+
+  test('Hesap genelindeki sınır aşılınca her IP için kilit olmalı (F1)', async () => {
+    const user = await createUser();
+    const now = Date.now();
+    await prisma.loginAttempt.createMany({
+      data: Array.from({ length: authService.ACCOUNT_MAX_FAILED_ATTEMPTS }, (_, i) => ({
+        email: user.email,
+        userId: user.id,
+        ipAddress: `10.77.${Math.floor(i / 250)}.${i % 250}`,
+        success: false,
+        createdAt: new Date(now - i * 1000),
+      })),
+    });
+
+    await expect(
+      authService.login({ email: user.email, password: TEST_PASSWORD, ...client })
+    ).rejects.toBeInstanceOf(authService.AccountLockedError);
+  });
+
   test('Kilitlenmemiş hesap doğru parolayla giriş yapabilmeli ve oturum oluşmalı', async () => {
     const user = await createUser();
 
