@@ -350,7 +350,7 @@ Roller: `ADMIN`, `RECEPTION`, `DEPT_MANAGER`, `EMPLOYEE`. Durumlar: `ACTIVE`, `I
 | `GET /users/:id` | – | `200 { data }` | |
 | `POST /users` | `email`, `password` (8–128), `firstName`, `lastName`, `roles` (en az 1), isteğe bağlı `phone`, `departmentId` | `201 { data }` | Aynı e-posta: `409` |
 | `PATCH /users/:id` | `email`, `firstName`, `lastName`, `phone`, `departmentId` (en az biri) | `200 { data }` | Rol, durum ve parola buradan değişmez; gönderilirse `400`. E-posta değişirse doğrulama sıfırlanır (3.8) |
-| `PATCH /users/:id/status` | `{ "status": "INACTIVE" }` | `200 { data }` | Kendini pasife alma ve son aktif ADMIN'i pasife alma: `409` |
+| `PATCH /users/:id/status` | `{ "status": "INACTIVE" }` | `200 { data }` | Kendini pasife alma ve son aktif ADMIN'i pasife alma: `409`. Pasife alınan kullanıcının oturumları kapanır ve ev sahibi olduğu planlanmış ziyaretler iptal edilir, QR kodları geçersiz olur (`VISIT_CANCELLED`, `reason: HOST_DEACTIVATED`) |
 | `PUT /users/:id/roles` | `{ "roles": ["EMPLOYEE", "RECEPTION"] }` | `200 { data }` | Rol listesini tümüyle değiştirir. Kendi ADMIN rolünü kaldırma ve son ADMIN rolünü kaldırma: `409` |
 | `POST /users/:id/resend-verification` | – | `200` | E-posta doğrulama bağlantısını yeniden gönderir (3.8) |
 
@@ -438,6 +438,7 @@ Davet durumları: `PENDING` (e-posta kuyrukta), `SENT`, `CANCELLED`, `EXPIRED`.
 ```
 
 - Tarihler saat dilimi içermelidir (`Z` ya da `+03:00`). İki tarih de gelecekte olmalı, bitiş başlangıçtan sonra olmalı; aksi halde `400 INVALID_SCHEDULE`.
+- Başlangıç en fazla `VISIT_MAX_DAYS_AHEAD` (varsayılan 30) gün ileride olabilir, aksi halde `400 VISIT_TOO_FAR_AHEAD`. Ziyaret en fazla `VISIT_MAX_DURATION_HOURS` (varsayılan 24) saat sürebilir, aksi halde `400 VISIT_TOO_LONG` (güvenlik taraması F5).
 - Her davet yeni bir ziyaretçi kaydı oluşturur; e-posta zorunludur (K7).
 - Davet oluşturma ve yeniden gönderme (6.8) aynı sayaçla sınırlanır: kullanıcı başına 15 dakikada en fazla `INVITATION_RATE_LIMIT` (varsayılan 30) istek. Aşılınca `429 RATE_LIMITED` + `Retry-After`.
 

@@ -11,6 +11,11 @@ import { addMinutesToInput, istanbulInputToIso, toIstanbulInput } from '../../ut
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DEFAULT_DURATION_MINUTES = 60
+// Backend'deki varsayılan sınırlar (VISIT_MAX_DAYS_AHEAD, VISIT_MAX_DURATION_HOURS). Sunucuda
+// farklı ayarlanırsa son karar backend'indir; hata iletisi formun üstünde görünür.
+const MAX_DAYS_AHEAD = 30
+const MAX_DURATION_HOURS = 24
+const HOUR_MS = 60 * 60 * 1000
 
 const EMPTY = {
   visitorName: '',
@@ -46,10 +51,16 @@ function validateInvitation(values, now = new Date()) {
   if (!values.start) errors.start = 'Başlangıç zamanı zorunludur.'
   else if (!start) errors.start = 'Geçerli bir tarih ve saat girin.'
   else if (new Date(start) <= now) errors.start = 'Başlangıç zamanı geçmişte olamaz.'
+  else if (new Date(start) - now > MAX_DAYS_AHEAD * 24 * HOUR_MS) {
+    errors.start = `Ziyaret en fazla ${MAX_DAYS_AHEAD} gün sonrası için planlanabilir.`
+  }
 
   if (!values.end) errors.end = 'Bitiş zamanı zorunludur.'
   else if (!end) errors.end = 'Geçerli bir tarih ve saat girin.'
   else if (start && new Date(end) <= new Date(start)) errors.end = 'Bitiş zamanı başlangıçtan sonra olmalıdır.'
+  else if (start && new Date(end) - new Date(start) > MAX_DURATION_HOURS * HOUR_MS) {
+    errors.end = `Bir ziyaret en fazla ${MAX_DURATION_HOURS} saat sürebilir.`
+  }
 
   return errors
 }

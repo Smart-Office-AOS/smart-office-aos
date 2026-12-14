@@ -48,7 +48,7 @@ Sağ üstteki kullanıcı menüsünden çıkış yapın. Ortak kullanılan bir b
 ### 2.1 Davetlerim: ziyaretçi davet etme
 
 1. **Davetlerim** → **Yeni davet**.
-2. **Ziyaretçi adı**, **E-posta** ve **Ziyaret amacı** zorunludur; telefon ve şirket isteğe bağlıdır. **Başlangıç** İstanbul saatiyle yazılır; **Bitiş** boş bırakılırsa bir saat sonrası olur.
+2. **Ziyaretçi adı**, **E-posta** ve **Ziyaret amacı** zorunludur; telefon ve şirket isteğe bağlıdır. **Başlangıç** İstanbul saatiyle yazılır; **Bitiş** boş bırakılırsa bir saat sonrası olur. Ziyaret en fazla 30 gün sonrası için planlanabilir ve en fazla 24 saat sürebilir.
 3. **Davet gönder** ile kaydedin. Davet listede **Planlandı** olarak görünür. Ziyaretçiye giriş ve çıkış QR kodlarını içeren bir e-posta gider.
 4. Gerekirse listedeki daveti **Yeniden gönder** ile tekrar gönderin ya da **İptal et** ile iptal edin. İptal edilen davetin QR kodları geçersiz olur.
 
@@ -213,7 +213,7 @@ Binada şu an kim olduğu (departman kırılımıyla), bugünün sayıları ve s
 ### 5.2 Kullanıcılar ve departmanlar
 
 - **Kullanıcılar** → **Yeni kullanıcı**: ad, soyad, e-posta, departman ve roller. Yeni kullanıcıya e-posta doğrulama bağlantısı gider; listede "E-posta doğrulanmadı" rozeti görünür, gerekirse **Doğrulama gönder** ile yeniden gönderilir.
-- Kullanıcı satırından bilgileri düzenleyebilir, rolleri değiştirebilir (**Rolleri düzenle**), hesabı **Pasife al** ya da **Aktifleştir** ile yönetebilirsiniz. Pasife alınan kullanıcının oturumu hemen geçersiz olur. Rol değişikliği bir sonraki istekte etkilidir; kullanıcının menüsü sayfa yenilenince güncellenir.
+- Kullanıcı satırından bilgileri düzenleyebilir, rolleri değiştirebilir (**Rolleri düzenle**), hesabı **Pasife al** ya da **Aktifleştir** ile yönetebilirsiniz. Pasife alınan kullanıcının oturumu hemen geçersiz olur; ev sahibi olduğu planlanmış ziyaretler iptal edilir ve QR kodları geçersiz olur. Rol değişikliği bir sonraki istekte etkilidir; kullanıcının menüsü sayfa yenilenince güncellenir.
 - **Departmanlar** → **Yeni departman**. Yönetici, departmana üye eklendikten sonra satırdaki **Yönetici ve üyeler** düğmesinden atanır.
 
 ### 5.3 Oda ve masalar

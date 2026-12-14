@@ -5,6 +5,7 @@ const qrTokenService = require('./qrTokenService');
 const auditService = require('./auditService');
 const mailService = require('./mailService');
 const notificationService = require('./notificationService');
+const { VISIT_MAX_DAYS_AHEAD, VISIT_MAX_DURATION_HOURS } = require('../config/visits');
 
 const MAX_TX_RETRIES = 3;
 
@@ -71,6 +72,9 @@ async function runSerializable(work) {
     }
   }
 }
+
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 function audit(tx, actor, action, entityId, metadata) {
   if (!actor || !actor.id) {
@@ -215,6 +219,22 @@ async function createVisit(input, actor) {
       400,
       'INVALID_SCHEDULE',
       'Ziyaret tarihleri geçersiz veya geçmişte olamaz.'
+    );
+  }
+
+  if (start.getTime() - now.getTime() > VISIT_MAX_DAYS_AHEAD * DAY_MS) {
+    throw httpError(
+      400,
+      'VISIT_TOO_FAR_AHEAD',
+      `Ziyaret en fazla ${VISIT_MAX_DAYS_AHEAD} gün sonrası için planlanabilir.`
+    );
+  }
+
+  if (end.getTime() - start.getTime() > VISIT_MAX_DURATION_HOURS * HOUR_MS) {
+    throw httpError(
+      400,
+      'VISIT_TOO_LONG',
+      `Bir ziyaret en fazla ${VISIT_MAX_DURATION_HOURS} saat sürebilir.`
     );
   }
 
@@ -915,6 +935,40 @@ async function cancelVisit(
   });
 }
 
+// Pasife alınan çalışanın planlanmış ziyaretleri iptal edilir ve QR kodları geçersiz olur
+// (güvenlik taraması F5). Kullanıcıyı pasife alan işlemin içinde çağrılır. Kilit sırası
+// cancelVisit ile aynıdır: önce QR tokenları, sonra ziyaretler.
+async function cancelPlannedVisitsOfHost(tx, hostId, actor) {
+  const visits = await tx.visit.findMany({
+    where: { hostId, status: 'PLANNED' },
+    select: { id: true },
+  });
+  if (visits.length === 0) return 0;
+
+  const visitIds = visits.map((visit) => visit.id);
+  const now = new Date();
+
+  await tx.qrToken.updateMany({
+    where: { visitId: { in: visitIds }, status: 'ACTIVE' },
+    data: { status: 'REVOKED', revokedAt: now },
+  });
+  await tx.visit.updateMany({
+    where: { id: { in: visitIds }, status: 'PLANNED' },
+    data: { status: 'CANCELLED' },
+  });
+  await tx.invitation.updateMany({
+    where: { visitId: { in: visitIds }, status: { in: ['PENDING', 'SENT'] } },
+    data: { status: 'CANCELLED', cancelledAt: now },
+  });
+  for (const visitId of visitIds) {
+    await audit(tx, actor, 'VISIT_CANCELLED', visitId, {
+      previousStatus: 'PLANNED',
+      reason: 'HOST_DEACTIVATED',
+    });
+  }
+  return visitIds.length;
+}
+
 async function resendInvitation(
   visitId,
   actor,
@@ -1032,6 +1086,7 @@ module.exports = {
   listVisits,
   getVisitById,
   cancelVisit,
+  cancelPlannedVisitsOfHost,
   resendInvitation,
   checkIn,
   checkOut,
