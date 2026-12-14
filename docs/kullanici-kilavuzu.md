@@ -2,7 +2,7 @@
 
 Bu kılavuz Smart Office (AOS) uygulamasını kullanan kişiler içindir: çalışan, departman yöneticisi, resepsiyon görevlisi, sistem yöneticisi (admin) ve kiosku kullanan ziyaretçi. Kurulum için [Kurulum rehberi](kurulum.md), teknik ayrıntılar için [API sözleşmesi](api/api-sozlesmesi.md) kullanılır.
 
-Kılavuz H9-6 ([#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170)) kapsamında yazıldı. Düğme ve ekran adları uygulamadaki adlarla aynıdır; uçtan uca testlerden ve Hafta 3–7 demolarından doğrulanmıştır. **Ekran görüntüleri henüz eklenmedi**; bulut kurulumundan sonra (H9-2) yalnızca sentetik veriyle eklenecek.
+Kılavuz H9-6 ([#170](https://github.com/Smart-Office-AOS/smart-office-aos/issues/170)) kapsamında yazıldı. Düğme ve ekran adları uygulamadaki adlarla aynıdır; uçtan uca testlerden ve Hafta 3–7 demolarından doğrulanmıştır. Ekran görüntüleri 13 Aralık 2026'da yerel kurulumda, boş bir veritabanında ve yalnızca sentetik veriyle alındı (masaüstü 1280×860, telefon iPhone 13 görünümü). Kişi adları, şirketler ve e-posta adresleri uydurmadır. Görüntüler `e2e/kilavuz/goruntuler.spec.js` betiğiyle yeniden üretilebilir; çalıştırma adımları betiğin başındadır.
 
 ## İçindekiler
 
@@ -24,9 +24,11 @@ Kılavuz H9-6 ([#170](https://github.com/Smart-Office-AOS/smart-office-aos/issue
 2. **E-posta** ve parolanızı yazıp **Giriş yap** düğmesine basın.
 3. Girişten sonra açılan ilk ekran rolünüze göre değişir: çalışan ve departman yöneticisinde **Davetlerim**, resepsiyonda **Bugünkü ziyaretler**, adminde **Genel bakış**.
 
+![Giriş ekranı](kilavuz/01-giris.jpg)
+
 Hesabınız yeni açıldıysa önce e-posta adresinizi doğrulamanız gerekir: size gelen doğrulama bağlantısını açın. Bağlantı 24 saat geçerlidir; süresi geçtiyse yöneticinizden yeni bağlantı isteyin.
 
-Menü sol taraftadır; telefonda sol üstteki menü düğmesiyle açılır. Birden fazla rolünüz varsa her rolün bölümü menüde ayrı başlık altında görünür (ör. **Yönetim**, **Kişisel**).
+Menü sol taraftadır. Telefonda ekranın altında, ana bölümünüzün ilk dört ekranını gösteren bir sekme çubuğu vardır; menünün tamamı en sağdaki **Menü** sekmesiyle açılır. Uzun adlar sekmede kısaltılır: **Oda/masa** (Oda ve masalar), **Ziyaretler** (Bugünkü ziyaretler), **İnceleme** (Devam incelemesi). Birden fazla rolünüz varsa her rolün bölümü menüde ayrı başlık altında görünür (ör. **Yönetim**, **Kişisel**).
 
 ### 1.2 Parolamı unuttum
 
@@ -50,6 +52,8 @@ Sağ üstteki kullanıcı menüsünden çıkış yapın. Ortak kullanılan bir b
 3. **Davet gönder** ile kaydedin. Davet listede **Planlandı** olarak görünür. Ziyaretçiye giriş ve çıkış QR kodlarını içeren bir e-posta gider.
 4. Gerekirse listedeki daveti **Yeniden gönder** ile tekrar gönderin ya da **İptal et** ile iptal edin. İptal edilen davetin QR kodları geçersiz olur.
 
+![Davetlerim](kilavuz/03-davetlerim.jpg)
+
 Liste **Yaklaşan** ve **Geçmiş** sekmelerine ayrılır; filtrelerle aranabilir. Ziyaretçiniz resepsiyondan geçince size "Ziyaretçiniz geldi" bildirimi gelir.
 
 **QR kodlarının geçerlilik süresi:** giriş QR'ı başlangıçtan 30 dakika önce açılır; çıkış QR'ı başlangıç saatinde açılır. Her kod bir kez kullanılır.
@@ -60,6 +64,8 @@ Liste **Yaklaşan** ve **Geçmiş** sekmelerine ayrılır; filtrelerle aranabili
 2. Tarayıcı kamera ve konum izni isterse izin verin.
 3. Girişteki ekranda gösterilen devam QR kodunu okutun. "Giriş kaydedildi" mesajı görünür.
 4. Çıkarken **Çıkış için QR tara** ile aynı adımları izleyin.
+
+![Devamım: giriş kaydedildi](kilavuz/02-devamim.jpg)
 
 Konumunuz alınamazsa, yeterince kesin değilse ya da ofis çevresinde görünmüyorsa kayıt yine alınır ama **resepsiyon incelemesine** gönderilir. Ekranda nedeni yazar (bkz. §7).
 
@@ -73,6 +79,8 @@ Konumunuz alınamazsa, yeterince kesin değilse ya da ofis çevresinde görünm�
 4. **Rezervasyonlarım** sekmesinde yaklaşan ve geçmiş rezervasyonlarınızı görürsünüz. Buradan takviminize eklemek için **.ics** dosyasını indirebilir ya da **İptal et** ile iptal edebilirsiniz.
 5. **Kullanım onayı:** toplantıya geldiğinizde **Kullanım onayı** düğmesine basın. Düğme başlangıçtan 15 dakika önce açılır. Başlangıçtan 15 dakika sonra onay verilmemişse rezervasyon otomatik iptal edilir ve size bildirim gelir.
 
+![Rezervasyonlarım](kilavuz/04-rezervasyon.jpg)
+
 En kısa rezervasyon 15 dakikadır.
 
 ### 2.4 İzin taleplerim
@@ -83,11 +91,15 @@ En kısa rezervasyon 15 dakikadır.
 4. Karar verilince "İzin talebiniz onaylandı" ya da "İzin talebiniz reddedildi" bildirimi gelir; yöneticinin notu talepte görünür.
 5. Bekleyen bir talebi **İptal et** ile geri çekebilirsiniz.
 
+![İzin taleplerim](kilavuz/05-izin-taleplerim.jpg)
+
 Aynı tarihlerle çakışan bekleyen ya da onaylı bir izniniz varsa yeni talep alınmaz.
 
 ### 2.5 Kargolarım
 
 Adınıza kargo geldiğinde resepsiyon kaydeder ve size "Resepsiyonda sizi bekleyen 1 kargo var." gibi bir bildirim gelir. **Kargolarım** ekranı bekleyen kargoları üstte gösterir. Kargonuzu resepsiyondan teslim aldığınızda durum **Teslim edildi** olur.
+
+![Kargolarım](kilavuz/06-kargolarim.jpg)
 
 ### 2.6 Bildirimler
 
@@ -96,6 +108,8 @@ Sağ üstteki zil simgesi okunmamış bildirim sayısını gösterir. **Bildirim
 ### 2.7 KVKK taleplerim
 
 Kişisel verileriniz için talep açabilirsiniz:
+
+![KVKK taleplerim](kilavuz/07-kvkk-taleplerim.jpg)
 
 1. **KVKK taleplerim** → **Yeni talep**.
 2. Talep türünü seçin: **Erişim** (verilerimin dökümü), **Düzeltme** ya da **Silme**. Açıklama yazıp gönderin.
@@ -115,6 +129,8 @@ Yönetici, **Kişisel** menüye ek olarak şu ekranları görür.
 3. Bir talepte **Onayla** ya da **Reddet** düğmesine basın. Reddederken kısa bir not yazmak zorunludur.
 4. Karar talep sahibine bildirim olarak gider.
 
+![Departman yöneticisi: onay bekleyenler](kilavuz/08-onay-bekleyenler.jpg)
+
 Yalnızca kendi departmanınızdaki çalışanların taleplerini görürsünüz. Kendi talebinize ve başka bir yöneticinin talebine karar veremezsiniz; bunlar admine gider.
 
 ### 3.2 Departman raporları
@@ -126,6 +142,12 @@ Yalnızca kendi departmanınızdaki çalışanların taleplerini görürsünüz.
 ### 4.1 Bugünkü ziyaretler
 
 Günün ziyaretleri ve tablonun üstünde binadaki anlık doluluk (içerideki çalışan ve ziyaretçi sayısı) görünür. Ziyaretçi adıyla arama yapılabilir.
+
+![Resepsiyon: bugünkü ziyaretler](kilavuz/09-bugunku-ziyaretler.jpg)
+
+Telefonda liste kart görünümündedir; alttaki sekmelerle ekranlar arasında geçilir:
+
+<img src="kilavuz/17-telefon-resepsiyon.jpg" alt="Telefonda bugünkü ziyaretler" width="320">
 
 **QR'sız giriş ya da çıkış (manuel işlem):** ziyaretçinin QR kodu yoksa satırdaki **Manuel işlem** düğmesine basın, işlem türünü seçin, gerekçe yazın ve kimlik kontrolünü işaretleyin. Gerekçe denetim kaydına yazılır.
 
@@ -143,6 +165,8 @@ Kod reddedilirse nedeni yazar (kullanılmış, iptal edilmiş, henüz geçerli d
 
 Randevusuz gelen ziyaretçi için:
 
+![Davetsiz kayıt formu](kilavuz/10-davetsiz-kayit.jpg)
+
 1. **Davetsiz kayıt** → **Ad soyad** ve **Ziyaret amacı** zorunludur; şirket, telefon ve e-posta isteğe bağlıdır.
 2. Ev sahibini adıyla arayıp seçin.
 3. Ziyaretçi hemen içeri girecekse ilgili kutuyu işaretleyip **Kaydet ve giriş yap**; yalnızca kayıt için **Kaydet**.
@@ -158,6 +182,8 @@ Konumu doğrulanamayan devam kayıtları burada listelenir; en eski kayıt önce
 2. Alıcıyı adıyla arayın (yalnızca ad ve departman görünür), kargo firmasını, takip numarasını ve açıklamayı yazın, kaydedin. Alıcıya bildirim gider.
 3. Çalışan kargosunu almaya geldiğinde satırdaki **Teslim et** düğmesine basın.
 4. Kargo geri gönderilecekse **İade et**, yanlış kaydedildiyse **İptal** kullanılır; ikisinde de not yazılabilir.
+
+![Resepsiyon: kargo](kilavuz/11-kargo.jpg)
 
 Liste durum filtresi ve aramayla daraltılabilir; varsayılan görünüm bekleyen kargolardır.
 
@@ -182,6 +208,8 @@ Admin **Yönetim** bölümünü görür. Resepsiyon ekranları da adminin menüs
 
 Binada şu an kim olduğu (departman kırılımıyla), bugünün sayıları ve son 7 günün ziyaret grafiği. Ekran 30 saniyede bir kendini yeniler.
 
+![Admin: genel bakış](kilavuz/12-genel-bakis.jpg)
+
 ### 5.2 Kullanıcılar ve departmanlar
 
 - **Kullanıcılar** → **Yeni kullanıcı**: ad, soyad, e-posta, departman ve roller. Yeni kullanıcıya e-posta doğrulama bağlantısı gider; listede "E-posta doğrulanmadı" rozeti görünür, gerekirse **Doğrulama gönder** ile yeniden gönderilir.
@@ -198,6 +226,8 @@ Binada şu an kim olduğu (departman kırılımıyla), bugünün sayıları ve s
 2. Sekmeler: **Ziyaret**, **Devam**, **Kargo**, **Rezervasyon**. Her sekmede sayı kartları, grafikler ve sayfalı kayıt tablosu vardır. Admin departmana göre süzebilir.
 3. **Excel** ya da **PDF** düğmesiyle tabloyu indirin. Her indirme denetim kaydına yazılır.
 
+![Raporlar](kilavuz/13-raporlar.jpg)
+
 ### 5.5 Onay bekleyenler
 
 Departman yöneticisinin ekranıyla aynıdır (§3.1). Admin bütün departmanların taleplerini ve yöneticilerin kendi taleplerini görür.
@@ -213,6 +243,8 @@ Bütün önemli işlemler (kullanıcı ve rol değişiklikleri, giriş-çıkış
 3. Bittiğinde **Olayı sonlandır** düğmesine basıp kapanış notu yazın. Olay **Geçmiş olaylar** listesine düşer.
 4. Olay raporu geçmiş listesinden **PDF** olarak indirilir. Raporda kişiler, son durumları, işaretleyen ve değişiklik sayısı vardır.
 
+![Acil durum sürüyor: kişi listesi](kilavuz/15-acil-durum.jpg)
+
 Aynı anda yalnızca bir acil durum açık olabilir.
 
 ### 5.8 KVKK talepleri
@@ -223,9 +255,13 @@ Aynı anda yalnızca bir acil durum açık olabilir.
 4. **Silme** onayı kişiyi anonimleştirir: ziyaretçide ad "Anonim ziyaretçi" olur, e-posta ve telefon silinir. Çalışan için hesap önce pasife alınmış olmalıdır. Ziyaret, devam ve izin kayıtları kalır, ancak artık kimseyle eşleşmez.
 5. **Düzeltme** onayından sonra düzeltmeyi ilgili ekrandan (ör. **Kullanıcılar**) elle yapın; uygulama kaydı kendisi değiştirmez.
 
+![Admin: KVKK talepleri](kilavuz/14-kvkk-talepleri.jpg)
+
 ## 6. Ziyaretçi: kiosk
 
 Kiosk, giriş holündeki tablette açık duran ekrandır. İlk açılışta cihaz anahtarı ister; bunu admin bir kez girer (bkz. [Kurulum rehberi](kurulum.md)).
+
+![Kiosk karşılama ekranı](kilavuz/16-kiosk.jpg)
 
 **Davetiniz varsa:**
 

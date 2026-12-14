@@ -66,6 +66,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 | `POST /auth/forgot-password` | 15 dakikada 10 istek, `429` ile `Retry-After` | IP | `authRoutes.js` |
 | Sıfırlama ve doğrulama bağlantısı uçları | 15 dakikada 20 istek, `Retry-After` | IP | `authRoutes.js` |
 | Kiosk uçları | Dakikada 30 istek | Cihaz | `kioskMiddleware.js` |
+| `GET /reports/:type/export` | Dakikada 10 indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`) ve aynı anda tek indirme; `429 RATE_LIMITED` ile `Retry-After` | Kullanıcı | `reportRoutes.js` |
 | Hesap kilidi | 15 dakikada 5 başarısız deneme | Hesap | `authService.js` |
 
 IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Ayar yanlışsa ya da uygulama portu dışarıya açıksa istemci `X-Forwarded-For` ile IP'sini değiştirip sınırı aşabilir; kurulum bunu kapatmayı anlatır ([Kurulum, üretim bölümü](kurulum.md)). Sınırlar bellekte tutulur; birden fazla backend kopyası çalıştırılırsa her kopya ayrı sayar.
@@ -74,7 +75,7 @@ IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Ayar yanlı
 
 - **Doğrulama:** bütün gövde, sorgu ve yol parametreleri Zod şemalarıyla doğrulanır. Kullanıcı, departman, ziyaret ve denetim kaydı uçlarının şemaları bilinmeyen alanı reddeder (`strict`); diğer uçlarda bilinmeyen alanlar Zod varsayılanıyla atılır ve işleme girmez. Liste uçlarında `page` ve `limit` sınırlıdır.
 - **Gövde boyutu:** `express.json` varsayılanı 100 KB; aşınca `413`. nginx `client_max_body_size 1m`.
-- **SQL:** sorgular Prisma ile yapılır. Üç dosyadaki ham sorgular (`retentionService.js`, `emergencyService.js`, `accountStatus.js`) Prisma'nın parametreli `$queryRaw` şablonunu kullanır; `$queryRawUnsafe` yoktur.
+- **SQL:** sorgular Prisma ile yapılır. Dört dosyadaki ham sorgular (`retentionService.js`, `emergencyService.js`, `accountStatus.js`, `reportService.js`) Prisma'nın parametreli `$queryRaw` şablonunu kullanır; `$queryRawUnsafe` yoktur.
 - **Elektronik tablo formülü:** Excel dışa aktarımında `=`, `+`, `-`, `@`, sekme ve satır başıyla başlayan metinlerin önüne `'` eklenir (`backend/src/utils/xlsxWriter.js`).
 - **XSS:** arayüz React ile yazılır; `dangerouslySetInnerHTML` kullanılmaz.
 - **Hata yanıtları:** beklenmeyen hatada istemciye yalnızca genel bir mesaj gider; yığın izi gönderilmez (`errorMiddleware.js`).
@@ -146,43 +147,68 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 | Madde | Uygulamadaki kontrol | Test | Kalan risk |
 |---|---|---|---|
 | A01 Erişim kontrolü | Her uçta rol kontrolü; servis katmanında sahiplik ve departman kapsamı; yetkisiz kayıt için `404` | `routeAccess.int.test.js`, `visitAccess.int.test.js`, [Güvenlik testleri §5](test/guvenlik-testleri.md#5-sahiplik-idor-kapsamı) | — |
-| A02 Kriptografik hatalar | bcrypt 12 tur; belirteç ve anahtarların SHA-256 özeti; çerez `secure` ve `httpOnly`; gizli değerlerde sabit süreli karşılaştırma | `passwordHasher.test.js`, `qrTokenService.test.js`, `securityEdges.int.test.js` | HTTPS kurulumu ekipte (H9-2); veritabanı ve yedekler şifrelenmez; JWT'de `algorithms` açık yazılmaz |
+| A02 Kriptografik hatalar | bcrypt 12 tur; belirteç ve anahtarların SHA-256 özeti; çerez `secure` ve `httpOnly`; gizli değerlerde sabit süreli karşılaştırma; üretimde SMTP için STARTTLS zorunlu (`SMTP_REQUIRE_TLS`) | `passwordHasher.test.js`, `qrTokenService.test.js`, `securityEdges.int.test.js`, `mailService.test.js` | HTTPS kurulumu ekipte (H9-2); veritabanı ve yedekler şifrelenmez; JWT'de `algorithms` açık yazılmaz |
 | A03 Enjeksiyon | Prisma ve parametreli `$queryRaw`; Zod ile katı doğrulama; Excel formül önlemi; React kaçışı | `securityEdges.int.test.js` (§4 girdi vakaları), `reportService.test.js` | — |
 | A04 Güvensiz tasarım | Durum makineleri ve koşullu güncellemeler (yarışta tek kazanan); kullanıcı adı tahminine karşı aynı yanıt ve süre; yenileme belirteci döndürme ve yeniden kullanım tespiti | `visitStateMachine.int.test.js`, `reception.int.test.js`, `emailVerification.int.test.js`, `passwordReset.int.test.js` | — |
 | A05 Yanlış yapılandırma | `helmet`; nginx güvenlik başlıkları; `server_tokens off`; hata yanıtında yığın izi yok; üretimde sahte mod kapalı; kısa `JWT_SECRET` ile sunucu açılmaz | `errorMiddleware.test.js` | Arayüz için CSP ve HSTS yok; `TRUST_PROXY` yanlış ayarlanırsa hız sınırı aşılabilir |
 | A06 Eski ve açıklı bileşenler | `npm audit` (§12); CI'da `npm ci` ile kilitli sürümler | §12 | Prisma CLI zincirinde 1 yüksek uyarı kabul edildi (§12) |
-| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı) |
+| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı). Hesap kilidi e-postaya bağlı olduğu için hizmet engellemeye açık (F1, §13); sıfırlamadan sonra erişim belirteci 15 dakika geçerli (F3) |
 | A08 Yazılım ve veri bütünlüğü | Kilit dosyalarıyla `npm ci`; JWT imza doğrulaması; imajlarda `.env` yok | `securityEdges.int.test.js` (değiştirilmiş JWT) | Bağımlılık imzası ya da SBOM yok |
 | A09 Log ve izleme | Silinmeyen denetim kaydı; kişisel veri ve gizli değer içermeyen hata logu; yedek kaydı | `auditService.test.js`, `auditLogRoutes.test.js` | Merkezi log toplama ve alarm yok; izleme ekibin kurulumuna bağlı |
 | A10 SSRF | Backend kullanıcı girdisiyle dış adrese istek yapmaz; dış bağlantı yalnızca yapılandırmadaki SMTP sunucusudur | — (yüzey yok) | — |
 
 ## 12. Bağımlılık taraması (`npm audit`)
 
-12.12.2026, npm 10.9.9. Komutlar ilgili klasörde çalıştırıldı.
+12.12.2026, npm 10.9.9. Komutlar ilgili klasörde çalıştırıldı. Backend 13.12.2026'da `deepmerge-ts` düzeltmesinden sonra yeniden tarandı.
 
 | Paket | Komut | Sonuç |
 |---|---|---|
-| backend | `npm audit --omit=dev` | 3 yüksek: tek bir açık, üç paketlik zincirde (aşağıda) |
-| backend | `npm audit` (geliştirme dahil) | Yukarıdaki 3 yüksek ve 19 orta. Ortalar yalnızca geliştirme araçlarında |
+| backend | `npm audit --omit=dev` | 0 (13.12.2026). Önce 3 yüksek: tek bir açık, üç paketlik zincirde (aşağıda) |
+| backend | `npm audit` (geliştirme dahil) | 19 orta, yalnızca geliştirme araçlarında |
 | frontend | `npm audit` | 0 |
 | e2e | `npm audit` | 0 |
 
-**Yüksek uyarı: `deepmerge-ts` 7.1.5** ([GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx), çok derin iç içe nesnede yığın taşması). Zincir: `prisma@6.19.3`, `@prisma/config@6.19.3`, `deepmerge-ts@7.1.5`. npm üç paketi ayrı sayar; açık bir tanedir.
+**Yüksek uyarı (düzeltildi): `deepmerge-ts` 7.1.5** ([GHSA-ggr8-5vv4-36mx](https://github.com/advisories/GHSA-ggr8-5vv4-36mx), çok derin iç içe nesnede yığın taşması). Zincir: `prisma@6.19.3`, `@prisma/config@6.19.3`, `deepmerge-ts@7.1.5`. npm üç paketi ayrı sayar; açık bir tanedir.
 
 - **Nerede çalışır:** `@prisma/config`, Prisma CLI açılırken bizim `prisma.config.ts` dosyamızı varsayılan ayarlarla birleştirmek için kullanır. Uygulama kodu (`backend/src`) bu paketi içe aktarmaz; HTTP isteğiyle bu koda ulaşılamaz.
 - **Üretimde:** üretimde `migrate` servisi `prisma migrate deploy` çalıştırır (`docker-compose.prod.yml`). Bu yüzden paket üretimde, açılışta bir kez ve yalnızca depodaki yapılandırma dosyasıyla çalışır. Saldırganın girdi verebileceği bir yol yoktur.
 - **Düzeltme:** 6.x serisinin son sürümleri (6.19.1–6.19.3) `deepmerge-ts`'i tam olarak 7.1.5'e sabitler; 6.x içinde düzeltme yoktur. `npm audit fix` Prisma 7'ye geçişi önerir; bu büyük sürüm geçişidir.
-- **Karar:** özellik dondurması ve üretim imajının bu oturumda depodaki Dockerfile ile birebir derlenememesi nedeniyle `overrides` ile zorlama ya da Prisma 7 geçişi yapılmadı. Uyarı gerekçesiyle kabul edildi. Kalıcı çözüm (teslim sonrası Prisma 7 ya da kabul) ekip kararıdır.
+- **Düzeltme yapıldı (13.12.2026):** `backend/package.json`'daki `overrides` ile `deepmerge-ts` 8.0.2'ye yükseltildi; Prisma 6.19.3'te kalındı. `@prisma/config` paketten yalnızca `deepmerge` işlevini kullanır; 8.x bu işlevi aynı adla dışa aktarır ve CommonJS ile ESM'i birlikte sunar. Doğrulama: `prisma.config.ts` yükleniyor, `prisma validate`, `migrate status`, `migrate deploy` ve `generate` çalışıyor, backend birim ve entegrasyon testleri geçiyor. Üretim imajı CI'daki `production-images` işinde derlenip `migrate` servisiyle başlatılır; bu düzeltmeyle imaj CI'da `278ca9e` üzerinde derlendi ve `production-images` işi yeşil geçti (PR #178). Prisma 7'ye geçildiğinde bu satır kaldırılabilir.
 
 **Orta uyarılar (19, yalnızca geliştirme):** `glob` ([GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)) ve `minimatch` ([GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4)); Jest zinciri ve `nodemon` üzerinden gelir. Üretim imajına girmez (`--omit=dev` taramasında görünmez); yalnızca geliştiricinin kendi dosyalarıyla çalışır. Düzeltme Jest'in büyük sürüm geçişini gerektirir; dondurma süresince yapılmadı.
 
 ## 13. Otomatik güvenlik taraması
 
-Claude Security taraması Workflow aracı gerektirir. H8-6'da ve bu belgenin ilk sürümünde araç oturumda yoktu. Depoya `.claude/settings.json` (`"enableWorkflows": true`) eklendikten sonra araç aynı oturumda kullanılabilir hâle geldi.
+Claude Security taraması 13–14.12.2026'da `34b5a1a` üzerinde çalıştırıldı. Kapsam `backend/src`, `backend/prisma` ve `frontend/src` (220 dosya), düzey `medium`. Testler ve sabit dosyalar (görsel, stil) bilerek dışarıda bırakıldı. Her aday bulgu bağımsız doğrulayıcılarca sınandı; rapora yalnızca en az iki doğrulayıcının gerçek bulduğu bulgular girdi.
 
-**Durum (13.12.2026):** tarama henüz çalıştırılmadı. Tarama uzun sürer ve kullanım kotası harcar; başlatılmadan önce ekibin onayı alınacak. Çalıştırıldığında bulgular ve kararları bu bölüme eklenecek.
+**İlk tarama eksik kaldı.** Kullanım kotası dolduğu için 16 bileşenden 12'si okundu. Okunmayan dört bileşen:
 
-Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
+- KVKK ve denetim kaydı (`dataRequestService`, `retentionService`, `auditService` ve rotaları);
+- veritabanı şeması ve seed (`backend/prisma`);
+- frontend oturum ve API istemcisi (`frontend/src/api`, `frontend/src/auth`, hesap sayfaları);
+- frontend sayfaları ve bileşenleri.
+
+Bu dört alan 13.12.2026'da `90dc30a` üzerinde ayrı bir taramayla okundu. Kapsam yukarıdaki yedi KVKK ve denetim dosyası, `backend/prisma`, `backend/src/config/prisma.js` ve `frontend/src`'nin tamamıydı (164 dosya). Düzey `low` idi: 164 dosyayı tek bir araştırmacı okudu, ikinci bir araştırmacı ağaçta gömülü parola ve anahtar aradı.
+
+Bu taramada doğrulanmış bulgu çıkmadı. Üç aday vardı; üçü de geliştirme seed betiğindeki (`backend/prisma/seed.js`) varsayılan parola ve anahtarlardı. Doğrulayıcılar üçünü de gerçek bulgu saymadı. Gerekçeleri: betik üretim imajına girmez (`backend/.dockerignore`); CI, imajda betik ya da bu değerler bulunursa derlemeyi durdurur; üretim kurulumu yalnızca göçleri ve işletmecinin verdiği parolayla `scripts/bootstrap.js`'i çalıştırır.
+
+Bu sonuç sınırlıdır. Tek araştırmacının hızlı okumasıdır; `medium` düzeyindeki bileşen başına okuma kadar güçlü kanıt değildir. İlk taramada araştırmacıların takip için not ettiği 29 yer hâlâ incelenmedi. Komşu dosyaları birlikte okuyan aşama da çalışmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+
+İlk taramada doğrulanan 7 bulgu (1 orta, 6 düşük):
+
+| No | Bulgu | Önem | Durum |
+|---|---|---|---|
+| F1 | Hesap kilidi yalnızca e-postaya bağlı. Saldırgan bir hesaba 15 dakikada 5 hatalı deneme yaparak o hesabı sürekli kilitli tutabilir; parola sıfırlama kilidi kaldırmaz (hizmet engelleme) | Orta | Ekip kararı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
+| F2 | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış var: aynı anda gelen denemeler kilidi aşabilir | Düşük | Ekip kararı (F1 ile birlikte) |
+| F3 | Parola sıfırlama oturumları kapatır ama verilmiş erişim belirteçleri 15 dakika daha geçerli kalır | Düşük | Ekip kararı (şema değişikliği gerekir) |
+| F4 | SMTP bağlantısı STARTTLS'ten düz metne düşürülebiliyordu; sıfırlama bağlantıları ve SMTP parolası açık gidebilirdi | Düşük | **Düzeltildi:** üretimde `requireTLS` zorunlu (`SMTP_REQUIRE_TLS`), `mailService.test.js`. Yerel Mailpit ile denendi: `NODE_ENV=production` iken STARTTLS sunmayan sunucuya gönderim reddedildi, `SMTP_REQUIRE_TLS=false` ve geliştirme ortamında gönderildi |
+| F5 | Ziyaret penceresinin üst sınırı yok; çalışan yıllarca geçerli bir giriş QR'ı üretebilir ve hesabı pasife alınınca bu QR iptal olmaz | Düşük | Ekip kararı (iş kuralı) |
+| F6 | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" görünürse kayıt resepsiyon incelemesine düşmez | Düşük | Ekip kararı (devam modelinin kendisi) |
+| F7 | 5000 satırlık PDF/XLSX dışa aktarma tek iş parçacığında üretilir; döngüyle çağrılırsa diğer kullanıcıları bekletebilir | Düşük | **Sınırlandı:** kullanıcı başına dakikada 10 indirme ve aynı anda tek indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`), `reportExportRateLimit.test.js`. Dosya hâlâ tek iş parçacığında üretilir ve tek bir indirmenin süresi ölçülmedi; istemci bağlantıyı keserse sıra açılır ama sunucu dosyayı üretmeyi sürdürür |
+
+Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporu depoya eklenmedi.
+
+Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
 
 ## 14. Bilinen sınırlar
 
@@ -193,6 +219,7 @@ Bu belgedeki bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden
 - **Arayüz başlıkları:** nginx arayüz için CSP ve HSTS göndermez. HSTS, HTTPS'i sonlandıran yük dengeleyicide ya da ters vekilde ayarlanmalıdır (H9-2).
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
-- **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` yüksek uyarısı kabul edildi (§12).
-- **Otomatik tarama:** Claude Security taraması henüz çalıştırılmadı (§13).
+- **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
+- **Otomatik tarama:** ilk Claude Security taraması 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen ikinci bir taramada yalnızca `low` düzeyde okundu. Açık kalan bulgular ve derinlemesine taranmamış alanlar §13'tedir.
+- **Dışa aktarma sırası bellekte:** "aynı anda tek dışa aktarma" kuralı, hız sınırları gibi her backend kopyasında ayrı tutulur.
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.

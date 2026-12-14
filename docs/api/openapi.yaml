@@ -4751,7 +4751,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-      x-error-codes: [ DEPARTMENT_NOT_FOUND, FORBIDDEN, VALIDATION_ERROR ]
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+      x-error-codes: [ DEPARTMENT_NOT_FOUND, FORBIDDEN, RATE_LIMITED, VALIDATION_ERROR ]
   /reports/{type}:
     get:
       tags: [ reports ]

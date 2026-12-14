@@ -6,7 +6,7 @@ import { renderApp } from '../../test/render'
 
 const HOST = USERS.EMPLOYEE
 
-function visit(id, visitorName, status, start = '2030-01-15T07:00:00.000Z', end = '2030-01-15T08:00:00.000Z') {
+function visit(id, visitorName, status, start = '2030-01-15T07:00:00.000Z', end = '2030-01-15T08:00:00.000Z', visitor = {}) {
   return {
     id,
     status,
@@ -14,7 +14,7 @@ function visit(id, visitorName, status, start = '2030-01-15T07:00:00.000Z', end 
     scheduledStart: start,
     scheduledEnd: end,
     host: { id: HOST.id, firstName: HOST.firstName, lastName: HOST.lastName, email: HOST.email },
-    visitor: { id: `v-${id}`, fullName: visitorName, email: `${id}@ornek.com`, phone: null, company: null },
+    visitor: { id: `v-${id}`, fullName: visitorName, email: `${id}@ornek.com`, phone: null, company: null, ...visitor },
     invitation: { id: `i-${id}`, status: status === 'CANCELLED' ? 'CANCELLED' : 'SENT', resendCount: 0 },
   }
 }
@@ -23,7 +23,8 @@ function visitsApi({ createResponse } = {}) {
   const state = {
     visits: [
       visit('planned', 'Mehmet Kaya', 'PLANNED'),
-      visit('inside', 'Elif Çelik', 'CHECKED_IN'),
+      // Davetsiz ziyaretçi: şirket var, e-posta yok
+      visit('inside', 'Elif Çelik', 'CHECKED_IN', undefined, undefined, { email: null, company: 'Örnek Lojistik' }),
       visit('left', 'Burak Yıldız', 'CHECKED_OUT'),
       visit('cancelled', 'Selin Aydın', 'CANCELLED'),
       visit('expired', 'Deniz Öztürk', 'EXPIRED'),
@@ -103,6 +104,11 @@ describe('Davetlerim sayfası', () => {
     }
 
     expect(screen.queryByRole('button', { name: /^(Giriş|Çıkış)/ })).not.toBeInTheDocument()
+
+    // E-postası olmayan ziyaretçide şirketten sonra boş ayraç kalmaz
+    const walkIn = await rowOf('Elif Çelik')
+    expect(walkIn).toHaveTextContent('Örnek Lojistik')
+    expect(walkIn).not.toHaveTextContent('·')
   })
 
   it('varsayılan "Yaklaşan" sekmesi bugünden sonrasını, "Geçmiş" öncesini ister', async () => {

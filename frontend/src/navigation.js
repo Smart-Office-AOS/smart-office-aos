@@ -3,6 +3,7 @@
 // Bir bölümü yalnızca `roles` listesindeki rollerden birine sahip kullanıcı görür.
 // `hideInMenuFor`: sayfa bu rollerden birine sahip kullanıcının menüsünde gösterilmez
 // (aynı işin kendi bölümünde bağlantısı varsa tekrarı önlemek için); adres erişimi değişmez.
+// `tabLabel`: telefondaki alt sekmede sığmayan adın kısası (#176); tam ad erişilebilir ad olarak kalır.
 // Yeni bir ekran eklemek için ilgili bölüme bir satır eklemek yeterlidir.
 //
 // Henüz yapılmamış ekranlar (kişisel ana sayfa, profil ve oturumlar, Ekibim, sistem ayarları)
@@ -42,7 +43,7 @@ export const NAV_SECTIONS = [
       { path: '/admin', label: 'Genel bakış', icon: LayoutDashboard },
       { path: '/admin/users', label: 'Kullanıcılar', icon: Users },
       { path: '/admin/departments', label: 'Departmanlar', icon: Building2 },
-      { path: '/admin/resources', label: 'Oda ve masalar', icon: DoorOpen },
+      { path: '/admin/resources', label: 'Oda ve masalar', tabLabel: 'Oda/masa', icon: DoorOpen },
       { path: '/admin/reports', label: 'Raporlar', icon: BarChart3 },
       { path: '/admin/approvals', label: 'Onay bekleyenler', icon: ClipboardCheck },
       { path: '/admin/audit-log', label: 'Audit log', icon: ScrollText },
@@ -55,10 +56,10 @@ export const NAV_SECTIONS = [
     title: 'Resepsiyon',
     roles: [ROLES.RECEPTION, ROLES.ADMIN],
     items: [
-      { path: '/reception', label: 'Bugünkü ziyaretler', icon: CalendarCheck },
+      { path: '/reception', label: 'Bugünkü ziyaretler', tabLabel: 'Ziyaretler', icon: CalendarCheck },
       { path: '/reception/scan', label: 'QR tarama', icon: QrCode },
       { path: '/reception/walk-ins', label: 'Davetsiz kayıt', icon: UserPlus },
-      { path: '/reception/attendance-reviews', label: 'Devam incelemesi', icon: MapPinned },
+      { path: '/reception/attendance-reviews', label: 'Devam incelemesi', tabLabel: 'İnceleme', icon: MapPinned },
       { path: '/reception/packages', label: 'Kargo', icon: Package },
       { path: '/reception/reports', label: 'Raporlar', icon: FileBarChart },
       // ADMIN acil durumu Yönetim bölümündeki kendi ekranından yönetir.

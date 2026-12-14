@@ -28,6 +28,8 @@ const backendEnv = {
   SMTP_HOST: 'localhost',
   SMTP_PORT: env.SMTP_PORT,
   SMTP_SECURE: 'false',
+  // Mailpit STARTTLS sunmaz; geliştiricinin .env'indeki değer geçmesin.
+  SMTP_REQUIRE_TLS: 'false',
   SMTP_USER: '',
   SMTP_PASS: '',
   MAIL_FROM: 'Smart Office <no-reply@smartoffice.test>',

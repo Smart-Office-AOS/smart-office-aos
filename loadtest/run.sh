@@ -22,7 +22,8 @@ case "$DURATION" in
   *) echo "Süre 5m ya da 300s biçiminde olmalı" >&2; exit 1 ;;
 esac
 mkdir -p "$ROOT/loadtest/results/raw"
-node "$ROOT/loadtest/sample.js" --pid "$PID" --out "$ROOT/loadtest/results/raw/$LABEL.csv" --seconds "$SECONDS_TOTAL" &
+DB_NAME="${DATABASE_URL##*/}"; DB_NAME="${DB_NAME%%\?*}"
+node "$ROOT/loadtest/sample.js" --pid "$PID" --db "$DB_NAME" --out "$ROOT/loadtest/results/raw/$LABEL.csv" --seconds "$SECONDS_TOTAL" &
 SAMPLER=$!
 
 cd "$ROOT/loadtest"

@@ -773,7 +773,7 @@ Rezervasyon nesnesi: `{ id, title, startAt, endAt, status, checkedInAt, cancelle
 | `GET /reports/occupancy?departmentId?` | Anlık doluluk: `{ employeesInside, visitorsInside, total, byDepartment: [{ departmentId, name, employees, visitors }], updatedAt }` |
 | `GET /reports/summary?from&to&departmentId?` | Rolün gördüğü bölümlerin sayıları ve günlük seri: `{ range { from, to, days }, departmentId, sections, visits?, attendance?, parcels?, reservations?, daily: [{ date, <bölüm>: sayı }] }` |
 | `GET /reports/:type?from&to&departmentId?&page&limit` | Rapor satırları (`limit` en fazla 200, varsayılan 50). Yanıt: `{ data, pagination, truncated, range }`. En fazla 5000 satır okunur; aşılırsa `truncated: true` |
-| `GET /reports/:type/export?format=xlsx\|pdf&from&to&departmentId?` | Dosya indirme. `Content-Disposition: attachment; filename="rapor-<tür>-<from>_<to>.<uzantı>"`. 5000 satırı aşarsa `400 EXPORT_TOO_LARGE`. Her indirme audit `REPORT_EXPORTED` (metadata: `type`, `format`, `from`, `to`, `departmentId`, `rows`) |
+| `GET /reports/:type/export?format=xlsx\|pdf&from&to&departmentId?` | Dosya indirme. `Content-Disposition: attachment; filename="rapor-<tür>-<from>_<to>.<uzantı>"`. 5000 satırı aşarsa `400 EXPORT_TOO_LARGE`. Kullanıcı başına dakikada en fazla `REPORT_EXPORT_RATE_LIMIT_PER_MINUTE` (varsayılan 10) indirme ve aynı anda tek indirme; aşılınca `429 RATE_LIMITED` + `Retry-After`. Her indirme audit `REPORT_EXPORTED` (metadata: `type`, `format`, `from`, `to`, `departmentId`, `rows`) |
 
 `:type`: `visits`, `attendance`, `parcels`, `reservations`; başka bir değer `404 REPORT_NOT_FOUND`.
 

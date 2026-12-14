@@ -211,7 +211,8 @@ export default function InvitationsPage() {
                       <span className="cell-strong">{visit.visitor.fullName}</span>
                       <br />
                       <span className="cell-secondary">
-                        {visit.visitor.company ? `${visit.visitor.company} · ` : ''}{visit.visitor.email}
+                        {/* Davetsiz ziyaretçinin e-postası olmayabilir; boş ayraç kalmasın. */}
+                        {[visit.visitor.company, visit.visitor.email].filter(Boolean).join(' · ')}
                       </span>
                     </td>
                     <td>{formatRange(visit.scheduledStart, visit.scheduledEnd)}</td>

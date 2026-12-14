@@ -2,9 +2,11 @@
 // rolü olmayan bölüm 403, kapsam dışı departman 404.
 const express = require('express');
 const { z } = require('zod');
+const { rateLimit } = require('express-rate-limit');
 const { authenticateToken, authorizeRoles } = require('../middleware/authMiddleware');
 const reportService = require('../services/reportService');
 const reportExportService = require('../services/reportExportService');
+const { REPORT_EXPORT_RATE_LIMIT_PER_MINUTE } = require('../config/reports');
 
 const router = express.Router();
 router.use(authenticateToken);
@@ -91,9 +93,50 @@ router.get(
   })
 );
 
+// Dışa aktarma koruması (güvenlik taraması F7): 5000 satırlık PDF/XLSX tek iş parçacığında
+// üretilir; aynı kullanıcı döngüyle ya da paralel çağırırsa diğer isteklerin önü tıkanır.
+// Kullanıcı başına dakikalık sınır ve aynı anda tek dışa aktarma uygulanır.
+function rateLimited(res, message) {
+  return res.status(429).json({ success: false, code: 'RATE_LIMITED', message });
+}
+
+const exportLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: REPORT_EXPORT_RATE_LIMIT_PER_MINUTE,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `report-export:${req.user.id}`,
+  handler: (req, res) => {
+    res.set('Retry-After', '60');
+    return rateLimited(res, 'Çok fazla dışa aktarma isteği yapıldı. Lütfen bir dakika sonra tekrar deneyin.');
+  },
+});
+
+const exportsInFlight = new Set();
+
+function oneExportAtATime(req, res, next) {
+  const key = req.user.id;
+  if (exportsInFlight.has(key)) {
+    res.set('Retry-After', '5');
+    return rateLimited(res, 'Önceki dışa aktarma henüz bitmedi. Dosya indikten sonra tekrar deneyin.');
+  }
+  exportsInFlight.add(key);
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    exportsInFlight.delete(key);
+  };
+  res.on('finish', release);
+  res.on('close', release);
+  return next();
+}
+
 // GET /api/reports/:type/export?format=xlsx|pdf — dosya (RPT-05)
 router.get(
   '/:type/export',
+  exportLimiter,
+  oneExportAtATime,
   handle(async (req, res) => {
     if (!validType(req, res)) return;
     const query = parse(exportSchema, req.query, res);

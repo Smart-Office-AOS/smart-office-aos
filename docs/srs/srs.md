@@ -323,16 +323,16 @@ Kapsam daralırsa sıra: **P2 → rezervasyon ileri özellikleri → kargo ek du
 
 ## 8. Kabul kriterleri
 
-- [x] Ziyaretçi daveti oluşturulabiliyor, QR gönderilebiliyor, geçerli QR ile giriş/çıkış yapılabiliyor (VIS-01, VIS-02, QR-05)
-- [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş ve değiştirilmiş QR reddediliyor (QR-06)
-- [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı oluyor (QR-04)
+- [x] Ziyaretçi daveti oluşturulabiliyor, QR gönderilebiliyor, geçerli QR ile giriş/çıkış yapılabiliyor (VIS-01, VIS-02, QR-05) ([E2E ziyaretçi akışı](../../e2e/tests/visitors.spec.js), [`visits.int.test.js`](../../backend/tests/integration/visits.int.test.js))
+- [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş ve değiştirilmiş QR reddediliyor (QR-06) ([`reception.int.test.js`](../../backend/tests/integration/reception.int.test.js), [`qrWindows.int.test.js`](../../backend/tests/integration/qrWindows.int.test.js))
+- [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı oluyor (QR-04) ([`reception.int.test.js`](../../backend/tests/integration/reception.int.test.js): 20 denemede her seferinde tek başarılı tarama)
 - [x] Yetkisiz kullanıcı API üzerinden başka rolün/kullanıcının verisine erişemiyor (SEC-01) (`routeAccess.int.test.js`; sahiplik testleri [güvenlik testleri](../test/guvenlik-testleri.md) §5)
 - [x] Çalışan devamı, kargo ve rezervasyon akışları uçtan uca çalışıyor (ATT, PRC, RES) ([Hafta 4](../demo/hafta4/README.md), [Hafta 5](../demo/hafta5/README.md) demoları)
-- [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03)
+- [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engelleniyor (RES-03) ([`reservations.int.test.js`](../../backend/tests/integration/reservations.int.test.js), [`schemaHafta5.int.test.js`](../../backend/tests/integration/schemaHafta5.int.test.js))
 - [x] Dashboard verileri gerçek veritabanı kayıtlarıyla tutarlı (RPT-06) (`reports.int.test.js` elle hesaplanan değerlerle; [Hafta 6 demosunda](../demo/hafta6/README.md) SQL karşılaştırması)
 - [x] Acil durum ekranı içerideki kişileri listeliyor ve tahliye durumlarını kaydediyor (EMG-02, EMG-04) (`emergency.int.test.js`; [Hafta 7 demosunda](../demo/hafta7/README.md) liste SQL sorgusuyla karşılaştırıldı)
 - [x] Bildirim, audit log, veri saklama ve yedekleme akışları test edilmiş (NTF, AUD, REL-03) (`notifications.int.test.js`, `retention.int.test.js`, E2E akışlarında audit log doğrulaması; [yedekten geri yükleme provası](../yedekleme.md) §5)
-- [x] 30–40 eşzamanlı kullanıcı senaryosu çalıştırılmış ve sonuçları raporlanmış (PERF-01) ([yük testi](../test/yuk-testi.md); yerel ortam, bulutta Hafta 9'da tekrarlanacak)
+- [x] 30–40 eşzamanlı kullanıcı senaryosu çalıştırılmış ve sonuçları raporlanmış (PERF-01) ([yük testi](../test/yuk-testi.md); yerel ortam, Hafta 9 kodunda yeniden ölçüldü (§8); bulut ölçümü yapılmadı)
 - [ ] Kurulum, test ve canlı demo başka bir bilgisayarda tekrarlanabiliyor (MNT-01)
 
 ## 9. Açık maddeler

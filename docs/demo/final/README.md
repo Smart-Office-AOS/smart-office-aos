@@ -70,7 +70,7 @@ Süre sıkışırsa önce adım 7, sonra adım 6 kısaltılır. Adım 9 (acil du
 
 ## 5. Sunum taslağı
 
-Sunum dosyası ekip tarafından hazırlanacak; bağlantısı README'ye eklenecek. Önerilen bölümler ve kaynakları:
+Sunum taslağı hazırlandı (11 slayt): [Smart Office final sunumu (taslak)](https://claude.ai/artifact/4oyZPXq3o51nZAAtQ6ksUb). Aşağıdaki bölümleri izler ve yalnızca depodaki ölçülmüş değerleri kullanır. Problem anlatımı, ekip adları, danışman, tarih ve canlı demo adresi köşeli parantez içinde yer tutucudur; ekip doldurur. Taslak şu an yalnızca sahibine açıktır; ekiple paylaşılması ve prova sonrası son hâlinin verilmesi ekibin işidir. Bölümler ve kaynakları:
 
 | Bölüm | İçerik | Kaynak |
 |---|---|---|

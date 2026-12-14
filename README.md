@@ -111,13 +111,13 @@ npm run dev
 
 ## Kabul Kriterleri
 
-- [x] Davet oluşturulur, QR gönderilir, geçerli QR ile giriş/çıkış yapılır
-- [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş, değiştirilmiş QR reddedilir
-- [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı olur
+- [x] Davet oluşturulur, QR gönderilir, geçerli QR ile giriş/çıkış yapılır ([E2E ziyaretçi akışı](e2e/tests/visitors.spec.js), [ziyaret testleri](backend/tests/integration/visits.int.test.js), [Hafta 3 demosu](docs/demo/hafta3/README.md))
+- [x] Tekrar kullanılan, süresi dolmuş, iptal edilmiş, değiştirilmiş QR reddedilir ([resepsiyon testleri](backend/tests/integration/reception.int.test.js), [geçerlilik pencereleri](backend/tests/integration/qrWindows.int.test.js))
+- [x] Aynı QR'nin eşzamanlı iki taramasında yalnızca biri başarılı olur ([resepsiyon testleri](backend/tests/integration/reception.int.test.js): 20 denemede her seferinde tek başarılı tarama)
 - [x] Yetkisiz kullanıcı başka rolün/kullanıcının verisine API'den erişemez ([rota erişim testi](backend/tests/integration/routeAccess.int.test.js) ve modül IDOR testleri, Hafta 7 genel kontrol)
-- [x] Devam, kargo ve rezervasyon akışları uçtan uca çalışır
-- [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir
-- [x] Dashboard verileri veritabanıyla tutarlıdır
+- [x] Devam, kargo ve rezervasyon akışları uçtan uca çalışır ([E2E devam](e2e/tests/attendance.spec.js), [E2E kargo ve rezervasyon](e2e/tests/parcels-reservations.spec.js), [Hafta 4](docs/demo/hafta4/README.md) ve [Hafta 5](docs/demo/hafta5/README.md) demoları)
+- [x] Rezervasyon çakışması veritabanı/iş mantığı seviyesinde engellenir ([rezervasyon testleri](backend/tests/integration/reservations.int.test.js), [şema testi](backend/tests/integration/schemaHafta5.int.test.js))
+- [x] Dashboard verileri veritabanıyla tutarlıdır ([rapor testleri](backend/tests/integration/reports.int.test.js), [Hafta 6 demosu](docs/demo/hafta6/README.md))
 - [x] Acil durum ekranı içerideki kişileri listeler ve tahliye durumunu kaydeder ([Hafta 7 demosu](docs/demo/hafta7/README.md))
 - [x] Audit log, bildirim ve yedek geri yükleme test edilmiştir (entegrasyon testleri, E2E akışlarında audit log doğrulaması, [yedekten geri yükleme provası](docs/yedekleme.md); [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md))
 - [ ] Kurulum ve demo başka bir bilgisayarda tekrarlanabilir
@@ -139,10 +139,10 @@ Depoda hazır olanlar:
 
 - Gereksinimler ve tasarım: [SRS](docs/srs/srs.md) · [Sistem mimarisi ve UML](docs/uml/sistem-mimarisi-ve-uml.md) · [ER diyagramı](docs/er/er-diagram.md) · [Veri sözlüğü](docs/er/veri-sozlugu.md) · [Rol-yetki matrisi](docs/rol-yetki-matrisi.md)
 - API: [API sözleşmesi](docs/api/api-sozlesmesi.md) · [OpenAPI 3.1 belgesi](docs/api/openapi.yaml) (Swagger Editor ya da Swagger UI ile açılır)
-- Kullanım: [Kullanıcı kılavuzu](docs/kullanici-kilavuzu.md) (rol başına sık işler, hata mesajları, sınırlar)
+- Kullanım: [Kullanıcı kılavuzu](docs/kullanici-kilavuzu.md) (rol başına sık işler, sentetik veriyle 17 ekran görüntüsü, hata mesajları, sınırlar)
 - Kurulum ve işletim: [Kurulum rehberi](docs/kurulum.md) (üretim kurulumu §6) · [Yedekleme](docs/yedekleme.md)
 - Güvenlik ve gizlilik: [Güvenlik ve gizlilik](docs/guvenlik-ve-gizlilik.md) (kişisel veri, saklama, KVKK talepleri, OWASP gözden geçirmesi, `npm audit`)
-- Teslim: [Final demo senaryosu](docs/demo/final/README.md) (taslak, prova bekliyor) · [Final raporu](docs/final-raporu.md) (taslak)
+- Teslim: [Final demo senaryosu](docs/demo/final/README.md) (taslak, prova bekliyor) · [Final sunumu](https://claude.ai/artifact/4oyZPXq3o51nZAAtQ6ksUb) (taslak, ekip dolduracak) · [Final raporu](docs/final-raporu.md) (taslak) · [Ekip onayı bekleyen kararlar için öneriler](docs/karar-onerileri.md)
 - Test: [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
 
 ## Tasarım ve UI/UX

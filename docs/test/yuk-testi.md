@@ -9,7 +9,7 @@ PERF-01, 30–40 eşzamanlı kullanıcıyla yanıt süresi, hata oranı ve kayna
 - 30 ve 40 sanal kullanıcıyla ikişer koşu yapıldı; her koşu 5 dakika sürdü. Toplam 98 653 istek gönderildi, hiçbiri hata vermedi (HTTP 4xx/5xx ya da bağlantı hatası %0).
 - Giriş dışındaki uç noktalarda ortanca (p50) süre 2–66 ms, p95 süre 5–88 ms arasında kaldı.
 - **Bulgu Y1: Eşzamanlı girişler sunucuyu kilitliyordu (düzeltildi, §5.2).** Parola özeti `bcryptjs` ile Node'un tek iş parçacığında hesaplanıyor. Bir giriş tek başına 0,28–0,30 sn sürüyor; N giriş aynı anda gelince hepsi yaklaşık N × 0,28 sn sonra bitiyor (30 girişte 8,1 sn, 40 girişte 10,7–11,0 sn). Bu sürede diğer istekler de bekliyor: 10 eşzamanlı giriş sırasında `GET /api/health` 2,1–2,3 sn sürdü (tek başına 1 ms). Parola işlemi `worker_threads` havuzuna alındı ([#163](https://github.com/Smart-Office-AOS/smart-office-aos/issues/163)). 10 giriş sırasında `GET /api/health` artık 0,001–0,005 sn; 30 kullanıcının girişi 8,1 sn yerine en çok 4,4 sn sürüyor (§5.2).
-- Rapor özeti (`GET /reports/summary`) çalıştırma sırasıyla yavaşladı (p50 26 → 66 ms). Olası neden koşuların test haftasına veri eklemesi. Sorgu planı incelendi; indeks bu sorguya yardım etmez (§6).
+- Rapor özeti (`GET /reports/summary`) çalıştırma sırasıyla yavaşladı (p50 26 → 66 ms). Olası neden koşuların test haftasına veri eklemesi. Sorgu planı incelendi; indeks bu sorguya yardım etmez (§6). Hafta 9'da ziyaret sayımı veritabanına alındı; aynı senaryonun yeniden koşusunda p50 9 → 13 ms (§8).
 
 ## 2. Ortam
 
@@ -23,7 +23,7 @@ PERF-01, 30–40 eşzamanlı kullanıcıyla yanıt süresi, hata oranı ve kayna
 | E-posta | Davet e-postaları yerel Mailpit'e (SMTP 1025) gitti; dışarı posta gönderilmedi |
 | Hız sınırı | `LOGIN_RATE_LIMIT=100000`. Bütün sanal kullanıcılar aynı IP'den (127.0.0.1) geldiği için yükseltildi; giriş sınırı zaten yalnızca başarısız denemeleri sayar. Senaryodaki diğer uçlarda hız sınırı yok |
 
-**Önemli sınır:** Yük üreten k6, arka uç ve PostgreSQL aynı kapsayıcıda, aynı 4 çekirdeği paylaşarak çalıştı. İstekler yerel ağ üzerinden (loopback) gitti; TLS, ters vekil sunucu ve gerçek ağ gecikmesi yok. Sonuçlar bulut kurulumundaki gerçek yanıt sürelerini göstermez. Aynı senaryo Hafta 9'da bulut ortamında yeniden çalıştırılacak.
+**Önemli sınır:** Yük üreten k6, arka uç ve PostgreSQL aynı kapsayıcıda, aynı 4 çekirdeği paylaşarak çalıştı. İstekler yerel ağ üzerinden (loopback) gitti; TLS, ters vekil sunucu ve gerçek ağ gecikmesi yok. Sonuçlar bulut kurulumundaki gerçek yanıt sürelerini göstermez. Aynı senaryonun bulut ortamında çalıştırılması H9-3 ([#167](https://github.com/Smart-Office-AOS/smart-office-aos/issues/167)) kapsamındadır ve henüz yapılmadı; Hafta 9'daki yeniden koşu da yereldir (§8).
 
 ## 3. Senaryo ve veri
 
@@ -226,6 +226,8 @@ Execution Time: 6.646 ms
 
 Son 7 günde 13 364 ziyaretin 10 097'si (%76) var, çünkü koşuların eklediği ziyaretler bu haftaya düşüyor. Satırların çoğunu döndüren bir sorguda sıralı tarama doğru plandır; `scheduledStart` üzerine indeks eklemek yardım etmez. Bu sorgu 7 ms'de bitiyor. Uç noktanın kalan süresinin diğer bölümlerden (devam, kargo, rezervasyon) ve 10 000 satırın uygulamaya taşınıp JavaScript'te sayılmasından geldiği tahmin ediliyor; bölüm bölüm süre ölçülmedi. Gerçek kullanımda bir haftadaki ziyaret sayısı bundan çok daha az olacağı için indeks ya da kod değişikliği yapılmadı. Ziyaret sayısı büyürse sayımın veritabanında (`groupBy`) yapılması Hafta 9 girdisi olarak not edildi.
 
+> **Hafta 9 notu:** Bu paragraf eski uygulamayı anlatır. Hafta 9'da ziyaret bölümü tek tek satır taşımak yerine veritabanında sayıyor ([Hafta 9 iyileştirmeleri §3](hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi)). Yeniden koşunun sonuçları §8'dedir.
+
 ## 7. Tekrar etme
 
 Depo kökünden, PostgreSQL çalışırken:
@@ -281,3 +283,59 @@ node loadtest/summarize.js vu30-1 vu30-2 vu40-1 vu40-2
 Özet dosyaları `loadtest/results/*.json` depoda tutulur. Ham kaynak örnekleri (`results/raw/`) ve hazırlık çıktıları (`data/`) depoya girmez.
 
 `run.sh` arka uç sürecini `pgrep -f 'node src/index.js'` ile bulur. Aynı makinede başka bir arka uç çalışıyorsa önce onu kapatın.
+
+## 8. Hafta 9 yeniden koşu (yerel)
+
+**Tarih:** 13 Aralık 2026, 16:08–16:30 UTC · **Kod:** `c567f65` (rol sorgusu, sınırlı liste uyarısı ve rapor özetindeki ziyaret sayımının veritabanına alınması dahil)
+
+Hafta 9'daki kod değişikliklerinden sonra aynı senaryo aynı makinede, §2'deki ortamla yeniden koşturuldu. §2'deki sınır aynen geçerlidir: k6, arka uç ve PostgreSQL aynı kapsayıcıda, loopback üzerinden çalıştı. Bu sonuçlar bulut kurulumunun yanıt sürelerini göstermez.
+
+**Veri:** Yeni ve boş bir veritabanı (`smart_office_load_h9`) §7'deki adımlarla hazırlandı. İlk koşu başında 3 860 ziyaret vardı; son koşu bittiğinde ziyaret 13 303, QR kodu 24 886, audit log 7 012, bildirim 2 669. Bu, Hafta 8'deki dört koşunun veri büyümesine yakındır (başta yaklaşık 4 100, sonda 13 364 ziyaret). Koşu sırası da aynıdır: h9-vu30-1, h9-vu40-1, h9-vu30-2, h9-vu40-2, aralarında 20 sn.
+
+**Ölçülmeyen değer:** Kaynak örnekleyicisi bağlantı sayısını varsayılan veritabanı adıyla (`smart_office_load`) saydığı için "DB bağlantısı" sütunu bu koşularda 0 çıktı; bu değer ölçülmedi. `loadtest/run.sh` artık veritabanı adını bağlantı adresinden alıp örnekleyiciye veriyor.
+
+### 8.1 Koşu özeti
+
+| Koşu | Sanal kullanıcı (karma + resepsiyon) | Süre | İstek | İstek/sn | Hata % | p50 ms | p95 ms | Maks ms |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| h9-vu30-1 | 30 (27 + 3) | 5m | 21576 | 71.3 | 0.00 | 5.0 | 21.6 | 3602.7 |
+| h9-vu30-2 | 30 (27 + 3) | 5m | 21733 | 71.8 | 0.00 | 4.8 | 22.6 | 3361.2 |
+| h9-vu40-1 | 40 (36 + 4) | 5m | 28819 | 95.2 | 0.00 | 5.1 | 24.9 | 4485.0 |
+| h9-vu40-2 | 40 (36 + 4) | 5m | 28848 | 95.4 | 0.00 | 5.2 | 30.2 | 4910.2 |
+
+### 8.2 Sunucu kaynakları (2 sn aralıklı örnek; CPU % = çekirdek yüzdesi, 4 çekirdek = 400)
+
+| Koşu | Node CPU ort. | Node CPU maks. | Node RSS maks. MB | PostgreSQL CPU ort. | PostgreSQL CPU maks. | PostgreSQL RSS maks. MB | Örnek |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| h9-vu30-1 | 42.4 | 316.7 | 192 | 7.6 | 12.5 | 474 | 155 |
+| h9-vu30-2 | 43.2 | 309.7 | 208 | 9.2 | 13.5 | 655 | 155 |
+| h9-vu40-1 | 57.3 | 324.0 | 205 | 10.9 | 15.5 | 622 | 155 |
+| h9-vu40-2 | 60.8 | 323.0 | 214 | 13.0 | 19.0 | 777 | 155 |
+
+Node CPU'sunun 120'yi aştığı örneklerin hepsi koşuların ilk 6 saniyesinde, girişler sırasında alındı (`results/raw/h9-*.csv`); parola işi iş parçacığı havuzunda birden çok çekirdeğe yayılıyor (§5.2).
+
+### 8.3 Uç noktalar (p50 / p95 / maks. ms)
+
+| Uç nokta | h9-vu30-1 | h9-vu40-1 | h9-vu30-2 | h9-vu40-2 |
+|---|---|---|---|---|
+| Giriş (POST /auth/login) | 2022.1 / 3541.5 / 3602.7 | 2415.0 / 4251.7 / 4485.0 | 1897.5 / 3307.4 / 3361.2 | 2574.7 / 4575.8 / 4910.2 |
+| GET /users/me | 4.9 / 15.9 / 62.2 | 4.7 / 20.2 / 70.9 | 4.6 / 16.2 / 50.1 | 4.7 / 23.4 / 67.6 |
+| GET /notifications/unread-count | 2.6 / 5.4 / 58.5 | 2.7 / 6.4 / 50.5 | 2.6 / 4.8 / 52.1 | 2.7 / 6.3 / 47.7 |
+| GET /reports/summary (ADMIN) | 8.6 / 15.2 / 45.7 | 10.1 / 16.7 / 50.3 | 11.0 / 18.9 / 39.7 | 13.1 / 25.7 / 55.2 |
+| GET /reports/occupancy (ADMIN) | 7.7 / 12.9 / 36.4 | 13.6 / 27.4 / 54.8 | 18.5 / 35.5 / 64.9 | 26.9 / 50.3 / 80.1 |
+| GET /visits (ziyaret listesi) | 7.6 / 13.8 / 50.4 | 8.1 / 17.3 / 52.7 | 7.9 / 17.8 / 56.2 | 8.0 / 22.5 / 78.4 |
+| POST /visits (davet oluşturma) | 13.9 / 30.0 / 95.3 | 14.3 / 35.3 / 102.9 | 13.6 / 29.2 / 171.8 | 14.3 / 35.9 / 101.6 |
+| GET /reservations/me | 3.5 / 32.5 / 91.0 | 3.5 / 33.7 / 157.0 | 3.3 / 32.5 / 61.6 | 3.6 / 34.4 / 82.7 |
+| GET /notifications | 4.4 / 9.1 / 44.2 | 4.5 / 10.7 / 159.1 | 4.4 / 8.3 / 52.2 | 4.8 / 11.3 / 63.4 |
+| POST /reception/scan (QR okutma) | 14.8 / 32.9 / 106.4 | 15.2 / 40.8 / 75.0 | 14.5 / 32.1 / 53.5 | 14.7 / 43.1 / 88.2 |
+
+İstek sayıları `loadtest/results/h9-*.json` dosyalarındadır (`node loadtest/summarize.js h9-vu30-1 h9-vu30-2 h9-vu40-1 h9-vu40-2`).
+
+### 8.4 Gözlemler
+
+- Dört koşuda da hata oranı %0.
+- Giriş dışı uçlarda en yüksek süre 36–172 ms arasında. Giriş p50 değeri 30 kullanıcıda 1,9–2,0 sn, 40 kullanıcıda 2,4–2,6 sn; Node CPU en çok 310–324. Bu değerler Y1 düzeltmesinden sonraki vu30-3 ve vu40-3 koşularıyla aynı düzeydedir (giriş p50 2 344 ve 2 826 ms, Node CPU en çok 331 ve 336; §5.2). Hafta 8'in ilk dört koşusuyla aradaki büyük fark (giriş p50 5,0–8,1 sn ve 10,0–11,0 sn) Hafta 9'dan değil, Y1 düzeltmesinden gelir.
+- `GET /reports/summary` p50 değeri koşu sırasıyla 8,6 → 10,1 → 11,0 → 13,1 ms; Hafta 8'de benzer veri büyümesinde 25,6 → 40,5 → 49,3 → 65,8 ms idi. İki ölçüm arasında birden çok kod değişikliği var (§5.2 ve Hafta 9); ziyaret bölümünün tek başına etkisi [Hafta 9 iyileştirmeleri §3](hafta9-iyilestirmeler.md#3-rapor-özetinde-ziyaret-sayımı-düzeltildi)'teki aynı veride önce/sonra ölçümündedir.
+- `GET /reports/occupancy` p50 değeri koşu sırasıyla 7,7 → 26,9 ms arttı. Hafta 8'de de benzer artış vardı (7,9 → 25,1 ms). Bu ucun kendi sorgusu Hafta 9'da değişmedi (Hafta 9'da her istekte rollerin okunması bütün uçlar için ortaktır); artışın nedeni ayrıca incelenmedi.
+
+**Tekrar:** §7'deki adımlar, veritabanı adı için `LOAD_DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office_load_h9` ve etiketler için `h9-` önekiyle. Hafta 8 etiketleri (`vu30-1` vb.) kullanılırsa depodaki Hafta 8 sonuç dosyalarının üzerine yazılır.

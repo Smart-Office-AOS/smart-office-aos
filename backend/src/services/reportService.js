@@ -1,10 +1,11 @@
 // Dashboard ve raporlar (Hafta 6, RPT-01…07, K16–K18).
 // Bütün sayılar doğrudan veritabanı kayıtlarından hesaplanır (RPT-06); önbellek yoktur.
 // Kişisel veri en az düzeyde döner (RPT-07): ad soyad ve departman, iletişim bilgisi yok.
+const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const approvalPolicy = require('./approvalPolicy');
 const { markLate } = require('./attendanceService');
-const { istanbulDateString, istanbulDayStart, istanbulMinuteOfDay } = require('../utils/istanbulTime');
+const { istanbulDateString, istanbulDayStart } = require('../utils/istanbulTime');
 const {
   REPORT_MAX_DAYS,
   REPORT_DEFAULT_DAYS,
@@ -167,36 +168,68 @@ async function occupancy(viewer, { departmentId } = {}, now = new Date()) {
 
 // --- Özet (RPT-02, RPT-04, RPT-06) -------------------------------------------
 
+// Ziyaret bölümü veritabanında sayılır (#172): satırlar belleğe okunmaz. Gün ve saat İstanbul'a
+// göredir; istanbulTime.js gibi sabit UTC+3 kullanılır. Süre her ziyaret için dakikaya yuvarlanır
+// (yarım dakika yukarı, en az 0) ve ortalaması JS'te alınır; eski hesapla aynı sonucu verir.
+// Tarih parametreleri timestamptz gelir; oturum saat diliminden bağımsız olsun diye UTC'ye çevrilir.
 async function visitsSummary(scope, range) {
-  const visits = await prisma.visit.findMany({
-    where: { scheduledStart: { gte: range.start, lt: range.end }, ...departmentWhere('visits', scope) },
-    select: { scheduledStart: true, status: true, source: true, checkedInAt: true, checkedOutAt: true },
-  });
+  let departmentFilter = Prisma.empty;
+  if (scope.departmentIds !== null) {
+    departmentFilter = scope.departmentIds.length
+      ? Prisma.sql`AND h."departmentId" IN (${Prisma.join(scope.departmentIds)})`
+      : Prisma.sql`AND FALSE`;
+  }
+  const scoped = Prisma.sql`
+    FROM "visits" v
+    JOIN "users" h ON h."id" = v."hostId"
+    WHERE v."scheduledStart" >= (${range.start}::timestamptz AT TIME ZONE 'UTC')
+      AND v."scheduledStart" < (${range.end}::timestamptz AT TIME ZONE 'UTC')
+      ${departmentFilter}`;
+
+  const [[totals], hours, days] = await Promise.all([
+    prisma.$queryRaw`
+      SELECT
+        COUNT(*)::int AS "total",
+        COUNT(*) FILTER (WHERE v."source"::text = 'WALK_IN')::int AS "walkIns",
+        COUNT(v."checkedInAt")::int AS "checkedIn",
+        COUNT(*) FILTER (WHERE v."status"::text = 'PLANNED')::int AS "PLANNED",
+        COUNT(*) FILTER (WHERE v."status"::text = 'CHECKED_IN')::int AS "CHECKED_IN",
+        COUNT(*) FILTER (WHERE v."status"::text = 'CHECKED_OUT')::int AS "CHECKED_OUT",
+        COUNT(*) FILTER (WHERE v."status"::text = 'CANCELLED')::int AS "CANCELLED",
+        COUNT(*) FILTER (WHERE v."status"::text = 'EXPIRED')::int AS "EXPIRED",
+        COUNT(v."checkedOutAt") FILTER (WHERE v."checkedInAt" IS NOT NULL)::int AS "durationCount",
+        COALESCE(SUM(GREATEST(0, ROUND(EXTRACT(EPOCH FROM (v."checkedOutAt" - v."checkedInAt")) / 60)))
+          FILTER (WHERE v."checkedInAt" IS NOT NULL), 0)::float8 AS "durationSum"
+      ${scoped}`,
+    prisma.$queryRaw`
+      SELECT EXTRACT(HOUR FROM v."checkedInAt" + interval '3 hours')::int AS "hour", COUNT(*)::int AS "count"
+      ${scoped} AND v."checkedInAt" IS NOT NULL
+      GROUP BY 1`,
+    prisma.$queryRaw`
+      SELECT to_char(v."scheduledStart" + interval '3 hours', 'YYYY-MM-DD') AS "date", COUNT(*)::int AS "count"
+      ${scoped}
+      GROUP BY 1`,
+  ]);
 
   const peakHours = Array.from({ length: 24 }, (_, hour) => ({ hour, count: 0 }));
-  const durations = [];
-  for (const visit of visits) {
-    if (visit.checkedInAt) peakHours[Math.floor(istanbulMinuteOfDay(visit.checkedInAt) / 60)].count += 1;
-    if (visit.checkedInAt && visit.checkedOutAt) durations.push(minutesBetween(visit.checkedInAt, visit.checkedOutAt));
-  }
+  for (const row of hours) peakHours[row.hour].count = row.count;
 
-  const byStatus = countBy(visits, (visit) => visit.status);
   return {
     kpis: {
-      total: visits.length,
-      walkIns: visits.filter((visit) => visit.source === 'WALK_IN').length,
-      checkedIn: visits.filter((visit) => visit.checkedInAt).length,
+      total: totals.total,
+      walkIns: totals.walkIns,
+      checkedIn: totals.checkedIn,
       byStatus: {
-        PLANNED: byStatus.PLANNED ?? 0,
-        CHECKED_IN: byStatus.CHECKED_IN ?? 0,
-        CHECKED_OUT: byStatus.CHECKED_OUT ?? 0,
-        CANCELLED: byStatus.CANCELLED ?? 0,
-        EXPIRED: byStatus.EXPIRED ?? 0,
+        PLANNED: totals.PLANNED,
+        CHECKED_IN: totals.CHECKED_IN,
+        CHECKED_OUT: totals.CHECKED_OUT,
+        CANCELLED: totals.CANCELLED,
+        EXPIRED: totals.EXPIRED,
       },
-      averageDurationMinutes: average(durations),
+      averageDurationMinutes: totals.durationCount ? Math.round(totals.durationSum / totals.durationCount) : null,
       peakHours,
     },
-    daily: countBy(visits, (visit) => istanbulDateString(visit.scheduledStart)),
+    daily: Object.fromEntries(days.map((row) => [row.date, row.count])),
   };
 }
 
