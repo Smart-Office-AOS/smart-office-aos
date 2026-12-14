@@ -281,7 +281,7 @@ Kiosk bir süre kullanılmazsa açılış ekranına döner.
 
 | Mesaj | Nerede | Ne yapılmalı |
 |---|---|---|
-| E-posta veya şifre hatalı. | Giriş | Bilgileri kontrol edin. Aynı cihazdan (IP adresinden) 15 dakikada 5 hatalı denemeden sonra giriş o cihaz için 15 dakika kilitlenir; başka bir cihazdan giriş yapabilirsiniz. Parolanızı sıfırlarsanız kilit hemen kalkar. |
+| E-posta veya şifre hatalı. | Giriş | Bilgileri kontrol edin. Aynı IP adresinden 15 dakikada 5 hatalı denemeden sonra giriş o IP adresi için 15 dakika kilitlenir; başka bir ağdan giriş yapabilirsiniz (ofis ağındaki cihazlar genellikle aynı IP'yi paylaşır). Parolanızı sıfırlarsanız kilit hemen kalkar. |
 | Çok fazla giriş denemesi yaptınız. 15 dakika sonra tekrar deneyin. | Giriş | 15 dakika bekleyin ya da **Parolamı unuttum** ile parolanızı sıfırlayın. |
 | E-posta adresiniz doğrulanmamış. … | Giriş | Doğrulama e-postasındaki bağlantıyı açın; süresi geçtiyse yöneticinizden yeni bağlantı isteyin. |
 | Bağlantı geçersiz ya da süresi dolmuş. Lütfen yeni bir bağlantı isteyin. | Parola sıfırlama, e-posta doğrulama | Bağlantılar bir kez kullanılır; parola bağlantısı 30 dakika, doğrulama bağlantısı 24 saat geçerlidir. **Yeni bağlantı iste** ile yenisini alın. |

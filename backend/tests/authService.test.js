@@ -368,9 +368,15 @@ describe('Authentication Service Tests', () => {
     function matches(row, where) {
       if (row.email !== where.email || row.success !== where.success) return false;
       if ('ipAddress' in where && row.ipAddress !== where.ipAddress) return false;
-      const { gt, lte } = where.createdAt || {};
+      const { gt } = where.createdAt || {};
       if (gt && !(row.createdAt > gt)) return false;
-      if (lte && !(row.createdAt <= lte)) return false;
+      if (where.OR) {
+        const [before, tie] = where.OR;
+        const earlier = row.createdAt < before.createdAt.lt;
+        const sameTimeNotAfter =
+          row.createdAt.getTime() === tie.createdAt.getTime() && row.id <= tie.id.lte;
+        if (!earlier && !sameTimeNotAfter) return false;
+      }
       return true;
     }
 

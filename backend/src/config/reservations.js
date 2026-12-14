@@ -1,11 +1,7 @@
 // Rezervasyon kuralları (Hafta 5, RES-02 / RES-04, K12 / K14). Ekip onayı bekleyen öneri
 // değerlerdir; farklı karar verilirse .env ile ya da buradan tek yerde değiştirilir.
 
-function numberFromEnv(name, fallback) {
-  const raw = process.env[name];
-  const value = Number(raw);
-  return raw !== undefined && raw !== '' && Number.isFinite(value) && value > 0 ? value : fallback;
-}
+const { numberFromEnv } = require('./env');
 
 // Tek rezervasyonun en uzun süresi (dakika)
 const RESERVATION_MAX_MINUTES = numberFromEnv('RESERVATION_MAX_MINUTES', 8 * 60);

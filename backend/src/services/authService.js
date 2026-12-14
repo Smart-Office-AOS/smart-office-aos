@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const passwordHasher = require('./passwordHasher');
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
+const { numberFromEnv } = require('../config/env');
 
 const {
   jwt,
@@ -21,7 +22,7 @@ const ROTATION_GRACE_MS = 30 * 1000;
 // (güvenlik taraması F1). Dağıtık deneme için hesabın bütün IP'lerden aldığı hatalar ayrıca daha
 // yüksek bir eşikle sınırlanır.
 const MAX_FAILED_ATTEMPTS = 5;
-const ACCOUNT_MAX_FAILED_ATTEMPTS = Number(process.env.LOGIN_ACCOUNT_MAX_FAILURES || 50);
+const ACCOUNT_MAX_FAILED_ATTEMPTS = numberFromEnv('LOGIN_ACCOUNT_MAX_FAILURES', 50);
 const FAILED_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 
@@ -84,19 +85,26 @@ function lockFrom(failures, max, now) {
 
 // Kayıtlı olmayan e-postalar da aynı şekilde kilitlenir, böylece yanıtlardan hesabın var olup
 // olmadığı anlaşılamaz. `max` ve `accountMax`: kilit için gereken hata sayıları (önceden kaydedilen
-// denemeyi de saymak için birer fazla verilir). `until`: yalnızca bu andan önce ya da bu anda
-// kaydedilen denemeler sayılır; aynı anda gelen denemelerden önce kaydedilenler öncelik alır.
+// denemeyi de saymak için birer fazla verilir). `upTo`: yalnızca sıralamada bu denemeden önce gelenler
+// ve denemenin kendisi sayılır. Sıra zaman damgası, eşitlikte kayıt kimliğidir; böylece aynı anda
+// gelen denemeler arasında da kesin bir sıra olur ve sınıra yalnızca ilk gelenler sığar.
 async function getLockStatus(
   { email, ipAddress = null, userId = null },
   now = new Date(),
-  { max = MAX_FAILED_ATTEMPTS, accountMax = ACCOUNT_MAX_FAILED_ATTEMPTS, until = null } = {}
+  { max = MAX_FAILED_ATTEMPTS, accountMax = ACCOUNT_MAX_FAILED_ATTEMPTS, upTo = null } = {}
 ) {
   const lookback = new Date(now.getTime() - FAILED_ATTEMPT_WINDOW_MS - LOCK_DURATION_MS);
   const since = await countingSince(email, userId, lookback);
   const where = {
     email,
     success: false,
-    createdAt: until ? { gt: since, lte: until } : { gt: since },
+    createdAt: { gt: since },
+    ...(upTo && {
+      OR: [
+        { createdAt: { lt: upTo.createdAt } },
+        { createdAt: upTo.createdAt, id: { lte: upTo.id } },
+      ],
+    }),
   };
 
   const [pairFailures, accountFailures] = await Promise.all([
@@ -180,13 +188,14 @@ async function login({ email, password, ipAddress = null, userAgent }) {
   const reserved = await getLockStatus(subject, new Date(), {
     max: MAX_FAILED_ATTEMPTS + 1,
     accountMax: ACCOUNT_MAX_FAILED_ATTEMPTS + 1,
-    until: attempt.createdAt,
+    upTo: { createdAt: attempt.createdAt, id: attempt.id },
   });
 
-  // Sınırı aşan deneme kaydı silinmez: aynı anda gelen denemeler aynı zaman damgasını taşıyabilir ve
-  // hepsi birbirini sınır aşımı sayabilir; kayıtlar kalınca kilit yine oluşur. Kayıt yalnızca ilk
-  // kontrolde kilit yokken açıldığı için bu, kilidi ancak eş zamanlı pencere kadar uzatır.
+  // Sınırı aşan deneme silinir: parolası denenmediği için hata sayılmaz, kilidi uzatmaz ve başka
+  // IP'lerden gelen eşzamanlı denemeler hesap genelindeki sınırı olduğundan hızlı doldurmaz. Sırada
+  // önde olan denemeler kalır; kilit onlarla oluşur.
   if (reserved.locked) {
+    await prisma.loginAttempt.delete({ where: { id: attempt.id } });
     throw new AccountLockedError(reserved.retryAfterSeconds);
   }
 

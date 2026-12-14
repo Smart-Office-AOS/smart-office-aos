@@ -63,6 +63,10 @@ describe('Hesap kilidi ve oturum yenileme, gerçek veritabanı', () => {
         )
       );
       expect(compareSpy.mock.calls.length).toBeLessThanOrEqual(authService.MAX_FAILED_ATTEMPTS);
+      // Parolası denenmeyen denemeler kaydedilmez: hesap genelindeki sınır eşzamanlı patlamayla dolmaz.
+      expect(
+        await prisma.loginAttempt.count({ where: { email: user.email, success: false } })
+      ).toBeLessThanOrEqual(authService.MAX_FAILED_ATTEMPTS);
     } finally {
       compareSpy.mockRestore();
     }
