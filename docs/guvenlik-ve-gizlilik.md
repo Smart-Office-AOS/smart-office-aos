@@ -66,6 +66,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 | `POST /auth/forgot-password` | 15 dakikada 10 istek, `429` ile `Retry-After` | IP | `authRoutes.js` |
 | Sıfırlama ve doğrulama bağlantısı uçları | 15 dakikada 20 istek, `Retry-After` | IP | `authRoutes.js` |
 | Kiosk uçları | Dakikada 30 istek | Cihaz | `kioskMiddleware.js` |
+| `POST /visits`, `POST /visits/:id/resend` | 15 dakikada 30 istek, ikisi aynı sayaçta (`INVITATION_RATE_LIMIT`); `429 RATE_LIMITED` ile `Retry-After` | Kullanıcı | `visitRoutes.js` |
 | `GET /reports/:type/export` | Dakikada 10 indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`) ve aynı anda tek indirme; `429 RATE_LIMITED` ile `Retry-After` | Kullanıcı | `reportRoutes.js` |
 | Hesap kilidi | 15 dakikada 5 başarısız deneme | Hesap | `authService.js` |
 
@@ -115,8 +116,8 @@ Kurallar [API sözleşmesi §18](api/api-sozlesmesi.md#18-kvkk-veri-talepleri) b
 
 - Çalışan yalnızca kendisi için talep açar. Ziyaretçi adına talebi resepsiyon ya da ADMIN, kimliği doğruladıktan sonra açar. Kimlik doğrulamasının nasıl yapılacağı uygulamanın dışında, kurum prosedürüdür.
 - Türler: erişim, düzeltme, silme. Karar yalnızca ADMIN'dedir. Son tarih talepten 30 gün sonradır; geciken talepler listede işaretlenir.
-- **Erişim:** onayda kişinin verisi JSON olarak indirilir. Dökümde parola ya da belirteç özeti ve başka kişilerin verisi yoktur. Her indirme denetime yazılır.
-- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaret, devam, izin kayıtları ve denetim izi kalır; kayıtlar artık kimseyle eşleşmez.
+- **Erişim:** onayda kişinin verisi JSON olarak indirilir. Dökümde parola ya da belirteç özeti ve başka kişilerin verisi yoktur; istisna, kişiye gelen bildirim metinlerinde geçen adlardır (§14). Her indirme denetime yazılır.
+- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaret, devam, izin kayıtları ve denetim izi kalır; anonimleşen kayıt artık kimseyle eşleşmez. Silmenin kapsamına girmeyen kayıtlar §14'tedir.
 - **Düzeltme:** onaydan sonra ilgili ekrandan elle yapılır; uygulama kaydı kendisi değiştirmez.
 - Ziyaretçi aramasında anonimleşmiş kayıtlar gelmez, e-posta maskeli gösterilir.
 
@@ -136,7 +137,7 @@ Testler: `backend/tests/integration/dataRequests.int.test.js`, `e2e/tests/privac
 Ayrıntılar [Yedekleme ve geri yükleme](yedekleme.md) belgesindedir. Güvenlikle ilgili noktalar:
 
 - Yedekler `pg_dump` biçiminde sunucuda tutulur; varsayılan olarak son 7 yedek saklanır (`KEEP=7`).
-- Parola crontab'a yazılmaz; `~/.pgpass` (izin `600`) kullanılır.
+- Parola crontab'a yazılmaz; `~/.pgpass` (izin `600`) kullanılır. Betikler adresteki parolayı komut satırına yazmaz, `PGPASSWORD` ile verir.
 - Anonimleştirilen ya da silinen veri eski yedeklerde en çok 7 gün daha kalır. Yedek geri yüklenirse sonraki silme kararları (`DATA_REQUEST_DECIDED` kayıtları) yeniden uygulanmalıdır.
 - Yedekler şifrelenmez. Sunucu dışına kopya alınacaksa şifreli olmalıdır; bu karar bulut kurulumunda ekip tarafından verilecek (H9-2, [#166](https://github.com/Smart-Office-AOS/smart-office-aos/issues/166)).
 
@@ -188,11 +189,12 @@ Claude Security taraması 13–14.12.2026'da `34b5a1a` üzerinde çalıştırıl
 - frontend oturum ve API istemcisi (`frontend/src/api`, `frontend/src/auth`, hesap sayfaları);
 - frontend sayfaları ve bileşenleri.
 
-Bu dört alan 13.12.2026'da `90dc30a` üzerinde ayrı bir taramayla okundu. Kapsam yukarıdaki yedi KVKK ve denetim dosyası, `backend/prisma`, `backend/src/config/prisma.js` ve `frontend/src`'nin tamamıydı (164 dosya). Düzey `low` idi: 164 dosyayı tek bir araştırmacı okudu, ikinci bir araştırmacı ağaçta gömülü parola ve anahtar aradı.
+Bu dört alan iki taramayla daha okundu:
 
-Bu taramada doğrulanmış bulgu çıkmadı. Üç aday vardı; üçü de geliştirme seed betiğindeki (`backend/prisma/seed.js`) varsayılan parola ve anahtarlardı. Doğrulayıcılar üçünü de gerçek bulgu saymadı. Gerekçeleri: betik üretim imajına girmez (`backend/.dockerignore`); CI, imajda betik ya da bu değerler bulunursa derlemeyi durdurur; üretim kurulumu yalnızca göçleri ve işletmecinin verdiği parolayla `scripts/bootstrap.js`'i çalıştırır.
+- **13.12.2026, `90dc30a`, düzey `low`:** 164 dosyayı tek bir araştırmacı okudu. Doğrulanmış bulgu çıkmadı. Üç aday geliştirme seed betiğindeki varsayılan değerlerdi; betik üretim imajına girmediği ve CI bunu denetlediği için doğrulayıcılar üçünü de reddetti.
+- **14.12.2026, `322a0da`, düzey `medium`:** Aynı 164 dosya 13 bileşene bölündü. 43 araştırmacı çalıştı, hepsi döndü. Bileşenlerdeki 152 dosyadan 122'si sonuna kadar okundu. Kalan 30 dosyayı araştırmacılar bilerek okumadı; bunlar çoğunlukla test, stil ve geliştirme sahte verisi. Araştırmacıların takip için not ettiği yerlerden 27'si incelendi, 5'i incelenmedi. Kullanım kotası bir kez doldu; doğrulanmamış 22 aday ikinci bir doğrulama turunda sınandı, doğrulanmadan kalan aday yok. 9 bulgu doğrulandı (M1–M9, hepsi düşük).
 
-Bu sonuç sınırlıdır. Tek araştırmacının hızlı okumasıdır; `medium` düzeyindeki bileşen başına okuma kadar güçlü kanıt değildir. İlk taramada araştırmacıların takip için not ettiği 29 yer hâlâ incelenmedi. Komşu dosyaları birlikte okuyan aşama da çalışmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+İlk taramanın diğer bileşenlerinde not edilen 29 takip yeri bu taramaların kapsamında değildi; hâlâ incelenmedi.
 
 İlk taramada doğrulanan 7 bulgu (1 orta, 6 düşük):
 
@@ -206,7 +208,21 @@ Bu sonuç sınırlıdır. Tek araştırmacının hızlı okumasıdır; `medium` 
 | F6 | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" görünürse kayıt resepsiyon incelemesine düşmez | Düşük | Ekip kararı (devam modelinin kendisi) |
 | F7 | 5000 satırlık PDF/XLSX dışa aktarma tek iş parçacığında üretilir; döngüyle çağrılırsa diğer kullanıcıları bekletebilir | Düşük | **Sınırlandı:** kullanıcı başına dakikada 10 indirme ve aynı anda tek indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`), `reportExportRateLimit.test.js`. Dosya hâlâ tek iş parçacığında üretilir ve tek bir indirmenin süresi ölçülmedi; istemci bağlantıyı keserse sıra açılır ama sunucu dosyayı üretmeyi sürdürür |
 
-Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporu depoya eklenmedi.
+`medium` taramada doğrulanan 9 bulgu (hepsi düşük):
+
+| No | Bulgu | Durum |
+|---|---|---|
+| M1 | Devam kaydında kiosk kodu kişiye bağlı değil ve konum istemciden gelir (F6 ile aynı konu) | Ekip kararı (F6 ile birlikte) |
+| M2 | Ziyaretçi silme talebi yalnızca seçilen ziyaretçi kaydını anonimleştirir; aynı kişinin diğer ziyaretlerindeki kayıtlar kalır | Ekip kararı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
+| M3 | Ziyaretçi silindikten sonra adı ev sahibinin bildirimlerinde ve ev sahibinin erişim dökümünde kalır | Ekip kararı (M2 ile birlikte) |
+| M4 | Çalışan silindikten sonra adı ve izin türü başkalarına giden bildirimlerde kalır | Ekip kararı (M2 ile birlikte) |
+| M5 | Davet oluşturma ve yeniden gönderme sınırsızdı; her istek dış bir adrese e-posta gönderir | **Sınırlandı:** kullanıcı başına 15 dakikada 30 istek (`INVITATION_RATE_LIMIT`), `visitInvitationRateLimit.test.js`. Davet başına yeniden gönderme sayısına ve günlük toplama üst sınır konmadı (ekip kararı) |
+| M6 | Bir çalışanın açabileceği etkin rezervasyon sayısına üst sınır yok | Ekip kararı (iş kuralı) |
+| M7 | Aynı kişi ve türde iki KVKK talebi aynı anda gelirse ikisi de açılabiliyordu | **Düzeltildi:** denetim ve kayıt aynı serializable işlemde, `dataRequests.int.test.js` (5 eşzamanlı istekten düzeltmeden önce 5'i, sonra 1'i açıldı) |
+| M8 | Yedekleme betikleri veritabanı parolasını komut satırında geçiriyordu (aynı makinedeki kullanıcılar `ps` ile görebilir) | **Düzeltildi:** parola `PGPASSWORD` ile verilir, `compare-db.js` adresleri ortam değişkeninden okur. Parola isteyen bir PostgreSQL ve Docker Compose ile denendi ([Yedekleme §5.6](yedekleme.md#56-parolanın-komut-satırından-çıkarılması)) |
+| M9 | Çalışan silindikten sonra kendi kayıtlarındaki serbest metin alanlarında (izin açıklaması, kargo notu, rezervasyon başlığı gibi) adı ve ayrıntıları kalabilir | Ekip kararı (M2 ile birlikte) |
+
+Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporları depoya eklenmedi.
 
 Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
 
@@ -220,6 +236,7 @@ Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış tes
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
 - **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
-- **Otomatik tarama:** ilk Claude Security taraması 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen ikinci bir taramada yalnızca `low` düzeyde okundu. Açık kalan bulgular ve derinlemesine taranmamış alanlar §13'tedir.
+- **Otomatik tarama:** Claude Security taramaları uygulama kodunun bütün bileşenlerini `medium` düzeyde okudu (ilki 12, sonuncusu kalan 4 bileşeni). Açık kalan bulgular ve incelenmemiş takip notları §13'tedir.
+- **KVKK silmenin kapsamı:** silme onayı yalnızca seçilen ziyaretçi ya da çalışan kaydını anonimleştirir. Aynı ziyaretçinin diğer ziyaretlerindeki kayıtlar, başka kullanıcılara giden bildirim metinleri ve kişinin kendi kayıtlarındaki serbest metin alanları kalır (§13, M2–M4 ve M9). Ev sahibinin erişim dökümü, ziyaretçi adını içeren bildirim metinlerini de içerir. Kapsamın genişletilmesi ekip ve danışman kararıdır ([Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları)); o zamana kadar aynı ziyaretçinin diğer kayıtları için ayrı silme talebi açılabilir. Bildirim metinleri ve serbest metin alanları için uygulamada bir araç yoktur.
 - **Dışa aktarma sırası bellekte:** "aynı anda tek dışa aktarma" kuralı, hız sınırları gibi her backend kopyasında ayrı tutulur.
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.

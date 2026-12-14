@@ -252,7 +252,7 @@ Aynı anda yalnızca bir acil durum açık olabilir.
 1. **KVKK talepleri** ekranında bekleyen talepler son karar tarihine göre sıralıdır; geciken talepler işaretlidir.
 2. Bir talepte **Karar ver** → onay ya da ret. Retde not zorunludur; düzeltme talebinde onayda da not yazılır.
 3. **Erişim** onayında veri dökümü indirilir ve talep sahibine bildirilir.
-4. **Silme** onayı kişiyi anonimleştirir: ziyaretçide ad "Anonim ziyaretçi" olur, e-posta ve telefon silinir. Çalışan için hesap önce pasife alınmış olmalıdır. Ziyaret, devam ve izin kayıtları kalır, ancak artık kimseyle eşleşmez.
+4. **Silme** onayı seçilen kaydı anonimleştirir: ziyaretçide ad "Anonim ziyaretçi" olur, e-posta ve telefon silinir. Çalışan için hesap önce pasife alınmış olmalıdır. Ziyaret, devam ve izin kayıtları kalır, ancak artık kimseyle eşleşmez. Bilinen sınır: aynı ziyaretçinin diğer ziyaretlerindeki kayıtlar, bildirim metinlerinde geçen adlar ve serbest metin alanları bu işlemle temizlenmez. Aynı ziyaretçinin diğer kayıtları için ayrı silme talebi açabilirsiniz ([Güvenlik ve gizlilik §14](guvenlik-ve-gizlilik.md#14-bilinen-sınırlar)).
 5. **Düzeltme** onayından sonra düzeltmeyi ilgili ekrandan (ör. **Kullanıcılar**) elle yapın; uygulama kaydı kendisi değiştirmez.
 
 ![Admin: KVKK talepleri](kilavuz/14-kvkk-talepleri.jpg)

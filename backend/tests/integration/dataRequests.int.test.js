@@ -220,3 +220,13 @@ test('Eşzamanlı iki karardan yalnızca biri geçmeli; doğrulama hataları 400
   expect((await api(admin).get('/abc')).status).toBe(404);
   expect((await api(admin).post(`/${crypto.randomUUID()}/decide`, { decision: 'APPROVED' })).status).toBe(404);
 });
+
+test('Aynı kişi ve türde eşzamanlı iki talepten yalnızca biri açılmalı (güvenlik taraması M7)', async () => {
+  const body = { type: 'ERASURE', description: 'Eşzamanlı aynı talep denemesi.' };
+  const results = await Promise.all(Array.from({ length: 5 }, () => api(other).post('/', body)));
+  expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409]);
+  expect(results.filter((r) => r.status === 409).every((r) => r.body.code === 'DATA_REQUEST_DUPLICATE')).toBe(true);
+  expect(await prisma.dataRequest.count({ where: { userId: other.id, type: 'ERASURE', status: 'PENDING' } })).toBe(1);
+  const createdId = results.find((r) => r.status === 201).body.data.id;
+  expect(await prisma.auditLog.count({ where: { entityId: createdId, action: 'DATA_REQUEST_CREATED' } })).toBe(1);
+});

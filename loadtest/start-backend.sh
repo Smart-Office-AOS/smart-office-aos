@@ -17,5 +17,7 @@ export SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURE=false SMTP_REQUIRE_TLS=fal
 # Hız sınırı: 48 sanal kullanıcı aynı IP'den (127.0.0.1) gelir. Giriş sınırı yalnızca başarısız
 # denemeleri sayar; yine de yük testinde yükseltilir. Diğer sınırlar bu senaryoda kullanılmaz.
 export LOGIN_RATE_LIMIT=100000
+# Çalışan sanal kullanıcılar davet oluşturur (POST /visits); kullanıcı başına davet sınırı da yükseltilir.
+export INVITATION_RATE_LIMIT=100000
 
 exec node src/index.js

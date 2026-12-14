@@ -61,7 +61,7 @@ Bu ifade ekip onaylarsa SRS §9'a yazılır.
 
 ## 4. Güvenlik taraması bulguları
 
-Otomatik güvenlik taraması ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması)) 7 bulguyu doğruladı. F4 (SMTP) düzeltildi, F7 (rapor dışa aktarma) kullanıcı başına sınırla daraltıldı; ikisi de iş kuralını değiştirmez. Kalan beşi bir kuralı ya da şemayı değiştirdiği için ekip kararına bırakıldı:
+Otomatik güvenlik taramasının ilk turu ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması)) 7 bulguyu doğruladı. F4 (SMTP) düzeltildi, F7 (rapor dışa aktarma) kullanıcı başına sınırla daraltıldı; ikisi de iş kuralını değiştirmez. Kalan beşi bir kuralı ya da şemayı değiştirdiği için ekip kararına bırakıldı:
 
 | No | Bulgu | Seçenekler | Öneri | Değişiklik maliyeti |
 |---|---|---|---|---|
@@ -71,12 +71,18 @@ Otomatik güvenlik taraması ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.
 | F5 (düşük) | Ziyaret penceresinin üst sınırı yok; pasife alınan çalışanın oluşturduğu ziyaretin QR'ı geçerli kalır | (a) Ziyaret başlangıcı en fazla N gün ileri, süresi en fazla 24 saat; (b) çalışan pasife alınınca planlı ziyaretlerinin iptali ve QR'ların geçersiz kılınması | İkisi birlikte; N için rezervasyondaki 30 gün örnek alınabilir | Kod |
 | F6 (düşük) | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" ise kayıt incelemeye düşmez | (a) Konumu yalnızca zayıf işaret saymak, şüpheli kayıtları incelemeye göndermek; (b) kiosk kodunun ekranda metin olarak gösterilmemesi ve yapıştırmanın kapatılması; (c) kişiye özel tek kullanımlık kod | (b) hemen yapılabilir; (a) ve (c) devam modelini değiştirir, K9 ile birlikte konuşulmalı | (b): kod; (c): kod ve şema |
 
-İlk tarama 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen (KVKK ve denetim, veritabanı şeması, frontend oturum ve API istemcisi, frontend sayfaları) ikinci bir taramada `low` düzeyde okundu ve doğrulanmış bulgu çıkmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+Kalan dört bileşenin `medium` taraması 9 bulgu daha doğruladı (M1–M9, hepsi düşük). M7 (eşzamanlı KVKK talebi) ve M8 (yedekleme betiğinde parola) düzeltildi, M5 (davet gönderimi) kullanıcı başına sınırla daraltıldı. M1, F6 ile aynı konudur; F6 kararı onu da kapsar. Kalanlar:
+
+| No | Bulgu | Seçenekler | Öneri | Değişiklik maliyeti |
+|---|---|---|---|---|
+| M2, M3, M4, M9 (düşük) | KVKK silme onayı yalnızca seçilen kaydı anonimleştirir. Kalanlar: aynı ziyaretçinin diğer ziyaret kayıtları (M2), ziyaretçi adının ev sahibi bildirimlerinde ve ev sahibinin erişim dökümünde kalması (M3), çalışan adının ve izin türünün başkalarına giden bildirimlerde kalması (M4), çalışanın kendi kayıtlarındaki serbest metin alanları (M9) | (a) Silmede aynı e-posta ya da telefona sahip bütün ziyaretçi kayıtlarını anonimleştirmek ya da resepsiyona eşleşen kayıtları seçtirmek; (b) bildirim metinlerine ad yazmamak, kayda bağlantı vermek; ya da bildirime kişi referansı ekleyip silmede bu bildirimleri silmek; (c) erişim dökümünden bildirim metinlerini çıkarmak; (d) silmede serbest metin alanlarını boşaltmak ya da bunların bilerek kaldığını gerekçesiyle yazmak | Kapsam K24 ve danışman görüşüyle birlikte belirlenmeli. (a), (c) ve (d) kodla yapılabilir; (b) için bildirim metinlerinin değişmesi ya da şema gerekir | (a), (c), (d): kod; (b): kod ya da kod ve şema |
+| M5 (düşük, kalan kısım) | Davet gönderimi kullanıcı başına 15 dakikada 30 istekle sınırlandı; aynı davetin kaç kez yeniden gönderilebileceğine ve günlük toplama sınır yok | Davet başına yeniden gönderme üst sınırı (örneğin 5); kullanıcı başına günlük davet sınırı | İkisi de yapılabilir; değerler ekip kararı | Kod |
+| M6 (düşük) | Bir çalışanın açabileceği etkin rezervasyon sayısına üst sınır yok; tek kişi bütün odaları 30 gün kapatabilir | Kullanıcı başına etkin ya da gelecekteki rezervasyon sınırı (sayı ya da günlük saat) | Sınır konması; değer ekip kararı | Kod |
 
 ## 5. Ekibin yapacakları
 
 - [ ] K8–K24 için karar: onay ya da değişiklik. Değişen her karar için ayrı issue
 - [ ] K23, K24, KVKK aydınlatma metni ve İSG bilgilendirmesi için yetkili danışman görüşü
 - [ ] Performans hedefi ya da hedef konmama gerekçesi
-- [ ] Güvenlik taraması bulguları F1, F2, F3, F5, F6 için karar (§4)
+- [ ] Güvenlik taraması bulguları F1, F2, F3, F5, F6 (M1 dahil), M2–M4 ve M9 (KVKK silme kapsamı), M5'in kalan kısmı ve M6 için karar (§4)
 - [ ] SRS §9 ve API sözleşmesi §23'teki "ekip onayı bekliyor" ifadelerinin güncellenmesi

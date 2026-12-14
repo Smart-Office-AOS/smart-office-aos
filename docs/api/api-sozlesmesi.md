@@ -439,6 +439,7 @@ Davet durumları: `PENDING` (e-posta kuyrukta), `SENT`, `CANCELLED`, `EXPIRED`.
 
 - Tarihler saat dilimi içermelidir (`Z` ya da `+03:00`). İki tarih de gelecekte olmalı, bitiş başlangıçtan sonra olmalı; aksi halde `400 INVALID_SCHEDULE`.
 - Her davet yeni bir ziyaretçi kaydı oluşturur; e-posta zorunludur (K7).
+- Davet oluşturma ve yeniden gönderme (6.8) aynı sayaçla sınırlanır: kullanıcı başına 15 dakikada en fazla `INVITATION_RATE_LIMIT` (varsayılan 30) istek. Aşılınca `429 RATE_LIMITED` + `Retry-After`.
 
 Yanıt `201`: `{ "message": "Ziyaret daveti başarıyla oluşturuldu.", "data": { …ziyaret, "qrCodes": { "checkIn": "aos1.…", "checkOut": "aos1.…" } } }`
 
@@ -461,7 +462,7 @@ Yanıt `200`: `{ "message": "Ziyaret başarıyla iptal edildi.", "data": …ziya
 
 ### 6.8 `POST /visits/:id/resend`
 
-Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir.  
+Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir. Davet oluşturmayla aynı hız sınırına tabidir (6.4).  
 Yanıt `200`: `{ "message": "…", "data": { "visitId", "invitation", "qrCodes": { "checkIn", "checkOut" } } }`
 
 ---

@@ -2,6 +2,7 @@
 // Çalışan kendisi için talep açar; ziyaretçi adına RECEPTION ya da ADMIN açar.
 // ADMIN talepten itibaren 30 gün içinde karar verir. Erişim talebinde kişinin verisi JSON olarak
 // verilir; silme talebi anonimleştirme olarak uygulanır ve denetim izi kalır.
+const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
 const notificationService = require('./notificationService');
@@ -87,36 +88,24 @@ async function create(actor, { type, description, subjectType = 'EMPLOYEE', visi
     subject = { subjectType: 'EMPLOYEE', userId: actor.id, visitorId: null };
   }
 
-  const duplicate = await prisma.dataRequest.findFirst({
-    where: { ...subject, type, status: 'PENDING' },
-    select: { id: true },
-  });
-  if (duplicate) {
-    throw httpError(409, 'DATA_REQUEST_DUPLICATE', 'Aynı türde bekleyen bir talep zaten var.');
+  const duplicateError = () => httpError(409, 'DATA_REQUEST_DUPLICATE', 'Aynı türde bekleyen bir talep zaten var.');
+
+  // "Kişi ve tür başına tek bekleyen talep" denetimi kayıtla aynı serializable işlemdedir:
+  // aynı anda gelen iki istek ikisi de denetimi geçip iki talep açamaz (güvenlik taraması M7).
+  // Çakışan işlem yeniden denenir ve bu kez ilk talebi görüp 409 alır.
+  let created;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      created = await prisma.$transaction(
+        (tx) => insertRequest(tx, actor, subject, { type, description }, now, duplicateError),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      );
+      break;
+    } catch (error) {
+      if (error.code !== 'P2034') throw error;
+      if (attempt >= 3) throw duplicateError();
+    }
   }
-
-  const created = await prisma.$transaction(async (tx) => {
-    const row = await tx.dataRequest.create({
-      data: {
-        ...subject,
-        type,
-        description,
-        createdById: actor.id,
-        dueAt: new Date(now.getTime() + DUE_DAYS * DAY_MS),
-        createdAt: now,
-      },
-      include: requestInclude,
-    });
-
-    await auditService.recordFor(tx, actor, {
-      action: AUDIT_ACTIONS.DATA_REQUEST_CREATED,
-      entityType: ENTITY_TYPES.DATA_REQUEST,
-      entityId: row.id,
-      metadata: { type, subjectType: subject.subjectType },
-    });
-
-    return row;
-  });
 
   notificationService.notifyLater(await activeAdminIds(), {
     type: 'DATA_REQUEST_CREATED',
@@ -126,6 +115,35 @@ async function create(actor, { type, description, subjectType = 'EMPLOYEE', visi
   });
 
   return toDto(created, now);
+}
+
+async function insertRequest(tx, actor, subject, { type, description }, now, duplicateError) {
+  const duplicate = await tx.dataRequest.findFirst({
+    where: { ...subject, type, status: 'PENDING' },
+    select: { id: true },
+  });
+  if (duplicate) throw duplicateError();
+
+  const row = await tx.dataRequest.create({
+    data: {
+      ...subject,
+      type,
+      description,
+      createdById: actor.id,
+      dueAt: new Date(now.getTime() + DUE_DAYS * DAY_MS),
+      createdAt: now,
+    },
+    include: requestInclude,
+  });
+
+  await auditService.recordFor(tx, actor, {
+    action: AUDIT_ACTIONS.DATA_REQUEST_CREATED,
+    entityType: ENTITY_TYPES.DATA_REQUEST,
+    entityId: row.id,
+    metadata: { type, subjectType: subject.subjectType },
+  });
+
+  return row;
 }
 
 const MY_LIST_LIMIT = 100;

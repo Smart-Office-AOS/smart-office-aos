@@ -134,15 +134,17 @@ Kiosk ekranları kullanıcı oturumu olmadan, cihaz anahtarıyla çalışır:
 
 ### 2.10 Güvenlik taraması düzeltmeleri (Hafta 9 sonrası)
 
-İki yeni ayar vardır; ikisinin de varsayılanı güvenlidir, `.env` dosyanızı değiştirmeniz gerekmez. Mevcut `backend/.env` dosyanızda `SMTP_REQUIRE_TLS` yoksa geliştirmede kapalı sayılır ve Mailpit eskisi gibi çalışır.
+Üç yeni ayar vardır; hepsinin varsayılanı güvenlidir, `.env` dosyanızı değiştirmeniz gerekmez. Mevcut `backend/.env` dosyanızda `SMTP_REQUIRE_TLS` yoksa geliştirmede kapalı sayılır ve Mailpit eskisi gibi çalışır.
 
 | Değişken | Varsayılan | Ne işe yarar |
 |---|---|---|
 | `REPORT_EXPORT_RATE_LIMIT_PER_MINUTE` | 10 | Kullanıcı başına dakikada en fazla rapor dışa aktarma (PDF/XLSX); aynı anda tek dışa aktarma (isteğe bağlı) |
+| `INVITATION_RATE_LIMIT` | 30 | Kullanıcı başına 15 dakikada en fazla davet oluşturma ve yeniden gönderme (ikisi birlikte sayılır; isteğe bağlı) |
 | `SMTP_REQUIRE_TLS` | üretimde `true` | 587/STARTTLS bağlantısında şifrelemeyi zorunlu kılar; sunucu STARTTLS sunmazsa e-posta düz metin gitmez, gönderim hata verir. Geliştirmede (Mailpit) `false` |
 
 - Üretimde SMTP sunucusu 587 portunda STARTTLS sunmuyorsa e-postalar artık gönderilmez ve backend günlüğünde hata görünür. Sağlayıcınızın STARTTLS ya da 465 (`SMTP_SECURE=true`) desteklediğinden emin olun.
 - Aynı kullanıcı bir rapor indirmesi bitmeden ikincisini başlatırsa `429` ile "Önceki dışa aktarma henüz bitmedi" iletisi alır.
+- Yedek karşılaştırma betiği (`compare-db.js`) adresleri artık `SOURCE_DATABASE_URL` ve `TARGET_DATABASE_URL` ortam değişkenlerinden okur ([Yedekleme §4](yedekleme.md#4-geri-yükleme)). Yedekleme betikleri parolayı komut satırına yazmaz; kullanım değişmedi.
 
 ## 3. Günlük kullanım
 

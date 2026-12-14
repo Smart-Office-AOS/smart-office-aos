@@ -1144,6 +1144,8 @@ paths:
                 required: [ message, data ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+      x-error-codes: [ RATE_LIMITED ]
     get:
       tags: [ visits ]
       summary: Ziyaretleri listele
@@ -1501,7 +1503,8 @@ paths:
                 required: [ message, data ]
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-      x-error-codes: [ VISIT_NOT_FOUND ]
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+      x-error-codes: [ VISIT_NOT_FOUND, RATE_LIMITED ]
   /reception/scan:
     post:
       tags: [ reception ]
