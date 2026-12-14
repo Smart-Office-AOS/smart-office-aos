@@ -49,7 +49,7 @@ export default function ResetPasswordPage() {
         <div className="login-alert login-alert--success" role="status">
           <div className="login-alert__row">
             <CheckCircle2 size={18} aria-hidden="true" />
-            <p>Yeni parolanızla giriş yapabilirsiniz. Güvenliğiniz için tüm açık oturumlarınız kapatıldı.</p>
+            <p>Yeni parolanızla giriş yapabilirsiniz. Güvenliğiniz için diğer cihazlardaki oturumlarınız kapatıldı; bu cihazlarda açık kalan sayfalar en geç 15 dakika içinde çıkış yapar.</p>
           </div>
         </div>
         <Link to="/login" className="btn btn-primary btn-link login-submit">Giriş yap</Link>
