@@ -137,6 +137,7 @@ Kaynak kod · Jira/GitHub Projects kayıtları · SRS, UML, ER · Swagger/OpenAP
 
 Depoda hazır olanlar:
 
+- Proje kayıtları: [Haftalık kilometre taşları](https://github.com/Smart-Office-AOS/smart-office-aos/milestones?state=all) (Hafta 2–9) · [Issue'lar](https://github.com/Smart-Office-AOS/smart-office-aos/issues?q=is%3Aissue) · [Pull request'ler](https://github.com/Smart-Office-AOS/smart-office-aos/pulls?q=is%3Apr)
 - Gereksinimler ve tasarım: [SRS](docs/srs/srs.md) · [Sistem mimarisi ve UML](docs/uml/sistem-mimarisi-ve-uml.md) · [ER diyagramı](docs/er/er-diagram.md) · [Veri sözlüğü](docs/er/veri-sozlugu.md) · [Rol-yetki matrisi](docs/rol-yetki-matrisi.md)
 - API: [API sözleşmesi](docs/api/api-sozlesmesi.md) · [OpenAPI 3.1 belgesi](docs/api/openapi.yaml) (Swagger Editor ya da Swagger UI ile açılır)
 - Kullanım: [Kullanıcı kılavuzu](docs/kullanici-kilavuzu.md) (rol başına sık işler, sentetik veriyle 17 ekran görüntüsü, hata mesajları, sınırlar)
