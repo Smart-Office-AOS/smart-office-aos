@@ -5,7 +5,12 @@ const qrTokenService = require('./qrTokenService');
 const auditService = require('./auditService');
 const mailService = require('./mailService');
 const notificationService = require('./notificationService');
-const { VISIT_MAX_DAYS_AHEAD, VISIT_MAX_DURATION_HOURS } = require('../config/visits');
+const {
+  VISIT_MAX_DAYS_AHEAD,
+  VISIT_MAX_DURATION_HOURS,
+  INVITATION_MAX_RESENDS,
+  INVITATION_DAILY_LIMIT,
+} = require('../config/visits');
 
 const MAX_TX_RETRIES = 3;
 
@@ -257,6 +262,24 @@ async function createVisit(input, actor) {
         400,
         'INVALID_HOST',
         'Aktif ev sahibi kullanıcı bulunamadı.'
+      );
+    }
+
+    // Sayım işlem içinde ama Serializable değil: aynı anda gelen birkaç istek sınırı birkaç davet
+    // aşabilir. Kısa süreli patlamayı zaten 15 dakikalık sınır (visitRoutes.js) keser.
+    const createdToday = await tx.visit.count({
+      where: {
+        hostId,
+        source: 'INVITED',
+        createdAt: { gte: new Date(now.getTime() - DAY_MS) },
+      },
+    });
+
+    if (createdToday >= INVITATION_DAILY_LIMIT) {
+      throw httpError(
+        429,
+        'DAILY_INVITATION_LIMIT',
+        `Son 24 saatte en fazla ${INVITATION_DAILY_LIMIT} davet oluşturulabilir.`
       );
     }
 
@@ -1015,6 +1038,14 @@ async function resendInvitation(
     ) {
       throw invalidState(
         'İptal edilmiş davet yeniden gönderilemez.'
+      );
+    }
+
+    if (visit.invitation.resendCount >= INVITATION_MAX_RESENDS) {
+      throw httpError(
+        409,
+        'RESEND_LIMIT_REACHED',
+        `Bu davet en fazla ${INVITATION_MAX_RESENDS} kez yeniden gönderilebilir.`
       );
     }
 

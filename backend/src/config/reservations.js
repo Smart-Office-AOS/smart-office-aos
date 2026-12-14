@@ -17,9 +17,13 @@ const RESERVATION_MAX_ADVANCE_DAYS = numberFromEnv('RESERVATION_MAX_ADVANCE_DAYS
 const RESERVATION_CHECK_IN_EARLY_MINUTES = 15;
 // K14 / RES-04: başlangıçtan bu kadar dakika sonra kullanım onayı yoksa otomatik iptal
 const RESERVATION_NO_SHOW_MINUTES = numberFromEnv('RESERVATION_NO_SHOW_MINUTES', 15);
+// Bir kullanıcının aynı anda sahip olabileceği en fazla etkin, bitmemiş rezervasyon (güvenlik
+// taraması M6). Sınır yokken tek bir kullanıcı bütün odaları 30 gün boyunca kapatabiliyordu.
+const RESERVATION_MAX_ACTIVE_PER_USER = numberFromEnv('RESERVATION_MAX_ACTIVE_PER_USER', 10);
 
 module.exports = {
   RESERVATION_MAX_MINUTES,
+  RESERVATION_MAX_ACTIVE_PER_USER,
   RESERVATION_MIN_MINUTES,
   RESERVATION_MAX_ADVANCE_DAYS,
   RESERVATION_CHECK_IN_EARLY_MINUTES,

@@ -171,6 +171,7 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `RESOURCE_NAME_TAKEN` | 409 | Aynı adla oda/masa var |
 | `RESOURCE_UNAVAILABLE` | 409 | Oda/masa bakımda ya da kullanım dışı; rezervasyon alınmaz (K15) |
 | `RESERVATION_CONFLICT` | 409 | Aynı kaynakta çakışan etkin rezervasyon var (eşzamanlı isteklerde de) |
+| `RESERVATION_LIMIT_REACHED` | 409 | Kullanıcının etkin rezervasyon sınırı dolu (15.1) |
 | `INVALID_RANGE`, `PAST_TIME`, `DURATION_TOO_SHORT`, `DURATION_TOO_LONG`, `TOO_FAR_AHEAD` | 400 | Rezervasyon zaman kuralı (15.1) |
 | `NOT_CANCELLABLE` | 409 | Rezervasyon bitmiş ya da zaten iptal edilmiş |
 | `NOT_ACTIVE`, `CHECK_IN_NOT_OPEN` | 409 | Kullanım onayı verilemez: iptal edilmiş ya da onay penceresi dışında |
@@ -441,6 +442,7 @@ Davet durumları: `PENDING` (e-posta kuyrukta), `SENT`, `CANCELLED`, `EXPIRED`.
 - Başlangıç en fazla `VISIT_MAX_DAYS_AHEAD` (varsayılan 30) gün ileride olabilir, aksi halde `400 VISIT_TOO_FAR_AHEAD`. Ziyaret en fazla `VISIT_MAX_DURATION_HOURS` (varsayılan 24) saat sürebilir, aksi halde `400 VISIT_TOO_LONG` (güvenlik taraması F5).
 - Her davet yeni bir ziyaretçi kaydı oluşturur; e-posta zorunludur (K7).
 - Davet oluşturma ve yeniden gönderme (6.8) aynı sayaçla sınırlanır: kullanıcı başına 15 dakikada en fazla `INVITATION_RATE_LIMIT` (varsayılan 30) istek. Aşılınca `429 RATE_LIMITED` + `Retry-After`.
+- Ev sahibi başına son 24 saatte en fazla `INVITATION_DAILY_LIMIT` (varsayılan 100) davet oluşturulur; aşılınca `429 DAILY_INVITATION_LIMIT` (güvenlik taraması M5).
 
 Yanıt `201`: `{ "message": "Ziyaret daveti başarıyla oluşturuldu.", "data": { …ziyaret, "qrCodes": { "checkIn": "aos1.…", "checkOut": "aos1.…" } } }`
 
@@ -463,7 +465,7 @@ Yanıt `200`: `{ "message": "Ziyaret başarıyla iptal edildi.", "data": …ziya
 
 ### 6.8 `POST /visits/:id/resend`
 
-Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir. Davet oluşturmayla aynı hız sınırına tabidir (6.4).  
+Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir. Davet oluşturmayla aynı hız sınırına tabidir (6.4). Bir davet en fazla `INVITATION_MAX_RESENDS` (varsayılan 5) kez yeniden gönderilir; sonra `409 RESEND_LIMIT_REACHED`.  
 Yanıt `200`: `{ "message": "…", "data": { "visitId", "invitation", "qrCodes": { "checkIn", "checkOut" } } }`
 
 ---
@@ -733,6 +735,7 @@ Değerler `backend/src/config/reservations.js` içindedir; ekip onayı bekleyen 
 | En uzun süre | 8 sa (`RESERVATION_MAX_MINUTES`) | `400 DURATION_TOO_LONG` |
 | En fazla ileri tarih | 30 gün (`RESERVATION_MAX_ADVANCE_DAYS`) | `400 TOO_FAR_AHEAD` |
 | Kaynak `AVAILABLE` olmalı | — | `409 RESOURCE_UNAVAILABLE` |
+| Kullanıcı başına etkin, bitmemiş rezervasyon | 10 (`RESERVATION_MAX_ACTIVE_PER_USER`, güvenlik taraması M6) | `409 RESERVATION_LIMIT_REACHED` |
 
 ### 15.2 Çakışma (K12, RES-03)
 

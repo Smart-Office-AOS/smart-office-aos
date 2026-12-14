@@ -1145,7 +1145,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
-      x-error-codes: [ VISIT_TOO_FAR_AHEAD, VISIT_TOO_LONG, RATE_LIMITED ]
+      x-error-codes: [ VISIT_TOO_FAR_AHEAD, VISIT_TOO_LONG, RATE_LIMITED, DAILY_INVITATION_LIMIT ]
     get:
       tags: [ visits ]
       summary: Ziyaretleri listele
@@ -1504,7 +1504,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
-      x-error-codes: [ VISIT_NOT_FOUND, RATE_LIMITED ]
+      x-error-codes: [ VISIT_NOT_FOUND, RESEND_LIMIT_REACHED, RATE_LIMITED ]
   /reception/scan:
     post:
       tags: [ reception ]
@@ -4173,6 +4173,7 @@ paths:
           INVALID_RANGE,
           PAST_TIME,
           RESERVATION_CONFLICT,
+          RESERVATION_LIMIT_REACHED,
           RESOURCE_UNAVAILABLE,
           TOO_FAR_AHEAD,
           VALIDATION_ERROR

@@ -50,7 +50,7 @@ Sağ üstteki kullanıcı menüsünden çıkış yapın. Ortak kullanılan bir b
 1. **Davetlerim** → **Yeni davet**.
 2. **Ziyaretçi adı**, **E-posta** ve **Ziyaret amacı** zorunludur; telefon ve şirket isteğe bağlıdır. **Başlangıç** İstanbul saatiyle yazılır; **Bitiş** boş bırakılırsa bir saat sonrası olur. Ziyaret en fazla 30 gün sonrası için planlanabilir ve en fazla 24 saat sürebilir.
 3. **Davet gönder** ile kaydedin. Davet listede **Planlandı** olarak görünür. Ziyaretçiye giriş ve çıkış QR kodlarını içeren bir e-posta gider.
-4. Gerekirse listedeki daveti **Yeniden gönder** ile tekrar gönderin ya da **İptal et** ile iptal edin. İptal edilen davetin QR kodları geçersiz olur.
+4. Gerekirse listedeki daveti **Yeniden gönder** ile tekrar gönderin (bir davet en fazla 5 kez) ya da **İptal et** ile iptal edin. İptal edilen davetin QR kodları geçersiz olur.
 
 ![Davetlerim](kilavuz/03-davetlerim.jpg)
 
@@ -75,7 +75,7 @@ Konumunuz alınamazsa, yeterince kesin değilse ya da ofis çevresinde görünm�
 
 1. **Rezervasyon** → takvim görünümünde tarihi ve kaynak türünü (oda ya da masa) seçin.
 2. Uygun kaynakta **Rezerve et** düğmesine basın; **Yeni rezervasyon** penceresinde başlangıç, bitiş ve konuyu yazın.
-3. Kaydettiğinizde "… için rezervasyonunuz alındı." mesajı görünür. Seçtiğiniz saatte kaynak doluysa rezervasyon alınmaz (bkz. §7).
+3. Kaydettiğinizde "… için rezervasyonunuz alındı." mesajı görünür. Seçtiğiniz saatte kaynak doluysa rezervasyon alınmaz (bkz. §7). Aynı anda en fazla 10 etkin rezervasyonunuz olabilir; yenisi için kullanmayacağınız birini iptal edin.
 4. **Rezervasyonlarım** sekmesinde yaklaşan ve geçmiş rezervasyonlarınızı görürsünüz. Buradan takviminize eklemek için **.ics** dosyasını indirebilir ya da **İptal et** ile iptal edebilirsiniz.
 5. **Kullanım onayı:** toplantıya geldiğinizde **Kullanım onayı** düğmesine basın. Düğme başlangıçtan 15 dakika önce açılır. Başlangıçtan 15 dakika sonra onay verilmemişse rezervasyon otomatik iptal edilir ve size bildirim gelir.
 

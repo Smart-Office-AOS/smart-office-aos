@@ -140,6 +140,9 @@ Yeni ayarlar aşağıdadır; hepsinin varsayılanı güvenlidir, `.env` dosyanı
 |---|---|---|
 | `REPORT_EXPORT_RATE_LIMIT_PER_MINUTE` | 10 | Kullanıcı başına dakikada en fazla rapor dışa aktarma (PDF/XLSX); aynı anda tek dışa aktarma (isteğe bağlı) |
 | `INVITATION_RATE_LIMIT` | 30 | Kullanıcı başına 15 dakikada en fazla davet oluşturma ve yeniden gönderme (ikisi birlikte sayılır; isteğe bağlı) |
+| `INVITATION_MAX_RESENDS` | 5 | Bir davetin en fazla kaç kez yeniden gönderilebileceği (isteğe bağlı) |
+| `INVITATION_DAILY_LIMIT` | 100 | Ev sahibi başına son 24 saatte en fazla davet (isteğe bağlı) |
+| `RESERVATION_MAX_ACTIVE_PER_USER` | 10 | Kullanıcı başına en fazla etkin, bitmemiş rezervasyon (isteğe bağlı) |
 | `VISIT_MAX_DAYS_AHEAD` | 30 | Bir ziyaretin en fazla kaç gün sonrası için planlanabileceği (isteğe bağlı) |
 | `VISIT_MAX_DURATION_HOURS` | 24 | Bir ziyaretin en fazla süresi, saat (isteğe bağlı) |
 | `SMTP_REQUIRE_TLS` | üretimde `true` | 587/STARTTLS bağlantısında şifrelemeyi zorunlu kılar; sunucu STARTTLS sunmazsa e-posta düz metin gitmez, gönderim hata verir. Geliştirmede (Mailpit) `false` |

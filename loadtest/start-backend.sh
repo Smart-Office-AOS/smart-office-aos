@@ -19,5 +19,6 @@ export SMTP_HOST=localhost SMTP_PORT=1025 SMTP_SECURE=false SMTP_REQUIRE_TLS=fal
 export LOGIN_RATE_LIMIT=100000
 # Çalışan sanal kullanıcılar davet oluşturur (POST /visits); kullanıcı başına davet sınırı da yükseltilir.
 export INVITATION_RATE_LIMIT=100000
+export INVITATION_DAILY_LIMIT=100000
 
 exec node src/index.js

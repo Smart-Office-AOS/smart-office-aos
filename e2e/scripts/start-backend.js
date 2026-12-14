@@ -50,6 +50,7 @@ const backendEnv = {
   ACCOUNT_TOKEN_RATE_LIMIT: '1000',
   KIOSK_RATE_LIMIT_PER_MINUTE: '1000',
   INVITATION_RATE_LIMIT: '1000',
+  INVITATION_DAILY_LIMIT: '1000',
   // Saklama görevi gibi zamanlanmış işler testler sırasında çalışmaz.
   DISABLE_JOBS: 'true',
   TRUST_PROXY: '',
