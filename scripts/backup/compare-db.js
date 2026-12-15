@@ -2,7 +2,10 @@
 // sayısını ve tablonun tüm içeriğinin özetini (md5, satırlar metin olarak sıralanır) yazar; fark varsa
 // çıkış kodu 1 olur. Kayıt içeriği ekrana yazılmaz (kişisel veri olabilir), yalnızca özet.
 //
-//   node scripts/backup/compare-db.js <kaynak url> <hedef url>
+//   SOURCE_DATABASE_URL=<kaynak url> TARGET_DATABASE_URL=<hedef url> node scripts/backup/compare-db.js
+//
+// Adresler ortam değişkeniyle verilir: komut satırındaki parolayı aynı makinedeki her kullanıcı `ps`
+// ile okuyabilir. Eski kullanım (adresler argüman olarak) çalışmaya devam eder ama uyarı yazar.
 const path = require('node:path');
 const { PrismaClient } = require(path.join(__dirname, '..', '..', 'backend', 'node_modules', '@prisma/client'));
 
@@ -26,10 +29,15 @@ async function describe(url) {
 }
 
 (async () => {
-  const [source, target] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const source = process.env.SOURCE_DATABASE_URL || args[0];
+  const target = process.env.TARGET_DATABASE_URL || args[1];
   if (!source || !target) {
-    console.error('Kullanım: node scripts/backup/compare-db.js <kaynak url> <hedef url>');
+    console.error('Kullanım: SOURCE_DATABASE_URL=<kaynak url> TARGET_DATABASE_URL=<hedef url> node scripts/backup/compare-db.js');
     process.exit(2);
+  }
+  if (args.length) {
+    console.error('Uyarı: adresleri argüman olarak vermek parolayı komut satırında gösterir; SOURCE_DATABASE_URL ve TARGET_DATABASE_URL kullanın.');
   }
   const [a, b] = await Promise.all([describe(source), describe(target)]);
   const names = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();

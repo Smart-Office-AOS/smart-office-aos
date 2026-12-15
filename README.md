@@ -137,13 +137,14 @@ Kaynak kod · Jira/GitHub Projects kayıtları · SRS, UML, ER · Swagger/OpenAP
 
 Depoda hazır olanlar:
 
+- Proje kayıtları: [Haftalık kilometre taşları](https://github.com/Smart-Office-AOS/smart-office-aos/milestones?state=all) (Hafta 2–9) · [Issue'lar](https://github.com/Smart-Office-AOS/smart-office-aos/issues?q=is%3Aissue) · [Pull request'ler](https://github.com/Smart-Office-AOS/smart-office-aos/pulls?q=is%3Apr)
 - Gereksinimler ve tasarım: [SRS](docs/srs/srs.md) · [Sistem mimarisi ve UML](docs/uml/sistem-mimarisi-ve-uml.md) · [ER diyagramı](docs/er/er-diagram.md) · [Veri sözlüğü](docs/er/veri-sozlugu.md) · [Rol-yetki matrisi](docs/rol-yetki-matrisi.md)
 - API: [API sözleşmesi](docs/api/api-sozlesmesi.md) · [OpenAPI 3.1 belgesi](docs/api/openapi.yaml) (Swagger Editor ya da Swagger UI ile açılır)
 - Kullanım: [Kullanıcı kılavuzu](docs/kullanici-kilavuzu.md) (rol başına sık işler, sentetik veriyle 17 ekran görüntüsü, hata mesajları, sınırlar)
 - Kurulum ve işletim: [Kurulum rehberi](docs/kurulum.md) (üretim kurulumu §6) · [Yedekleme](docs/yedekleme.md)
 - Güvenlik ve gizlilik: [Güvenlik ve gizlilik](docs/guvenlik-ve-gizlilik.md) (kişisel veri, saklama, KVKK talepleri, OWASP gözden geçirmesi, `npm audit`)
 - Teslim: [Final demo senaryosu](docs/demo/final/README.md) (taslak, prova bekliyor) · [Final sunumu](https://claude.ai/artifact/4oyZPXq3o51nZAAtQ6ksUb) (taslak, ekip dolduracak) · [Final raporu](docs/final-raporu.md) (taslak) · [Ekip onayı bekleyen kararlar için öneriler](docs/karar-onerileri.md)
-- Test: [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
+- Test: [Test planı](docs/test/test-plani.md) · [Hafta 8 test raporu](docs/test/hafta8-test-raporu.md) · [Güvenlik testleri](docs/test/guvenlik-testleri.md) · [Hafta 9 iyileştirmeleri](docs/test/hafta9-iyilestirmeler.md) · [Yük testi](docs/test/yuk-testi.md) · [Kullanılabilirlik](docs/test/kullanilabilirlik.md)
 
 ## Tasarım ve UI/UX
 

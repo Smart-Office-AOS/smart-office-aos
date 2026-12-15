@@ -48,9 +48,9 @@ Sağ üstteki kullanıcı menüsünden çıkış yapın. Ortak kullanılan bir b
 ### 2.1 Davetlerim: ziyaretçi davet etme
 
 1. **Davetlerim** → **Yeni davet**.
-2. **Ziyaretçi adı**, **E-posta** ve **Ziyaret amacı** zorunludur; telefon ve şirket isteğe bağlıdır. **Başlangıç** İstanbul saatiyle yazılır; **Bitiş** boş bırakılırsa bir saat sonrası olur.
+2. **Ziyaretçi adı**, **E-posta** ve **Ziyaret amacı** zorunludur; telefon ve şirket isteğe bağlıdır. **Başlangıç** İstanbul saatiyle yazılır; **Bitiş** boş bırakılırsa bir saat sonrası olur. Ziyaret en fazla 30 gün sonrası için planlanabilir ve en fazla 24 saat sürebilir.
 3. **Davet gönder** ile kaydedin. Davet listede **Planlandı** olarak görünür. Ziyaretçiye giriş ve çıkış QR kodlarını içeren bir e-posta gider.
-4. Gerekirse listedeki daveti **Yeniden gönder** ile tekrar gönderin ya da **İptal et** ile iptal edin. İptal edilen davetin QR kodları geçersiz olur.
+4. Gerekirse listedeki daveti **Yeniden gönder** ile tekrar gönderin (bir davet en fazla 5 kez) ya da **İptal et** ile iptal edin. İptal edilen davetin QR kodları geçersiz olur.
 
 ![Davetlerim](kilavuz/03-davetlerim.jpg)
 
@@ -75,7 +75,7 @@ Konumunuz alınamazsa, yeterince kesin değilse ya da ofis çevresinde görünm�
 
 1. **Rezervasyon** → takvim görünümünde tarihi ve kaynak türünü (oda ya da masa) seçin.
 2. Uygun kaynakta **Rezerve et** düğmesine basın; **Yeni rezervasyon** penceresinde başlangıç, bitiş ve konuyu yazın.
-3. Kaydettiğinizde "… için rezervasyonunuz alındı." mesajı görünür. Seçtiğiniz saatte kaynak doluysa rezervasyon alınmaz (bkz. §7).
+3. Kaydettiğinizde "… için rezervasyonunuz alındı." mesajı görünür. Seçtiğiniz saatte kaynak doluysa rezervasyon alınmaz (bkz. §7). Aynı anda en fazla 10 etkin rezervasyonunuz olabilir; yenisi için kullanmayacağınız birini iptal edin.
 4. **Rezervasyonlarım** sekmesinde yaklaşan ve geçmiş rezervasyonlarınızı görürsünüz. Buradan takviminize eklemek için **.ics** dosyasını indirebilir ya da **İptal et** ile iptal edebilirsiniz.
 5. **Kullanım onayı:** toplantıya geldiğinizde **Kullanım onayı** düğmesine basın. Düğme başlangıçtan 15 dakika önce açılır. Başlangıçtan 15 dakika sonra onay verilmemişse rezervasyon otomatik iptal edilir ve size bildirim gelir.
 
@@ -213,7 +213,7 @@ Binada şu an kim olduğu (departman kırılımıyla), bugünün sayıları ve s
 ### 5.2 Kullanıcılar ve departmanlar
 
 - **Kullanıcılar** → **Yeni kullanıcı**: ad, soyad, e-posta, departman ve roller. Yeni kullanıcıya e-posta doğrulama bağlantısı gider; listede "E-posta doğrulanmadı" rozeti görünür, gerekirse **Doğrulama gönder** ile yeniden gönderilir.
-- Kullanıcı satırından bilgileri düzenleyebilir, rolleri değiştirebilir (**Rolleri düzenle**), hesabı **Pasife al** ya da **Aktifleştir** ile yönetebilirsiniz. Pasife alınan kullanıcının oturumu hemen geçersiz olur. Rol değişikliği bir sonraki istekte etkilidir; kullanıcının menüsü sayfa yenilenince güncellenir.
+- Kullanıcı satırından bilgileri düzenleyebilir, rolleri değiştirebilir (**Rolleri düzenle**), hesabı **Pasife al** ya da **Aktifleştir** ile yönetebilirsiniz. Pasife alınan kullanıcının oturumu hemen geçersiz olur; ev sahibi olduğu planlanmış ziyaretler iptal edilir ve QR kodları geçersiz olur. Rol değişikliği bir sonraki istekte etkilidir; kullanıcının menüsü sayfa yenilenince güncellenir.
 - **Departmanlar** → **Yeni departman**. Yönetici, departmana üye eklendikten sonra satırdaki **Yönetici ve üyeler** düğmesinden atanır.
 
 ### 5.3 Oda ve masalar
@@ -252,7 +252,7 @@ Aynı anda yalnızca bir acil durum açık olabilir.
 1. **KVKK talepleri** ekranında bekleyen talepler son karar tarihine göre sıralıdır; geciken talepler işaretlidir.
 2. Bir talepte **Karar ver** → onay ya da ret. Retde not zorunludur; düzeltme talebinde onayda da not yazılır.
 3. **Erişim** onayında veri dökümü indirilir ve talep sahibine bildirilir.
-4. **Silme** onayı kişiyi anonimleştirir: ziyaretçide ad "Anonim ziyaretçi" olur, e-posta ve telefon silinir. Çalışan için hesap önce pasife alınmış olmalıdır. Ziyaret, devam ve izin kayıtları kalır, ancak artık kimseyle eşleşmez.
+4. **Silme** onayı kaydı anonimleştirir: ziyaretçide ad "Anonim ziyaretçi" olur, e-posta ve telefon silinir. Aynı e-postayı ya da telefonu taşıyan öteki ziyaretçi kayıtları da birlikte anonimleşir. Çalışan için hesap önce pasife alınmış olmalıdır; çalışanın kendi kayıtlarındaki açıklama ve not alanları da boşaltılır. Ziyaret, devam ve izin kayıtları kalır, ancak artık kimseyle eşleşmez. Farklı e-posta ve telefonla açılmış kayıtlar eşleşmez; onlar için ayrı silme talebi açın ([Güvenlik ve gizlilik §14](guvenlik-ve-gizlilik.md#14-bilinen-sınırlar)).
 5. **Düzeltme** onayından sonra düzeltmeyi ilgili ekrandan (ör. **Kullanıcılar**) elle yapın; uygulama kaydı kendisi değiştirmez.
 
 ![Admin: KVKK talepleri](kilavuz/14-kvkk-talepleri.jpg)
@@ -281,7 +281,7 @@ Kiosk bir süre kullanılmazsa açılış ekranına döner.
 
 | Mesaj | Nerede | Ne yapılmalı |
 |---|---|---|
-| E-posta veya şifre hatalı. | Giriş | Bilgileri kontrol edin. Arka arkaya 5 hatalı denemeden sonra hesap 15 dakika kilitlenir. |
+| E-posta veya şifre hatalı. | Giriş | Bilgileri kontrol edin. Aynı IP adresinden 15 dakikada 5 hatalı denemeden sonra giriş o IP adresi için 15 dakika kilitlenir; başka bir ağdan giriş yapabilirsiniz (ofis ağındaki cihazlar genellikle aynı IP'yi paylaşır). Parolanızı sıfırlarsanız kilit hemen kalkar. |
 | Çok fazla giriş denemesi yaptınız. 15 dakika sonra tekrar deneyin. | Giriş | 15 dakika bekleyin ya da **Parolamı unuttum** ile parolanızı sıfırlayın. |
 | E-posta adresiniz doğrulanmamış. … | Giriş | Doğrulama e-postasındaki bağlantıyı açın; süresi geçtiyse yöneticinizden yeni bağlantı isteyin. |
 | Bağlantı geçersiz ya da süresi dolmuş. Lütfen yeni bir bağlantı isteyin. | Parola sıfırlama, e-posta doğrulama | Bağlantılar bir kez kullanılır; parola bağlantısı 30 dakika, doğrulama bağlantısı 24 saat geçerlidir. **Yeni bağlantı iste** ile yenisini alın. |

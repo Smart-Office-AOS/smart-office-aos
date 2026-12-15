@@ -1144,6 +1144,8 @@ paths:
                 required: [ message, data ]
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+      x-error-codes: [ VISIT_TOO_FAR_AHEAD, VISIT_TOO_LONG, RATE_LIMITED, DAILY_INVITATION_LIMIT ]
     get:
       tags: [ visits ]
       summary: Ziyaretleri listele
@@ -1501,7 +1503,8 @@ paths:
                 required: [ message, data ]
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
-      x-error-codes: [ VISIT_NOT_FOUND ]
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+      x-error-codes: [ VISIT_NOT_FOUND, RESEND_LIMIT_REACHED, RATE_LIMITED ]
   /reception/scan:
     post:
       tags: [ reception ]
@@ -3635,7 +3638,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
-      x-error-codes: [ PARCEL_NOT_WAITING, VALIDATION_ERROR ]
+      x-error-codes: [ DELIVERY_BEFORE_ARRIVAL, PARCEL_NOT_WAITING, VALIDATION_ERROR ]
   /parcels/{id}/return:
     post:
       tags: [ parcels ]
@@ -4170,6 +4173,7 @@ paths:
           INVALID_RANGE,
           PAST_TIME,
           RESERVATION_CONFLICT,
+          RESERVATION_LIMIT_REACHED,
           RESOURCE_UNAVAILABLE,
           TOO_FAR_AHEAD,
           VALIDATION_ERROR

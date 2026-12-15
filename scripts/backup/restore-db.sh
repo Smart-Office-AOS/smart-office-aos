@@ -9,12 +9,16 @@ DUMP="${1:?yedek dosyası}"
 : "${TARGET_DATABASE_URL:?TARGET_DATABASE_URL tanımlı değil}"
 PSQL="${PSQL:-psql}"
 PG_RESTORE="${PG_RESTORE:-pg_restore}"
+# Adresteki parola komut satırına yazılmaz; PGPASSWORD ile verilir (pg-url.sh).
+# shellcheck source=pg-url.sh
+. "$(cd "$(dirname "$0")" && pwd)/pg-url.sh"
+pg_url_without_password "$TARGET_DATABASE_URL"
 
-TABLES="$($PSQL "$TARGET_DATABASE_URL" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
+TABLES="$($PSQL "$PG_URL" -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")"
 if [ "$TABLES" != "0" ]; then
   echo "Hedef veritabanı boş değil ($TABLES tablo). Geri yükleme yalnızca boş veritabanına yapılır." >&2
   exit 1
 fi
 
-$PG_RESTORE --no-owner --exit-on-error --dbname="$TARGET_DATABASE_URL" "$DUMP"
+$PG_RESTORE --no-owner --exit-on-error --dbname="$PG_URL" "$DUMP"
 echo "Geri yüklendi: $DUMP"

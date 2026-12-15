@@ -187,6 +187,19 @@ function deliver(actor, parcelId, { deliveredToName, deliveredAt }, now = new Da
   if (at.getTime() > now.getTime() + FUTURE_TOLERANCE_MS) {
     return Promise.reject(httpError(400, 'FUTURE_DELIVERY', 'Teslim zamanı ileri bir tarih olamaz.'));
   }
+  return deliverAfterArrival(actor, parcelId, at, deliveredToName, now, Boolean(deliveredAt));
+}
+
+// Teslim zamanı kargonun geliş zamanından önce olamaz (elle inceleme). Geliş zamanı kayıttan sonra
+// değişmediği için kontrol işlemden önce yapılabilir. Zaman elle girilmediyse (şimdi) denetlenmez:
+// geliş zamanındaki küçük ileri tarih toleransı teslimi engellemesin.
+async function deliverAfterArrival(actor, parcelId, at, deliveredToName, now, explicit) {
+  const parcel = explicit
+    ? await prisma.parcel.findUnique({ where: { id: parcelId }, select: { arrivedAt: true } })
+    : null;
+  if (parcel && at.getTime() < parcel.arrivedAt.getTime()) {
+    throw httpError(400, 'DELIVERY_BEFORE_ARRIVAL', 'Teslim zamanı kargonun geliş zamanından önce olamaz.');
+  }
   return transition(
     actor,
     parcelId,

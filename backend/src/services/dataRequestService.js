@@ -2,6 +2,7 @@
 // Çalışan kendisi için talep açar; ziyaretçi adına RECEPTION ya da ADMIN açar.
 // ADMIN talepten itibaren 30 gün içinde karar verir. Erişim talebinde kişinin verisi JSON olarak
 // verilir; silme talebi anonimleştirme olarak uygulanır ve denetim izi kalır.
+const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
 const notificationService = require('./notificationService');
@@ -87,36 +88,24 @@ async function create(actor, { type, description, subjectType = 'EMPLOYEE', visi
     subject = { subjectType: 'EMPLOYEE', userId: actor.id, visitorId: null };
   }
 
-  const duplicate = await prisma.dataRequest.findFirst({
-    where: { ...subject, type, status: 'PENDING' },
-    select: { id: true },
-  });
-  if (duplicate) {
-    throw httpError(409, 'DATA_REQUEST_DUPLICATE', 'Aynı türde bekleyen bir talep zaten var.');
+  const duplicateError = () => httpError(409, 'DATA_REQUEST_DUPLICATE', 'Aynı türde bekleyen bir talep zaten var.');
+
+  // "Kişi ve tür başına tek bekleyen talep" denetimi kayıtla aynı serializable işlemdedir:
+  // aynı anda gelen iki istek ikisi de denetimi geçip iki talep açamaz (güvenlik taraması M7).
+  // Çakışan işlem yeniden denenir ve bu kez ilk talebi görüp 409 alır.
+  let created;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      created = await prisma.$transaction(
+        (tx) => insertRequest(tx, actor, subject, { type, description }, now, duplicateError),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+      );
+      break;
+    } catch (error) {
+      if (error.code !== 'P2034') throw error;
+      if (attempt >= 3) throw duplicateError();
+    }
   }
-
-  const created = await prisma.$transaction(async (tx) => {
-    const row = await tx.dataRequest.create({
-      data: {
-        ...subject,
-        type,
-        description,
-        createdById: actor.id,
-        dueAt: new Date(now.getTime() + DUE_DAYS * DAY_MS),
-        createdAt: now,
-      },
-      include: requestInclude,
-    });
-
-    await auditService.recordFor(tx, actor, {
-      action: AUDIT_ACTIONS.DATA_REQUEST_CREATED,
-      entityType: ENTITY_TYPES.DATA_REQUEST,
-      entityId: row.id,
-      metadata: { type, subjectType: subject.subjectType },
-    });
-
-    return row;
-  });
 
   notificationService.notifyLater(await activeAdminIds(), {
     type: 'DATA_REQUEST_CREATED',
@@ -126,6 +115,35 @@ async function create(actor, { type, description, subjectType = 'EMPLOYEE', visi
   });
 
   return toDto(created, now);
+}
+
+async function insertRequest(tx, actor, subject, { type, description }, now, duplicateError) {
+  const duplicate = await tx.dataRequest.findFirst({
+    where: { ...subject, type, status: 'PENDING' },
+    select: { id: true },
+  });
+  if (duplicate) throw duplicateError();
+
+  const row = await tx.dataRequest.create({
+    data: {
+      ...subject,
+      type,
+      description,
+      createdById: actor.id,
+      dueAt: new Date(now.getTime() + DUE_DAYS * DAY_MS),
+      createdAt: now,
+    },
+    include: requestInclude,
+  });
+
+  await auditService.recordFor(tx, actor, {
+    action: AUDIT_ACTIONS.DATA_REQUEST_CREATED,
+    entityType: ENTITY_TYPES.DATA_REQUEST,
+    entityId: row.id,
+    metadata: { type, subjectType: subject.subjectType },
+  });
+
+  return row;
 }
 
 const MY_LIST_LIMIT = 100;
@@ -345,16 +363,24 @@ async function decide(actor, id, { decision, note }, now = new Date()) {
     }
 
     let anonymized = false;
+    let anonymizedVisitorRecords;
 
     if (decision === 'APPROVED' && row.type === 'ERASURE') {
       if (row.subjectType === 'VISITOR') {
+        // Aynı kişinin bütün ziyaretçi kayıtları (aynı e-posta ya da telefon) birlikte anonimleşir
+        // (güvenlik taraması M2). Herhangi birinin açık ziyareti varsa hiçbiri anonimleşmez.
+        const visitorIds = await retentionService.findMatchingVisitorIds(tx, row.visitorId);
         const openVisits = await tx.visit.count({
-          where: { visitorId: row.visitorId, status: { in: retentionService.OPEN_VISIT_STATUSES } },
+          where: { visitorId: { in: visitorIds }, status: { in: retentionService.OPEN_VISIT_STATUSES } },
         });
         if (openVisits > 0) {
           throw httpError(409, 'VISITOR_HAS_OPEN_VISIT', 'Ziyaretçinin planlı ya da süren ziyareti var; önce ziyaret kapanmalı.');
         }
-        anonymized = await retentionService.anonymizeVisitor(tx, row.visitorId, now);
+        anonymizedVisitorRecords = 0;
+        for (const visitorId of visitorIds) {
+          if (await retentionService.anonymizeVisitor(tx, visitorId, now)) anonymizedVisitorRecords += 1;
+        }
+        anonymized = anonymizedVisitorRecords > 0;
       } else {
         const subject = await tx.user.findUnique({ where: { id: row.userId }, select: { status: true } });
         if (subject?.status === 'ACTIVE') {
@@ -379,7 +405,14 @@ async function decide(actor, id, { decision, note }, now = new Date()) {
       action: AUDIT_ACTIONS.DATA_REQUEST_DECIDED,
       entityType: ENTITY_TYPES.DATA_REQUEST,
       entityId: id,
-      metadata: { type: row.type, subjectType: row.subjectType, decision, anonymized, exported: withExport },
+      metadata: {
+        type: row.type,
+        subjectType: row.subjectType,
+        decision,
+        anonymized,
+        exported: withExport,
+        ...(anonymizedVisitorRecords !== undefined ? { anonymizedVisitorRecords } : {}),
+      },
     });
 
     const updated = await tx.dataRequest.findUnique({ where: { id }, include: requestInclude });

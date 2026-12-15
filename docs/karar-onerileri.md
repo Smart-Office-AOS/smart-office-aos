@@ -1,8 +1,8 @@
 # Ekip onayı bekleyen kararlar: öneriler (H9-9)
 
-**Issue:** [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) · **Durum:** taslak, ekip kararı bekliyor
+**Issue:** [#173](https://github.com/Smart-Office-AOS/smart-office-aos/issues/173) · **Durum:** öneriler PR #181 ile ekip incelemesine sunuldu; PR'ın onaylanması bu önerilerin ve §4'teki kural değişikliklerinin kabulü sayılır. K23, K24 ve KVKK/İSG metinlerinin hukuki uygunluğu danışman görüşü bekliyor
 
-Bu belge karar vermez. [API sözleşmesi §23](api/api-sozlesmesi.md#23-kararlar) içinde "ekip onayı bekliyor" olan K8–K24 kararları için uygulamadaki hâli, bunu gösteren testi, bir öneriyi ve kararın değişmesi durumunda gereken işi bir arada verir. Kararı ekip verir; onaylanan ya da değiştirilen kararlar [SRS §9](srs/srs.md#9-açık-maddeler) ve API sözleşmesi §23'e ekip tarafından işlenir. Değişen her karar için ayrı bir issue açılması #173'ün kapsamındadır.
+Bu belge öneri verir; kararı PR #181'i inceleyen ekip verir. [API sözleşmesi §23](api/api-sozlesmesi.md#23-kararlar) içinde daha önce "ekip onayı bekliyor" olan K8–K24 kararları için uygulamadaki hâli, bunu gösteren testi, bir öneriyi ve kararın değişmesi durumunda gereken işi bir arada verir. Öneriler [SRS §9](srs/srs.md#9-açık-maddeler) ve API sözleşmesi §23'e "PR #181 incelemesiyle kabul edildi" olarak işlendi; PR'ı inceleyen ekip bir öneriye katılmıyorsa PR'da belirtir ve o satır değiştirilir. Değişen her karar için ayrı bir issue açılması #173'ün kapsamındadır.
 
 "Değişiklik maliyeti" sütunu üç düzey kullanır:
 
@@ -10,7 +10,7 @@ Bu belge karar vermez. [API sözleşmesi §23](api/api-sozlesmesi.md#23-kararlar
 - **Kod:** sabit ya da kural değişir; ilgili testler güncellenir, göç gerekmez.
 - **Kod ve şema:** veritabanı göçü de gerekir.
 
-Özellik dondurması sürdüğü için "Kod" ve "Kod ve şema" düzeyindeki değişiklikler teslimden sonraya kalır, ekip dondurmaya istisna tanımazsa.
+Özellik dondurması sürüyor. §4'teki "Kod" düzeyindeki güvenlik düzeltmeleri PR #181'de dondurmaya istisna olarak yapıldı; PR'ın onayı bu istisnanın da kabulüdür. "Kod ve şema" düzeyindeki değişiklikler (F3, F6 seçenek c) teslimden sonraya kaldı.
 
 ## 1. Kararlar
 
@@ -61,22 +61,28 @@ Bu ifade ekip onaylarsa SRS §9'a yazılır.
 
 ## 4. Güvenlik taraması bulguları
 
-Otomatik güvenlik taraması ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması)) 7 bulguyu doğruladı. F4 (SMTP) düzeltildi, F7 (rapor dışa aktarma) kullanıcı başına sınırla daraltıldı; ikisi de iş kuralını değiştirmez. Kalan beşi bir kuralı ya da şemayı değiştirdiği için ekip kararına bırakıldı:
+Otomatik güvenlik taramasının ilk turu ([Güvenlik ve gizlilik §13](guvenlik-ve-gizlilik.md#13-otomatik-güvenlik-taraması)) 7 bulguyu doğruladı. F4 (SMTP) düzeltildi, F7 (rapor dışa aktarma) kullanıcı başına sınırla daraltıldı; ikisi de iş kuralını değiştirmez. Kalan beşi bir kuralı ya da şemayı değiştirdiği için ekip kararına bırakıldı:
 
 | No | Bulgu | Seçenekler | Öneri | Değişiklik maliyeti |
 |---|---|---|---|---|
-| F1 (orta) | Hesap kilidi yalnızca e-postaya bağlı (#36: "aynı e-postaya 15 dakikada 5 hatalı giriş"). E-postayı bilen herkes hesabı sürekli kilitli tutabilir; sıfırlama kilidi kaldırmaz | (a) Kilidi e-posta ve IP çiftine bağlamak; (b) sert kilit yerine artan bekleme; (c) başarılı parola sıfırlamanın sayacı sıfırlaması | (a) ve (c) birlikte. (c) tek başına yetmez: saldırgan sıfırlamadan sonra hesabı yeniden kilitleyebilir. Hesap başına toplam deneme ayrıca daha yüksek bir eşikle sınırlanabilir | Kod. (c) için sıfırlama anı denetim kaydındaki `PASSWORD_RESET` satırından okunabilir, şema gerekmez |
-| F2 (düşük) | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış: aynı anda gelen denemeler kilidi aşar | Denemeyi parola karşılaştırmasından önce kaydetmek ya da sayacı veritabanında kilitleyerek artırmak | F1 ile birlikte yapılması | Kod |
-| F3 (düşük) | Parola sıfırlamada verilmiş erişim belirteçleri 15 dakika daha geçerli | Kullanıcıya `passwordChangedAt` (ya da belirteç sürümü) eklenip daha eski belirteçlerin reddedilmesi | Uygulanması; ayrıca arayüzdeki "tüm oturumlarınız kapatıldı" iletisi şimdilik "15 dakika içinde" diye düzeltilebilir | Kod ve şema |
-| F5 (düşük) | Ziyaret penceresinin üst sınırı yok; pasife alınan çalışanın oluşturduğu ziyaretin QR'ı geçerli kalır | (a) Ziyaret başlangıcı en fazla N gün ileri, süresi en fazla 24 saat; (b) çalışan pasife alınınca planlı ziyaretlerinin iptali ve QR'ların geçersiz kılınması | İkisi birlikte; N için rezervasyondaki 30 gün örnek alınabilir | Kod |
-| F6 (düşük) | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" ise kayıt incelemeye düşmez | (a) Konumu yalnızca zayıf işaret saymak, şüpheli kayıtları incelemeye göndermek; (b) kiosk kodunun ekranda metin olarak gösterilmemesi ve yapıştırmanın kapatılması; (c) kişiye özel tek kullanımlık kod | (b) hemen yapılabilir; (a) ve (c) devam modelini değiştirir, K9 ile birlikte konuşulmalı | (b): kod; (c): kod ve şema |
+| F1 (orta) | Hesap kilidi yalnızca e-postaya bağlı (#36: "aynı e-postaya 15 dakikada 5 hatalı giriş"). E-postayı bilen herkes hesabı sürekli kilitli tutabilir; sıfırlama kilidi kaldırmaz | (a) Kilidi e-posta ve IP çiftine bağlamak; (b) sert kilit yerine artan bekleme; (c) başarılı parola sıfırlamanın sayacı sıfırlaması | (a) ve (c) birlikte. (c) tek başına yetmez: saldırgan sıfırlamadan sonra hesabı yeniden kilitleyebilir. Hesap başına toplam deneme ayrıca daha yüksek bir eşikle sınırlanabilir. **Uygulandı** (PR #181): (a) ve (c); hesap başına toplam eşik 50, ayarlanabilir. Kalan risk: en az 10 IP'den deneyen biri hesabı yine kilitleyebilir ([güvenlik §14](guvenlik-ve-gizlilik.md#14-bilinen-sınırlar)) | Kod. (c) için sıfırlama anı denetim kaydındaki `PASSWORD_RESET` satırından okunabilir, şema gerekmez |
+| F2 (düşük) | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış: aynı anda gelen denemeler kilidi aşar | Denemeyi parola karşılaştırmasından önce kaydetmek ya da sayacı veritabanında kilitleyerek artırmak | F1 ile birlikte yapılması. **Uygulandı** (PR #181): deneme parola karşılaştırmasından önce kaydediliyor; sınırı aşan deneme silinir, parolası denenmez | Kod |
+| F3 (düşük) | Parola sıfırlamada verilmiş erişim belirteçleri 15 dakika daha geçerli | Kullanıcıya `passwordChangedAt` (ya da belirteç sürümü) eklenip daha eski belirteçlerin reddedilmesi | Uygulanması; ayrıca arayüzdeki "tüm oturumlarınız kapatıldı" iletisi şimdilik "15 dakika içinde" diye düzeltilebilir. **İleti düzeltildi** (PR #181); belirteç reddi şema değişikliği gerektirdiği için özellik dondurma nedeniyle ertelendi | Kod ve şema |
+| F5 (düşük) | Ziyaret penceresinin üst sınırı yok; pasife alınan çalışanın oluşturduğu ziyaretin QR'ı geçerli kalır | (a) Ziyaret başlangıcı en fazla N gün ileri, süresi en fazla 24 saat; (b) çalışan pasife alınınca planlı ziyaretlerinin iptali ve QR'ların geçersiz kılınması | İkisi birlikte; N için rezervasyondaki 30 gün örnek alınabilir. **Uygulandı** (PR #181): N = 30 gün, süre 24 saat, ikisi de ayarlanabilir | Kod |
+| F6 (düşük) | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" ise kayıt incelemeye düşmez | (a) Konumu yalnızca zayıf işaret saymak, şüpheli kayıtları incelemeye göndermek; (b) kiosk kodunun ekranda metin olarak gösterilmemesi ve yapıştırmanın kapatılması; (c) kişiye özel tek kullanımlık kod | (b) hemen yapılabilir; (a) ve (c) devam modelini değiştirir, K9 ile birlikte konuşulmalı. **(b) yapılmadı:** QR okuyucu tarayıcının `BarcodeDetector` özelliğine dayanıyor; iPhone Safari'de bu yok, kodu yazma ve yapıştırma kapatılırsa iPhone kullanıcıları yoklama veremez. Önce bir QR kitaplığı gerekir (#66, ekip kararı). (c) şema gerektirdiği için ertelendi | (b): kod; (c): kod ve şema |
 
-İlk tarama 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen (KVKK ve denetim, veritabanı şeması, frontend oturum ve API istemcisi, frontend sayfaları) ikinci bir taramada `low` düzeyde okundu ve doğrulanmış bulgu çıkmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+Kalan dört bileşenin `medium` taraması 9 bulgu daha doğruladı (M1–M9, hepsi düşük). M7 (eşzamanlı KVKK talebi) ve M8 (yedekleme betiğinde parola) düzeltildi, M5 (davet gönderimi) kullanıcı başına sınırla daraltıldı. M1, F6 ile aynı konudur; F6 kararı onu da kapsar. Kalanlar:
+
+| No | Bulgu | Seçenekler | Öneri | Değişiklik maliyeti |
+|---|---|---|---|---|
+| M2, M3, M4, M9 (düşük) | KVKK silme onayı yalnızca seçilen kaydı anonimleştirir. Kalanlar: aynı ziyaretçinin diğer ziyaret kayıtları (M2), ziyaretçi adının ev sahibi bildirimlerinde ve ev sahibinin erişim dökümünde kalması (M3), çalışan adının ve izin türünün başkalarına giden bildirimlerde kalması (M4), çalışanın kendi kayıtlarındaki serbest metin alanları (M9) | (a) Silmede aynı e-posta ya da telefona sahip bütün ziyaretçi kayıtlarını anonimleştirmek ya da resepsiyona eşleşen kayıtları seçtirmek; (b) bildirim metinlerine ad yazmamak, kayda bağlantı vermek; ya da bildirime kişi referansı ekleyip silmede bu bildirimleri silmek; (c) erişim dökümünden bildirim metinlerini çıkarmak; (d) silmede serbest metin alanlarını boşaltmak ya da bunların bilerek kaldığını gerekçesiyle yazmak | Kapsam K24 ve danışman görüşüyle birlikte belirlenmeli. (a), (c) ve (d) kodla yapılabilir; (b) için bildirim metinlerinin değişmesi ya da şema gerekir | (a), (c), (d): kod; (b): kod ya da kod ve şema. **Uygulandı** (PR #181): (a) e-posta ya da telefonla; (b) bildirimlere ad ve izin türü yazılmıyor, şema değişmedi; (d) serbest metin alanları boşaltılıyor. (c) gerekmedi: yeni bildirimlerde başkasının adı yok. Kapsamın hukuken yeterliliği K24 ile danışmana |
+| M5 (düşük, kalan kısım) | Davet gönderimi kullanıcı başına 15 dakikada 30 istekle sınırlandı; aynı davetin kaç kez yeniden gönderilebileceğine ve günlük toplama sınır yok | Davet başına yeniden gönderme üst sınırı (örneğin 5); kullanıcı başına günlük davet sınırı | İkisi de yapılabilir; değerler ekip kararı. **Uygulandı** (PR #181): yeniden gönderme 5, günlük 100; ikisi de ayarlanabilir | Kod |
+| M6 (düşük) | Bir çalışanın açabileceği etkin rezervasyon sayısına üst sınır yok; tek kişi bütün odaları 30 gün kapatabilir | Kullanıcı başına etkin ya da gelecekteki rezervasyon sınırı (sayı ya da günlük saat) | Sınır konması; değer ekip kararı. **Uygulandı** (PR #181): 10 etkin rezervasyon, ayarlanabilir | Kod |
 
 ## 5. Ekibin yapacakları
 
-- [ ] K8–K24 için karar: onay ya da değişiklik. Değişen her karar için ayrı issue
-- [ ] K23, K24, KVKK aydınlatma metni ve İSG bilgilendirmesi için yetkili danışman görüşü
-- [ ] Performans hedefi ya da hedef konmama gerekçesi
-- [ ] Güvenlik taraması bulguları F1, F2, F3, F5, F6 için karar (§4)
-- [ ] SRS §9 ve API sözleşmesi §23'teki "ekip onayı bekliyor" ifadelerinin güncellenmesi
+- [ ] K8–K24 için karar: PR #181'in incelenip onaylanması (onay, önerilerin kabulüdür). Değişen her karar için ayrı issue
+- [ ] K23, K24, KVKK aydınlatma metni ve İSG bilgilendirmesi için yetkili danışman görüşü (bekliyor; danışman gerekir)
+- [x] Performans hedefi konmama gerekçesi SRS §9 madde 7'ye §3'teki taslakla yazıldı (PR #181)
+- [x] Güvenlik taraması bulguları için öneriler uygulandı ya da gerekçesiyle ertelendi (§4; F3 belirteç reddi ve F6 şema/iPhone nedeniyle ertelendi)
+- [x] SRS §9 ve API sözleşmesi §23'teki "ekip onayı bekliyor" ifadeleri güncellendi (PR #181)

@@ -5,6 +5,12 @@ const qrTokenService = require('./qrTokenService');
 const auditService = require('./auditService');
 const mailService = require('./mailService');
 const notificationService = require('./notificationService');
+const {
+  VISIT_MAX_DAYS_AHEAD,
+  VISIT_MAX_DURATION_HOURS,
+  INVITATION_MAX_RESENDS,
+  INVITATION_DAILY_LIMIT,
+} = require('../config/visits');
 
 const MAX_TX_RETRIES = 3;
 
@@ -72,6 +78,9 @@ async function runSerializable(work) {
   }
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+
 function audit(tx, actor, action, entityId, metadata) {
   if (!actor || !actor.id) {
     return Promise.resolve(null);
@@ -138,13 +147,23 @@ function safeNotify(send) {
   }
 }
 
+const ISTANBUL_TIME = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'Europe/Istanbul',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+// Bildirim metinlerine ziyaretçinin adı yazılmaz (güvenlik taraması M3): bildirim KVKK silmesinde
+// anonimleşmez ve ev sahibinin erişim dökümüne girer. Ad, bağlantıdaki ziyaret kaydında görünür ve
+// silmede orada anonimleşir.
 // Ev sahibine bildirim (iş işleminden sonra, arka planda; NTF-04)
 function notifyHostCheckedIn(visit) {
   if (!visit?.hostId) return;
+  const time = visit.scheduledStart ? ISTANBUL_TIME.format(new Date(visit.scheduledStart)) : null;
   safeNotify(() => notificationService.notifyLater(visit.hostId, {
     type: notificationService.NOTIFICATION_TYPES.VISITOR_CHECKED_IN,
     title: 'Ziyaretçiniz geldi',
-    body: `${visit.visitor?.fullName ?? 'Ziyaretçiniz'} giriş yaptı.`,
+    body: time ? `Saat ${time} için davet ettiğiniz ziyaretçi giriş yaptı.` : 'Ziyaretçiniz giriş yaptı.',
     link: '/portal/invitations',
   }));
 }
@@ -156,8 +175,8 @@ function notifyHostWalkIn(visit) {
     title: 'Davetsiz ziyaretçiniz var',
     body:
       visit.status === 'CHECKED_IN'
-        ? `${visit.visitor?.fullName ?? 'Bir ziyaretçi'} sizi ziyarete geldi ve içeri alındı.`
-        : `${visit.visitor?.fullName ?? 'Bir ziyaretçi'} sizi ziyarete geldi, resepsiyonda bekliyor.`,
+        ? 'Bir ziyaretçi sizi ziyarete geldi ve içeri alındı.'
+        : 'Bir ziyaretçi sizi ziyarete geldi, resepsiyonda bekliyor.',
     link: '/portal/invitations',
   }));
 }
@@ -218,6 +237,22 @@ async function createVisit(input, actor) {
     );
   }
 
+  if (start.getTime() - now.getTime() > VISIT_MAX_DAYS_AHEAD * DAY_MS) {
+    throw httpError(
+      400,
+      'VISIT_TOO_FAR_AHEAD',
+      `Ziyaret en fazla ${VISIT_MAX_DAYS_AHEAD} gün sonrası için planlanabilir.`
+    );
+  }
+
+  if (end.getTime() - start.getTime() > VISIT_MAX_DURATION_HOURS * HOUR_MS) {
+    throw httpError(
+      400,
+      'VISIT_TOO_LONG',
+      `Bir ziyaret en fazla ${VISIT_MAX_DURATION_HOURS} saat sürebilir.`
+    );
+  }
+
   let delivery;
 
   const result = await prisma.$transaction(async (tx) => {
@@ -237,6 +272,24 @@ async function createVisit(input, actor) {
         400,
         'INVALID_HOST',
         'Aktif ev sahibi kullanıcı bulunamadı.'
+      );
+    }
+
+    // Sayım işlem içinde ama Serializable değil: aynı anda gelen birkaç istek sınırı birkaç davet
+    // aşabilir. Kısa süreli patlamayı zaten 15 dakikalık sınır (visitRoutes.js) keser.
+    const createdToday = await tx.visit.count({
+      where: {
+        hostId,
+        source: 'INVITED',
+        createdAt: { gte: new Date(now.getTime() - DAY_MS) },
+      },
+    });
+
+    if (createdToday >= INVITATION_DAILY_LIMIT) {
+      throw httpError(
+        429,
+        'DAILY_INVITATION_LIMIT',
+        `Son 24 saatte en fazla ${INVITATION_DAILY_LIMIT} davet oluşturulabilir.`
       );
     }
 
@@ -553,6 +606,15 @@ async function getVisitById(visitId, viewer) {
       'VISIT_NOT_FOUND',
       'Ziyaret bulunamadı.'
     );
+  }
+
+  // Tarama geçmişindeki IP adresi (resepsiyon ya da kiosk cihazı) yalnızca ADMIN ve resepsiyona
+  // gösterilir; ev sahibi ve departman yöneticisi için boş döner (elle inceleme, veri en azlığı).
+  const roles = viewer?.roles || [];
+  if (!roles.includes('ADMIN') && !roles.includes('RECEPTION')) {
+    for (const token of visit.qrTokens ?? []) {
+      for (const log of token.scanLogs ?? []) log.ipAddress = null;
+    }
   }
 
   return visit;
@@ -915,6 +977,40 @@ async function cancelVisit(
   });
 }
 
+// Pasife alınan çalışanın planlanmış ziyaretleri iptal edilir ve QR kodları geçersiz olur
+// (güvenlik taraması F5). Kullanıcıyı pasife alan işlemin içinde çağrılır. Kilit sırası
+// cancelVisit ile aynıdır: önce QR tokenları, sonra ziyaretler.
+async function cancelPlannedVisitsOfHost(tx, hostId, actor) {
+  const visits = await tx.visit.findMany({
+    where: { hostId, status: 'PLANNED' },
+    select: { id: true },
+  });
+  if (visits.length === 0) return 0;
+
+  const visitIds = visits.map((visit) => visit.id);
+  const now = new Date();
+
+  await tx.qrToken.updateMany({
+    where: { visitId: { in: visitIds }, status: 'ACTIVE' },
+    data: { status: 'REVOKED', revokedAt: now },
+  });
+  await tx.visit.updateMany({
+    where: { id: { in: visitIds }, status: 'PLANNED' },
+    data: { status: 'CANCELLED' },
+  });
+  await tx.invitation.updateMany({
+    where: { visitId: { in: visitIds }, status: { in: ['PENDING', 'SENT'] } },
+    data: { status: 'CANCELLED', cancelledAt: now },
+  });
+  for (const visitId of visitIds) {
+    await audit(tx, actor, 'VISIT_CANCELLED', visitId, {
+      previousStatus: 'PLANNED',
+      reason: 'HOST_DEACTIVATED',
+    });
+  }
+  return visitIds.length;
+}
+
 async function resendInvitation(
   visitId,
   actor,
@@ -961,6 +1057,14 @@ async function resendInvitation(
     ) {
       throw invalidState(
         'İptal edilmiş davet yeniden gönderilemez.'
+      );
+    }
+
+    if (visit.invitation.resendCount >= INVITATION_MAX_RESENDS) {
+      throw httpError(
+        409,
+        'RESEND_LIMIT_REACHED',
+        `Bu davet en fazla ${INVITATION_MAX_RESENDS} kez yeniden gönderilebilir.`
       );
     }
 
@@ -1032,6 +1136,7 @@ module.exports = {
   listVisits,
   getVisitById,
   cancelVisit,
+  cancelPlannedVisitsOfHost,
   resendInvitation,
   checkIn,
   checkOut,

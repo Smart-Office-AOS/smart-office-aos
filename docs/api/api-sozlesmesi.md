@@ -167,10 +167,12 @@ Kontrol sırası: biçim/sır → tür eşleşmesi → iptal → kullanılmış 
 | `PARCEL_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `RESERVATION_NOT_FOUND` | 404 | Kayıt yok ya da kullanıcının kapsamında değil (başkasının rezervasyonu da 404) |
 | `INVALID_RECIPIENT` | 400 | Kargo alıcısı yok ya da aktif değil |
 | `FUTURE_ARRIVAL`, `FUTURE_DELIVERY` | 400 | Geliş / teslim zamanı ileri tarihli |
+| `DELIVERY_BEFORE_ARRIVAL` | 400 | Elle girilen teslim zamanı kargonun geliş zamanından önce |
 | `PARCEL_NOT_WAITING` | 409 | Kargo artık beklemede değil (teslim, iade ya da iptal edilmiş) |
 | `RESOURCE_NAME_TAKEN` | 409 | Aynı adla oda/masa var |
 | `RESOURCE_UNAVAILABLE` | 409 | Oda/masa bakımda ya da kullanım dışı; rezervasyon alınmaz (K15) |
 | `RESERVATION_CONFLICT` | 409 | Aynı kaynakta çakışan etkin rezervasyon var (eşzamanlı isteklerde de) |
+| `RESERVATION_LIMIT_REACHED` | 409 | Kullanıcının etkin rezervasyon sınırı dolu (15.1) |
 | `INVALID_RANGE`, `PAST_TIME`, `DURATION_TOO_SHORT`, `DURATION_TOO_LONG`, `TOO_FAR_AHEAD` | 400 | Rezervasyon zaman kuralı (15.1) |
 | `NOT_CANCELLABLE` | 409 | Rezervasyon bitmiş ya da zaten iptal edilmiş |
 | `NOT_ACTIVE`, `CHECK_IN_NOT_OPEN` | 409 | Kullanım onayı verilemez: iptal edilmiş ya da onay penceresi dışında |
@@ -266,7 +268,7 @@ Hatalar:
 |---:|---|---|
 | 400 | `{ "message": "Geçersiz e-posta veya şifre formatı." }` | Biçim hatalı |
 | 401 | `{ "message": "E-posta veya şifre hatalı." }` | Yanlış bilgi (hangi alanın yanlış olduğu söylenmez) |
-| 429 | `{ "message": "…", "retryAfterSeconds": 840 }` + `Retry-After` | Hesap kilitli: 15 dakika içinde 5 hatalı deneme → 15 dakika kilit. Kilitliyken denemeler sayılmaz |
+| 429 | `{ "message": "…", "retryAfterSeconds": 840 }` + `Retry-After` | Hesap kilitli: aynı e-posta ve IP için 15 dakika içinde 5 hatalı deneme ya da e-posta için bütün IP'lerden toplam 50 hatalı deneme (`LOGIN_ACCOUNT_MAX_FAILURES`) → 15 dakika kilit. Kilitliyken denemeler sayılmaz; son başarılı giriş ve son başarılı parola sıfırlamadan önceki hatalar sayılmaz. Aynı anda gelen denemelerde sınırı aşanların parolası denenmez |
 | 403 | `{ "success": false, "code": "EMAIL_NOT_VERIFIED", "message": "…" }` | Parola doğru, e-posta doğrulanmamış (K22). Deneme hatalı sayılmaz, kilide eklenmez. Yanlış parolada bu yanıt dönmez |
 | 429 | `{ "message": "Çok fazla giriş denemesi yaptınız. …" }` | IP sınırı aşıldı |
 
@@ -350,7 +352,7 @@ Roller: `ADMIN`, `RECEPTION`, `DEPT_MANAGER`, `EMPLOYEE`. Durumlar: `ACTIVE`, `I
 | `GET /users/:id` | – | `200 { data }` | |
 | `POST /users` | `email`, `password` (8–128), `firstName`, `lastName`, `roles` (en az 1), isteğe bağlı `phone`, `departmentId` | `201 { data }` | Aynı e-posta: `409` |
 | `PATCH /users/:id` | `email`, `firstName`, `lastName`, `phone`, `departmentId` (en az biri) | `200 { data }` | Rol, durum ve parola buradan değişmez; gönderilirse `400`. E-posta değişirse doğrulama sıfırlanır (3.8) |
-| `PATCH /users/:id/status` | `{ "status": "INACTIVE" }` | `200 { data }` | Kendini pasife alma ve son aktif ADMIN'i pasife alma: `409` |
+| `PATCH /users/:id/status` | `{ "status": "INACTIVE" }` | `200 { data }` | Kendini pasife alma ve son aktif ADMIN'i pasife alma: `409`. Pasife alınan kullanıcının oturumları kapanır ve ev sahibi olduğu planlanmış ziyaretler iptal edilir, QR kodları geçersiz olur (`VISIT_CANCELLED`, `reason: HOST_DEACTIVATED`) |
 | `PUT /users/:id/roles` | `{ "roles": ["EMPLOYEE", "RECEPTION"] }` | `200 { data }` | Rol listesini tümüyle değiştirir. Kendi ADMIN rolünü kaldırma ve son ADMIN rolünü kaldırma: `409` |
 | `POST /users/:id/resend-verification` | – | `200` | E-posta doğrulama bağlantısını yeniden gönderir (3.8) |
 
@@ -438,7 +440,10 @@ Davet durumları: `PENDING` (e-posta kuyrukta), `SENT`, `CANCELLED`, `EXPIRED`.
 ```
 
 - Tarihler saat dilimi içermelidir (`Z` ya da `+03:00`). İki tarih de gelecekte olmalı, bitiş başlangıçtan sonra olmalı; aksi halde `400 INVALID_SCHEDULE`.
+- Başlangıç en fazla `VISIT_MAX_DAYS_AHEAD` (varsayılan 30) gün ileride olabilir, aksi halde `400 VISIT_TOO_FAR_AHEAD`. Ziyaret en fazla `VISIT_MAX_DURATION_HOURS` (varsayılan 24) saat sürebilir, aksi halde `400 VISIT_TOO_LONG` (güvenlik taraması F5).
 - Her davet yeni bir ziyaretçi kaydı oluşturur; e-posta zorunludur (K7).
+- Davet oluşturma ve yeniden gönderme (6.8) aynı sayaçla sınırlanır: kullanıcı başına 15 dakikada en fazla `INVITATION_RATE_LIMIT` (varsayılan 30) istek. Aşılınca `429 RATE_LIMITED` + `Retry-After`.
+- Ev sahibi başına son 24 saatte en fazla `INVITATION_DAILY_LIMIT` (varsayılan 100) davet oluşturulur; aşılınca `429 DAILY_INVITATION_LIMIT` (güvenlik taraması M5).
 
 Yanıt `201`: `{ "message": "Ziyaret daveti başarıyla oluşturuldu.", "data": { …ziyaret, "qrCodes": { "checkIn": "aos1.…", "checkOut": "aos1.…" } } }`
 
@@ -452,7 +457,7 @@ Yanıt `200`: sayfalı liste, `scheduledStart`'a göre yeniden eskiye.
 
 ### 6.6 `GET /visits/:id` — detay
 
-Yanıt `200 { "data": … }`. Ziyaret nesnesine ek olarak `qrTokens[]` döner: her token için `type`, `status` (`ACTIVE`, `USED`, `REVOKED`, `EXPIRED`), `validFrom`, `validUntil`, `usedAt`, `revokedAt` ve `scanLogs[]` (tarama geçmişi: `scanType`, `result`, `reason`, `scannedById`, `createdAt`). QR değeri ya da sırrı dönmez.
+Yanıt `200 { "data": … }`. Ziyaret nesnesine ek olarak `qrTokens[]` döner: her token için `type`, `status` (`ACTIVE`, `USED`, `REVOKED`, `EXPIRED`), `validFrom`, `validUntil`, `usedAt`, `revokedAt` ve `scanLogs[]` (tarama geçmişi: `scanType`, `result`, `reason`, `scannedById`, `ipAddress`, `createdAt`). `ipAddress` yalnızca `ADMIN` ve `RECEPTION` için doludur, ev sahibi ve departman yöneticisi için `null` döner. QR değeri ya da sırrı dönmez.
 
 ### 6.7 `POST /visits/:id/cancel`
 
@@ -461,7 +466,7 @@ Yanıt `200`: `{ "message": "Ziyaret başarıyla iptal edildi.", "data": …ziya
 
 ### 6.8 `POST /visits/:id/resend`
 
-Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir.  
+Yalnızca `PLANNED` ve iptal edilmemiş davet için. **Eski iki QR `REVOKED` olur, yeni iki QR üretilir**, davet `PENDING`'e döner ve `resendCount` bir artar; e-posta yeniden gönderilir. Davet oluşturmayla aynı hız sınırına tabidir (6.4). Bir davet en fazla `INVITATION_MAX_RESENDS` (varsayılan 5) kez yeniden gönderilir; sonra `409 RESEND_LIMIT_REACHED`.  
 Yanıt `200`: `{ "message": "…", "data": { "visitId", "invitation", "qrCodes": { "checkIn", "checkOut" } } }`
 
 ---
@@ -512,7 +517,7 @@ QR'sız ya da QR'ı reddedilen ziyaretçi için gerekçeli giriş/çıkış.
 
 İstek: `{ "visitId": "<uuid>", "action": "CHECK_IN", "reason": "Telefonu kapalı, kimlik kontrol edildi" }`
 
-- `reason` en az 10 karakter (boşluklar sayılmaz); yoksa `400`.
+- `reason` en az 10, en fazla 500 karakter (baştaki ve sondaki boşluklar sayılmaz); yoksa `400`.
 - Ziyaret aynı durum makinesine uyar (`409 INVALID_STATE`). Olmayan ziyaret: `404 VISIT_NOT_FOUND`.
 - İşlem, gerekçe ve işlemi yapanla birlikte **audit log'a (`MANUAL_OVERRIDE`) ve tarama geçmişine** (`result: MANUAL_OVERRIDE`) yazılır.
 - Resepsiyon, ziyaretçinin kimliğini kontrol ettikten sonra bu işlemi yapar; ekran bunu hatırlatır.
@@ -731,6 +736,7 @@ Değerler `backend/src/config/reservations.js` içindedir; ekip onayı bekleyen 
 | En uzun süre | 8 sa (`RESERVATION_MAX_MINUTES`) | `400 DURATION_TOO_LONG` |
 | En fazla ileri tarih | 30 gün (`RESERVATION_MAX_ADVANCE_DAYS`) | `400 TOO_FAR_AHEAD` |
 | Kaynak `AVAILABLE` olmalı | — | `409 RESOURCE_UNAVAILABLE` |
+| Kullanıcı başına etkin, bitmemiş rezervasyon | 10 (`RESERVATION_MAX_ACTIVE_PER_USER`, güvenlik taraması M6) | `409 RESERVATION_LIMIT_REACHED` |
 
 ### 15.2 Çakışma (K12, RES-03)
 
@@ -852,7 +858,7 @@ Olay nesnesi: `{ id, status, note, startedAt, startedBy, endedAt, endedBy, endNo
 - Son karar tarihi talepten 30 gün sonradır (`dueAt`); geçmişse listede `overdue: true`.
 - Kararı yalnızca `ADMIN` verir. Retde not zorunludur; düzeltme talebinde onayda da not zorunludur (düzeltme kullanıcı/kayıt ekranlarından elle yapılır).
 - **Erişim onayı:** kişinin verisi JSON döküm olarak karar yanıtında döner; karar denetim kaydında `exported: true` olarak işaretlenir; sonra `GET /data-requests/:id/export` ile yeniden indirilir (`ADMIN` ya da talebin sahibi çalışan). Her indirme güncel veriden üretilir ve `REPORT_EXPORTED` olarak denetime yazılır. Dökümde parola ya da token özeti yoktur; başka kişilerin verisi (ör. ev sahibinin dökümünde ziyaretçi adları) eklenmez.
-- **Silme onayı anonimleştirmedir:** ziyaretçide ad, e-posta ve telefon anonimleşir (saklama işindeki ortak işlev, 19); planlı ya da süren ziyareti varsa `409 VISITOR_HAS_OPEN_VISIT`. Çalışanda hesap önce pasife alınmış olmalıdır (`409 USER_STILL_ACTIVE`); ad, e-posta, telefon anonimleşir, oturum, hesap bağlantısı, bildirim ve giriş denemeleri silinir. Ziyaret, devam, izin kayıtları ve denetim izi kalır.
+- **Silme onayı anonimleştirmedir:** ziyaretçide ad, e-posta ve telefon anonimleşir (saklama işindeki ortak işlev, 19). Aynı e-postayı (büyük-küçük harf farkı gözetmeden) ya da aynı telefonu taşıyan bütün ziyaretçi kayıtları birlikte anonimleşir; birinin planlı ya da süren ziyareti varsa `409 VISITOR_HAS_OPEN_VISIT` ve hiçbiri değişmez. Denetim kaydına `anonymizedVisitorRecords` yazılır. Çalışanda hesap önce pasife alınmış olmalıdır (`409 USER_STILL_ACTIVE`); ad, e-posta, telefon anonimleşir, oturum, hesap bağlantısı, bildirim ve giriş denemeleri silinir; kendi kayıtlarındaki serbest metin alanları (izin açıklaması ve karar notu, rezervasyon başlığı ve iptal gerekçesi, devam inceleme notu, düzeltme gerekçesi, kargo açıklaması, notu, takip numarası ve teslim alan adı, KVKK talep açıklaması) boşaltılır ya da `Silindi (KVKK talebi)` olur (güvenlik taraması M2, M9). Ziyaret, devam, izin kayıtları ve denetim izi kalır.
 - Açılan talep `ADMIN`'lere `DATA_REQUEST_CREATED`, karar talebi açana (ve kişi çalışansa ona) `DATA_REQUEST_DECIDED` bildirimi olarak gider. Denetim: `DATA_REQUEST_CREATED` (metadata: `type`, `subjectType`), `DATA_REQUEST_DECIDED` (metadata: `type`, `subjectType`, `decision`, `anonymized`).
 
 ### 18.2 Uç noktalar
@@ -997,7 +1003,7 @@ Hafta 3 ekip kararları (milestone açıklamasında):
 | K6 | `routes/` + `services/`, Zod doğrulama, audit transaction içinde | [17.2](#202-olaylar) |
 | K7 | Her davet yeni ziyaretçi kaydı, e-posta zorunlu | [6.4](#64-post-visits--davet-oluştur) |
 
-Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 4 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1006,7 +1012,7 @@ Hafta 4 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K10 | Ofis yarıçapı 150 m; kesinlik 100 m'den kötüyse belirsiz → resepsiyon incelemesi; koordinat saklanmaz | [10.2](#102-post-attendancescan) |
 | K11 | Yalnızca uygulama içi bildirim, 60 sn sorgulama; Socket.IO/FCM sonra | [12](#12-bildirimler) |
 
-Hafta 5 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 5 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1015,7 +1021,7 @@ Hafta 5 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K14 | Başlangıçtan 15 dk sonra kullanım onayı yoksa otomatik iptal | [15.4](#154-kullanım-onayı-ve-otomatik-iptal-k14-res-04) |
 | K15 | Bakımdaki / kullanım dışı kaynağa yeni rezervasyon alınmaz; mevcutlar otomatik iptal edilmez | [14](#14-oda-ve-masalar) |
 
-Hafta 6 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 6 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1024,7 +1030,7 @@ Hafta 6 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor
 | K18 | İçeride sayımı bugün açılmış kayıtlarla; oda kullanımı iş günleri 08:00–18:00 | [16.3](#163-tanımlar-k18) |
 | K19 | Excel `fflate` üstünde kendi yazıcımızla, PDF `pdfkit` + DejaVu Sans ile | [16.4](#164-dosya-biçimleri-k19) |
 
-Hafta 7 önerilen kararları (milestone açıklamasında; **ekip onayı bekliyor**):
+Hafta 7 önerilen kararları (milestone açıklamasında; PR #181 incelemesiyle kabul edildi; K23 ve K24'ün hukuki uygunluğu KVKK danışmanı görüşü bekliyor):
 
 | No | Karar | Belgedeki yeri |
 |---|---|---|
@@ -1059,6 +1065,7 @@ Aşağıdakiler önceki taslakta vardı ama kodda **yoktur**. Frontend kullanmam
 
 | Sürüm | Tarih | Açıklama |
 |---|---|---|
+| 0.10 | 2026-12-14 | Güvenlik taraması düzeltmeleri (#180, PR #181): hesap kilidi e-posta ve IP çiftine bağlı, hesap başına toplam sınır, sıfırlama sayacı sıfırlar (3); ziyaret penceresi sınırları `VISIT_TOO_FAR_AHEAD`, `VISIT_TOO_LONG` (6.4); `RESEND_LIMIT_REACHED`, `DAILY_INVITATION_LIMIT`, `RESERVATION_LIMIT_REACHED`, `DELIVERY_BEFORE_ARRIVAL`; tarama kayıtlarında IP yalnızca ADMIN ve RECEPTION'a (6.6); KVKK silmenin kapsamı. K8–K24 PR #181 incelemesiyle kabul edildi (23) |
 | 0.9 | 2026-12-13 | Hafta 9 (#172): roller yetki kontrolünde her istekte veritabanından okunur; rol değişikliği hemen etkilidir (3). Sabit sınırlı on liste ucu `truncated` ve `limit` döner (1.3) |
 | 0.8 | 2026-12-13 | Hafta 9 (#168): OpenAPI 3.1 belgesi (`openapi.yaml`) eklendi ve bu belgeyle karşılaştırıldı. Koda göre düzeltilenler: `GET /health` eklendi (1.1); `success: true` alanının yalnızca resepsiyonda değil çoğu modülde döndüğü yazıldı (1.3). Karşılaştırma uç listesi ve `success` alanı düzeyinde yapıldı; uç listesi kodla aynı çıktı. `x-roles` yetki taramasının beklenen tablosuyla (`backend/tests/support/routeRoles.js`) aynıdır; alan düzeyindeki gövde şemaları ayrıca karşılaştırılmadı |
 | 0.7 | 2026-12-11 | Hafta 7: parola sıfırlama ve e-posta doğrulama (3.7, 3.8), girişte `403 EMAIL_NOT_VERIFIED`, kullanıcı nesnesinde `emailVerifiedAt`, acil durum (17), KVKK talepleri (18), saklama ve anonimleştirme (19), yeni hata kodları, bildirim türleri, audit olayları ve yetki satırları, K20–K24 önerileri. Eski 17–22 bölümleri 20–25 oldu |

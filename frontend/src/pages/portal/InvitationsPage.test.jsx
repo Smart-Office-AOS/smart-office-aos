@@ -189,6 +189,14 @@ describe('Davetlerim sayfası', () => {
   })
 })
 
+// İstanbul takvimiyle bugünden n gün sonrası (YYYY-MM-DD). Ziyaret en fazla 30 gün ileriye
+// planlanabildiği için formdaki tarihler sabit bir yıl yerine bugüne göre hesaplanır.
+function istanbulDay(n) {
+  return new Date(Date.now() + 3 * 3600_000 + n * 86_400_000).toISOString().slice(0, 10)
+}
+const DAY = istanbulDay(10)
+const NEXT_DAY = istanbulDay(11)
+
 describe('Davet oluşturma formu', () => {
   async function openForm() {
     const state = visitsApi()
@@ -219,6 +227,24 @@ describe('Davet oluşturma formu', () => {
     expect(state.created).toHaveLength(0)
   })
 
+  it('30 günden ileri başlangıç ve 24 saatten uzun ziyaret gönderimi engeller', async () => {
+    const { state, user, dialog } = await openForm()
+
+    await user.type(within(dialog).getByLabelText(/^Ziyaretçi adı/), 'Ayşe Demir')
+    await user.type(within(dialog).getByLabelText(/^E-posta/), 'ayse@ornek.com')
+    await user.type(within(dialog).getByLabelText(/^Ziyaret amacı/), 'Toplantı')
+    setDate(dialog, 'Başlangıç', `${istanbulDay(40)}T10:00`)
+    setDate(dialog, 'Bitiş', `${istanbulDay(40)}T11:00`)
+    await user.click(within(dialog).getByRole('button', { name: 'Davet gönder' }))
+    expect(within(dialog).getByText('Ziyaret en fazla 30 gün sonrası için planlanabilir.')).toBeInTheDocument()
+
+    setDate(dialog, 'Başlangıç', `${DAY}T10:00`)
+    setDate(dialog, 'Bitiş', `${istanbulDay(11)}T10:01`)
+    await user.click(within(dialog).getByRole('button', { name: 'Davet gönder' }))
+    expect(within(dialog).getByText('Bir ziyaret en fazla 24 saat sürebilir.')).toBeInTheDocument()
+    expect(state.created).toHaveLength(0)
+  })
+
   it('geçerli formu İstanbul saatini UTC\'ye çevirerek gönderir ve listeyi yeniler', async () => {
     const { state, user, dialog } = await openForm()
 
@@ -226,8 +252,8 @@ describe('Davet oluşturma formu', () => {
     await user.type(within(dialog).getByLabelText(/^E-posta/), 'ayse@ornek.com')
     await user.type(within(dialog).getByLabelText(/^Şirket/), 'Demir A.Ş.')
     await user.type(within(dialog).getByLabelText(/^Ziyaret amacı/), 'Sözleşme görüşmesi')
-    setDate(dialog, 'Başlangıç', '2030-03-10T14:00')
-    setDate(dialog, 'Bitiş', '2030-03-10T15:30')
+    setDate(dialog, 'Başlangıç', `${DAY}T14:00`)
+    setDate(dialog, 'Bitiş', `${DAY}T15:30`)
     await user.click(within(dialog).getByRole('button', { name: 'Davet gönder' }))
 
     expect(await screen.findByText('Ayşe Demir için davet oluşturuldu.')).toBeInTheDocument()
@@ -239,8 +265,8 @@ describe('Davet oluşturma formu', () => {
         visitorCompany: 'Demir A.Ş.',
         hostId: HOST.id,
         purpose: 'Sözleşme görüşmesi',
-        scheduledStart: '2030-03-10T11:00:00.000Z',
-        scheduledEnd: '2030-03-10T12:30:00.000Z',
+        scheduledStart: `${DAY}T11:00:00.000Z`,
+        scheduledEnd: `${DAY}T12:30:00.000Z`,
       },
     ])
     expect(await rowOf('Ayşe Demir')).toHaveTextContent('Planlandı')
@@ -250,12 +276,12 @@ describe('Davet oluşturma formu', () => {
     const { dialog } = await openForm()
     const end = within(dialog).getByLabelText(/^Bitiş/)
 
-    setDate(dialog, 'Başlangıç', '2030-03-10T23:30')
-    expect(end).toHaveValue('2030-03-11T00:30')
+    setDate(dialog, 'Başlangıç', `${DAY}T23:30`)
+    expect(end).toHaveValue(`${NEXT_DAY}T00:30`)
 
-    setDate(dialog, 'Bitiş', '2030-03-11T02:00')
-    setDate(dialog, 'Başlangıç', '2030-03-10T22:00')
-    expect(end).toHaveValue('2030-03-11T02:00') // elle girilen bitiş korunur
+    setDate(dialog, 'Bitiş', `${NEXT_DAY}T02:00`)
+    setDate(dialog, 'Başlangıç', `${DAY}T22:00`)
+    expect(end).toHaveValue(`${NEXT_DAY}T02:00`) // elle girilen bitiş korunur
   })
 
   it('sunucu doğrulama hatasını (400/422) formda gösterir, pencere açık kalır', async () => {
@@ -270,8 +296,8 @@ describe('Davet oluşturma formu', () => {
     await user.type(within(dialog).getByLabelText(/^Ziyaretçi adı/), 'Ayşe Demir')
     await user.type(within(dialog).getByLabelText(/^E-posta/), 'ayse@ornek.com')
     await user.type(within(dialog).getByLabelText(/^Ziyaret amacı/), 'Toplantı')
-    setDate(dialog, 'Başlangıç', '2030-03-10T14:00')
-    setDate(dialog, 'Bitiş', '2030-03-10T15:00')
+    setDate(dialog, 'Başlangıç', `${DAY}T14:00`)
+    setDate(dialog, 'Bitiş', `${DAY}T15:00`)
     await user.click(within(dialog).getByRole('button', { name: 'Davet gönder' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Ziyaret tarihleri geçersiz veya geçmişte olamaz.')
@@ -289,8 +315,8 @@ describe('Davet oluşturma formu', () => {
     await user.type(within(dialog).getByLabelText(/^Ziyaretçi adı/), 'Ayşe Demir')
     await user.type(within(dialog).getByLabelText(/^E-posta/), 'ayse@ornek.com')
     await user.type(within(dialog).getByLabelText(/^Ziyaret amacı/), 'Toplantı')
-    setDate(dialog, 'Başlangıç', '2030-03-10T14:00')
-    setDate(dialog, 'Bitiş', '2030-03-10T15:00')
+    setDate(dialog, 'Başlangıç', `${DAY}T14:00`)
+    setDate(dialog, 'Bitiş', `${DAY}T15:00`)
     await user.click(within(dialog).getByRole('button', { name: 'Davet gönder' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('Davet oluşturma yetkiniz bulunmuyor.')

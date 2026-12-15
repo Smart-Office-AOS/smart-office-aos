@@ -15,10 +15,12 @@ jest.mock('../src/config/prisma', () => ({
   accountToken: { updateMany: jest.fn(), create: jest.fn() },
 }));
 jest.mock('../src/services/mailService', () => ({ queueAccountEmail: jest.fn() }));
+jest.mock('../src/services/visitService', () => ({ cancelPlannedVisitsOfHost: jest.fn().mockResolvedValue(0) }));
 
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/prisma');
 const mailService = require('../src/services/mailService');
+const visitService = require('../src/services/visitService');
 const {
   listUsers,
   getUser,
@@ -178,6 +180,8 @@ describe('Kullanıcı servisi (#38)', () => {
         where: { userId: TARGET_ID, revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
+      // Ev sahibi olduğu planlanmış ziyaretler aynı işlemde iptal edilir (güvenlik taraması F5).
+      expect(visitService.cancelPlannedVisitsOfHost).toHaveBeenCalledWith(expect.anything(), TARGET_ID, actor);
       expect(prisma.auditLog.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           action: 'USER_STATUS_CHANGED',

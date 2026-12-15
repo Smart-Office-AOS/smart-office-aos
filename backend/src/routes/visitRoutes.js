@@ -1,5 +1,6 @@
 
 const express = require('express');
+const { rateLimit } = require('express-rate-limit');
 const { z } = require('zod');
 
 const {
@@ -7,8 +8,29 @@ const {
 } = require('../middleware/authMiddleware');
 
 const visitService = require('../services/visitService');
+const { INVITATION_RATE_LIMIT, INVITATION_RATE_WINDOW_MS } = require('../config/visits');
 
 const router = express.Router();
+
+// Davet oluşturma ve yeniden gönderme kullanıcı başına sınırlanır; ikisi aynı sayaçtadır.
+// authenticateToken'dan sonra çalışır, anahtar kullanıcı kimliğidir.
+const invitationLimiter = rateLimit({
+  windowMs: INVITATION_RATE_WINDOW_MS,
+  limit: INVITATION_RATE_LIMIT,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `invitation:${req.user.id}`,
+  handler: (req, res) => {
+    const resetTime = req.rateLimit?.resetTime;
+    const seconds = resetTime ? Math.max(1, Math.ceil((resetTime.getTime() - Date.now()) / 1000)) : 60;
+    res.set('Retry-After', String(seconds));
+    return res.status(429).json({
+      success: false,
+      code: 'RATE_LIMITED',
+      message: 'Kısa sürede çok fazla davet gönderildi. Lütfen biraz sonra tekrar deneyin.',
+    });
+  },
+});
 
 const VISIT_STATUSES = [
   'PLANNED',
@@ -83,7 +105,7 @@ function actorOf(req) {
 
 // POST /api/visits
 // Yeni ziyaret daveti oluşturur.
-router.post('/', authenticateToken, async (req, res, next) => {
+router.post('/', authenticateToken, invitationLimiter, async (req, res, next) => {
   try {
     const body = parseOr400(createSchema, req.body, res);
 
@@ -180,7 +202,7 @@ router.post('/:id/cancel', authenticateToken, async (req, res, next) => {
 
 // POST /api/visits/:id/resend
 // Daveti tekrar gönderir ve eski QR tokenlarını geçersiz kılar.
-router.post('/:id/resend', authenticateToken, async (req, res, next) => {
+router.post('/:id/resend', authenticateToken, invitationLimiter, async (req, res, next) => {
   try {
     const id = parseIdOr404(req, res);
 

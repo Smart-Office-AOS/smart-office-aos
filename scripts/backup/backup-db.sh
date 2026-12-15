@@ -4,6 +4,7 @@
 # - Son KEEP yedek saklanır, eskisi yalnızca yeni yedek başarılıysa silinir.
 # - Her çalıştırma yedekleme kaydına bir satır yazar: başlangıç, bitiş, dosya, boyut, sonuç, mesaj.
 # - Yedek ve kayıt kişisel veri içerir: dosyalar yalnızca sahibine okunur (umask 077).
+# - Adresteki parola pg_dump'ın komut satırına yazılmaz; PGPASSWORD ile verilir (pg-url.sh).
 #
 # Ortam değişkenleri:
 #   DATABASE_URL  Yedeklenecek veritabanı (zorunlu), ör. postgresql://aos:parola@localhost:5432/smart_office
@@ -20,9 +21,12 @@ BACKUP_DIR="${BACKUP_DIR:-$ROOT/backups}"
 KEEP="${KEEP:-7}"
 PG_DUMP="${PG_DUMP:-pg_dump}"
 LOG="$BACKUP_DIR/yedekleme-kaydi.csv"
+# shellcheck source=pg-url.sh
+. "$ROOT/scripts/backup/pg-url.sh"
 
 : "${DATABASE_URL:?DATABASE_URL tanımlı değil}"
 DB_NAME="$(basename "${DATABASE_URL%%\?*}")"
+pg_url_without_password "$DATABASE_URL"
 mkdir -p "$BACKUP_DIR"
 [ -f "$LOG" ] || echo "baslangic,bitis,veritabani,dosya,boyut_bayt,sonuc,mesaj" > "$LOG"
 
@@ -40,7 +44,7 @@ log() { # sonuc mesaj boyut
 
 # Çıktı stdout'tan alınır: PG_DUMP="docker compose exec -T db pg_dump" ile de aynı komut çalışır.
 ERRFILE="$(mktemp)"
-if $PG_DUMP --format=custom --compress=6 --no-owner "$DATABASE_URL" > "$TMP" 2> "$ERRFILE" && [ -s "$TMP" ]; then
+if $PG_DUMP --format=custom --compress=6 --no-owner "$PG_URL" > "$TMP" 2> "$ERRFILE" && [ -s "$TMP" ]; then
   rm -f -- "$ERRFILE"
   mv "$TMP" "$FILE"
   SIZE="$(stat -c %s "$FILE")"

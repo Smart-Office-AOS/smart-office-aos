@@ -3,6 +3,7 @@ const { Prisma } = require('@prisma/client');
 const prisma = require('../config/prisma');
 const auditService = require('./auditService');
 const accountTokenService = require('./accountTokenService');
+const visitService = require('./visitService');
 
 const { AUDIT_ACTIONS, ENTITY_TYPES } = auditService;
 
@@ -337,6 +338,7 @@ async function setUserStatus(id, status, actor) {
       });
 
       await releaseManagedDepartments(tx, { userId: id, actor, reason: 'USER_DEACTIVATED' });
+      await visitService.cancelPlannedVisitsOfHost(tx, id, actor);
     }
 
     await audit(tx, {

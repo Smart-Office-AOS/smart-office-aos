@@ -93,6 +93,19 @@ async function create(user, { resourceId, startAt, endAt, title }, now = new Dat
         throw httpError(409, 'RESOURCE_UNAVAILABLE', 'Bu oda/masa bakımda ya da kullanım dışı; rezervasyon alınmıyor.');
       }
 
+      // Sayım işlem içinde ama Serializable değil: aynı anda gelen istekler sınırı birkaç kayıt
+      // aşabilir; sınırın amacı tek kişinin bütün kaynakları kapatmasını engellemektir.
+      const upcoming = await tx.reservation.count({
+        where: { userId: user.id, status: 'ACTIVE', endAt: { gt: now } },
+      });
+      if (upcoming >= config.RESERVATION_MAX_ACTIVE_PER_USER) {
+        throw httpError(
+          409,
+          'RESERVATION_LIMIT_REACHED',
+          `Aynı anda en fazla ${config.RESERVATION_MAX_ACTIVE_PER_USER} etkin rezervasyonunuz olabilir. Kullanmayacağınız bir rezervasyonu iptal edin.`
+        );
+      }
+
       const overlapping = await tx.reservation.count({
         where: { resourceId, status: 'ACTIVE', startAt: { lt: end }, endAt: { gt: start } },
       });

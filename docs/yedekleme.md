@@ -43,7 +43,7 @@ DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office \
   bash scripts/backup/backup-db.sh
 ```
 
-Buradaki `localhost`, kapsayıcının kendi içindeki PostgreSQL'dir. Servis adı (`db`) ve kullanıcı bilgileri `docker-compose.yml` ile aynıdır.
+Buradaki `localhost`, kapsayıcının kendi içindeki PostgreSQL'dir. Servis adı (`db`) ve kullanıcı bilgileri `docker-compose.yml` ile aynıdır. Betik parolayı komut satırına yazmaz ve kapsayıcıya da geçirmez; `postgres:16` imajı kapsayıcı içindeki `localhost` bağlantısına parola sormaz (§5.6).
 
 Bu biçim denendi (§5.5): yedek alındı, geri yüklendi ve karşılaştırmada fark çıkmadı.
 
@@ -59,6 +59,7 @@ Sunucuda `crontab -e` ile her gece 03:15'te (Türkiye saati sunucu saatine göre
 
 - `mkdir -p backups` gerekli: çıktı yönlendirmesi (`>> backups/cron.log`) betikten önce açılır, klasör yoksa komut hiç çalışmaz.
 - Parola crontab'a yazılmak istenmiyorsa PostgreSQL'in `~/.pgpass` dosyası kullanılır (izin `600`) ve adresten parola çıkarılır.
+- Betikler adresteki parolayı `pg_dump`, `psql` ve `pg_restore`'un komut satırına yazmaz; parolayı ayırıp `PGPASSWORD` ortam değişkeniyle verir (`scripts/backup/pg-url.sh`). Böylece aynı makinedeki başka kullanıcılar parolayı `ps` ile göremez. `compare-db.js` adresleri `SOURCE_DATABASE_URL` ve `TARGET_DATABASE_URL` ortam değişkenlerinden okur; adresleri argüman olarak vermek hâlâ çalışır ama uyarı yazar.
 - Docker Compose kurulumunda aynı satıra `PG_DUMP="docker compose exec -T db pg_dump"` eklenir.
 - Kayıt dosyası haftalık kontrol edilir: son satır `BASARILI` değilse ya da son satırın tarihi bir günden eskiyse yedek alınmamıştır.
 
@@ -92,9 +93,9 @@ Bulut kurulumu Hafta 9'da yapılacak; zamanlama o sunucuda bu satırla kurulur v
 3. (Prova için) kaynakla karşılaştırın:
 
    ```bash
-   node scripts/backup/compare-db.js \
-     postgresql://aos:aos_dev_pass@localhost:5432/smart_office \
-     postgresql://aos:aos_dev_pass@localhost:5432/smart_office_restore
+   SOURCE_DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office \
+   TARGET_DATABASE_URL=postgresql://aos:aos_dev_pass@localhost:5432/smart_office_restore \
+     node scripts/backup/compare-db.js
    ```
 
 4. Uygulamanın `.env` dosyasında `DATABASE_URL`'i geri yüklenen veritabanına çevirip arka ucu başlatın, giriş yapın. Göç geçmişi (`_prisma_migrations`) yedekte olduğu için `npx prisma migrate status` "Database schema is up to date" demelidir.
@@ -208,3 +209,15 @@ Karşılaştırmanın farkı gerçekten yakaladığı da denendi. Hedefte bir de
 2. `PG_DUMP="docker compose … exec -T db pg_dump"` ve kapsayıcı içi adres (`localhost:5432/smart_office`) ile `backup-db.sh`: `BASARILI`, 4 678 515 bayt.
 3. Bu yedek makinedeki boş bir veritabanına `restore-db.sh` ile geri yüklendi. `compare-db.js` (kapsayıcı ile makine): 28 tablo, 0 fark.
 4. Aynı yedek, makine araçları kullanılmadan, §4.1'deki komutlarla kapsayıcının içinde yeni bir veritabanına geri yüklendi. `compare-db.js`: 28 tablo, 0 fark.
+
+### 5.6 Parolanın komut satırından çıkarılması
+
+14 Aralık 2026, 13:36 UTC (güvenlik taraması M8). Makinedeki geliştirme PostgreSQL'i bütün yerel bağlantılara parolasız izin verdiği (`trust`) için parolanın gerçekten iletildiği, parola isteyen (`scram-sha-256`) geçici bir ikinci PostgreSQL 16 kümesinde denendi. Kullanıcı parolası özel karakter içeriyordu (`@`, `/`, `%`, `!`) ve adreste yüzde kodlamasıyla yazıldı.
+
+1. `backup-db.sh`, `restore-db.sh` ve `compare-db.js` (adresler ortam değişkeninde) zinciri: yedek `BASARILI`, boş veritabanına geri yüklendi, karşılaştırma 28 tablo, 0 fark.
+2. `pg_dump`, `psql` ve `pg_restore` bir sarmalayıcıyla çağrıldı ve komut satırları kaydedildi. Hiçbirinde parola yoktu; `PGPASSWORD` her çağrıda tanımlıydı.
+3. Yanlış parolayla yedek: `HATA`, kayıtta `password authentication failed`, çıkış kodu 1.
+4. Dolu hedefe geri yükleme eskisi gibi reddedildi.
+5. Docker Compose biçimi (§1, `postgres:16`): parola kapsayıcıya geçmez. Resmî imaj kapsayıcı içindeki `localhost` bağlantısına parola sormadığı (`pg_hba.conf`'ta `127.0.0.1/32 trust`) için yedek `BASARILI` oldu. Yedek makinede boş bir veritabanına geri yüklendi; karşılaştırma 28 tablo, 0 fark.
+
+Geçici küme, kapsayıcı ve deneme veritabanları denemeden sonra silindi.

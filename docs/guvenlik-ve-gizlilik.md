@@ -29,7 +29,7 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 |---|---|---|
 | Parola saklama | bcrypt, 12 tur. Özetleme ayrı bir iş parçacığında yapılır, istek döngüsünü bloklamaz | `backend/src/services/userService.js`, `passwordHasher.js` |
 | Kullanıcı adı tahmini | Olmayan e-postayla girişte de sahte bir özet karşılaştırılır; mesaj aynıdır, yanıt süresi yakındır | `authService.js` (`DUMMY_PASSWORD_HASH`) |
-| Hesap kilidi | 15 dakikada 5 başarısız denemeden sonra hesap 15 dakika kilitlenir | `authService.js` (`MAX_FAILED_ATTEMPTS`, `LOCK_DURATION_MS`) |
+| Hesap kilidi | Aynı e-posta ve IP için 15 dakikada 5 başarısız denemeden sonra 15 dakika kilit; e-posta için bütün IP'lerden toplam 50 hatada her IP için kilit. Başarılı parola sıfırlama sayacı sıfırlar | `authService.js` (`MAX_FAILED_ATTEMPTS`, `LOCK_DURATION_MS`) |
 | Pasif hesap ve roller | Pasife alınan ya da silinen kullanıcının erişim belirteci bir sonraki istekte `401` alır. Hesap durumu ve roller her istekte tek sorguyla veritabanından okunur | `authMiddleware.js`, `accountStatus.js` |
 | Parola sıfırlama | Tek kullanımlık bağlantı, 30 dakika geçerli. Var olmayan e-posta için de aynı yanıt; yanıt en az 300 ms sürer | `accountTokenService.js` |
 | E-posta doğrulama | Tek kullanımlık bağlantı, 24 saat geçerli. Eşzamanlı kullanımda yalnızca biri başarılı olur | `accountTokenService.js` |
@@ -66,10 +66,11 @@ Değerler koddan okundu; her satırda kaynak dosya yazılıdır. `.env` ile değ
 | `POST /auth/forgot-password` | 15 dakikada 10 istek, `429` ile `Retry-After` | IP | `authRoutes.js` |
 | Sıfırlama ve doğrulama bağlantısı uçları | 15 dakikada 20 istek, `Retry-After` | IP | `authRoutes.js` |
 | Kiosk uçları | Dakikada 30 istek | Cihaz | `kioskMiddleware.js` |
+| `POST /visits`, `POST /visits/:id/resend` | 15 dakikada 30 istek, ikisi aynı sayaçta (`INVITATION_RATE_LIMIT`); `429 RATE_LIMITED` ile `Retry-After` | Kullanıcı | `visitRoutes.js` |
 | `GET /reports/:type/export` | Dakikada 10 indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`) ve aynı anda tek indirme; `429 RATE_LIMITED` ile `Retry-After` | Kullanıcı | `reportRoutes.js` |
-| Hesap kilidi | 15 dakikada 5 başarısız deneme | Hesap | `authService.js` |
+| Hesap kilidi | 15 dakikada 5 başarısız deneme; e-posta için bütün IP'lerden toplam 50 (`LOGIN_ACCOUNT_MAX_FAILURES`) | E-posta ve IP; e-posta | `authService.js` |
 
-IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Ayar yanlışsa ya da uygulama portu dışarıya açıksa istemci `X-Forwarded-For` ile IP'sini değiştirip sınırı aşabilir; kurulum bunu kapatmayı anlatır ([Kurulum, üretim bölümü](kurulum.md)). Sınırlar bellekte tutulur; birden fazla backend kopyası çalıştırılırsa her kopya ayrı sayar.
+IP adresi ters vekil arkasında `TRUST_PROXY` ayarına göre okunur. Hesap kilidi de bu IP'ye dayanır. Ayar yanlışsa ya da uygulama portu dışarıya açıksa istemci `X-Forwarded-For` ile IP'sini değiştirip sınırı aşabilir; ayar hiç verilmezse bütün istekler vekilin IP'sinden gelir ve kilit yine e-posta başına çalışır; kurulum bunu kapatmayı anlatır ([Kurulum, üretim bölümü](kurulum.md)). Sınırlar bellekte tutulur; birden fazla backend kopyası çalıştırılırsa her kopya ayrı sayar.
 
 ## 5. Girdi, çıktı ve HTTP başlıkları
 
@@ -115,8 +116,8 @@ Kurallar [API sözleşmesi §18](api/api-sozlesmesi.md#18-kvkk-veri-talepleri) b
 
 - Çalışan yalnızca kendisi için talep açar. Ziyaretçi adına talebi resepsiyon ya da ADMIN, kimliği doğruladıktan sonra açar. Kimlik doğrulamasının nasıl yapılacağı uygulamanın dışında, kurum prosedürüdür.
 - Türler: erişim, düzeltme, silme. Karar yalnızca ADMIN'dedir. Son tarih talepten 30 gün sonradır; geciken talepler listede işaretlenir.
-- **Erişim:** onayda kişinin verisi JSON olarak indirilir. Dökümde parola ya da belirteç özeti ve başka kişilerin verisi yoktur. Her indirme denetime yazılır.
-- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaret, devam, izin kayıtları ve denetim izi kalır; kayıtlar artık kimseyle eşleşmez.
+- **Erişim:** onayda kişinin verisi JSON olarak indirilir. Dökümde parola ya da belirteç özeti ve başka kişilerin verisi yoktur; istisna, kişiye gelen bildirim metinlerinde geçen adlardır (§14). Her indirme denetime yazılır.
+- **Silme:** anonimleştirmedir. Ziyaretçinin açık ziyareti varsa, çalışanın hesabı hâlâ aktifse reddedilir. Ziyaretçi silmesi aynı e-postayı ya da telefonu taşıyan bütün ziyaretçi kayıtlarını birlikte anonimleştirir. Çalışan silmesinde kişinin kendi kayıtlarındaki serbest metin alanları (izin açıklaması, rezervasyon başlığı, kargo notu, düzeltme gerekçesi, talep açıklaması) boşaltılır. Ziyaret, devam, izin kayıtları ve denetim izi kalır; anonimleşen kayıt artık kimseyle eşleşmez. Bildirim metinlerine kişi adı ve izin türü yazılmaz. Kalan sınırlar §14'tedir.
 - **Düzeltme:** onaydan sonra ilgili ekrandan elle yapılır; uygulama kaydı kendisi değiştirmez.
 - Ziyaretçi aramasında anonimleşmiş kayıtlar gelmez, e-posta maskeli gösterilir.
 
@@ -136,7 +137,7 @@ Testler: `backend/tests/integration/dataRequests.int.test.js`, `e2e/tests/privac
 Ayrıntılar [Yedekleme ve geri yükleme](yedekleme.md) belgesindedir. Güvenlikle ilgili noktalar:
 
 - Yedekler `pg_dump` biçiminde sunucuda tutulur; varsayılan olarak son 7 yedek saklanır (`KEEP=7`).
-- Parola crontab'a yazılmaz; `~/.pgpass` (izin `600`) kullanılır.
+- Parola crontab'a yazılmaz; `~/.pgpass` (izin `600`) kullanılır. Betikler adresteki parolayı komut satırına yazmaz, `PGPASSWORD` ile verir.
 - Anonimleştirilen ya da silinen veri eski yedeklerde en çok 7 gün daha kalır. Yedek geri yüklenirse sonraki silme kararları (`DATA_REQUEST_DECIDED` kayıtları) yeniden uygulanmalıdır.
 - Yedekler şifrelenmez. Sunucu dışına kopya alınacaksa şifreli olmalıdır; bu karar bulut kurulumunda ekip tarafından verilecek (H9-2, [#166](https://github.com/Smart-Office-AOS/smart-office-aos/issues/166)).
 
@@ -152,7 +153,7 @@ Gözden geçirme 12.12.2026'da kod okunarak yapıldı. "Test" sütunu davranış
 | A04 Güvensiz tasarım | Durum makineleri ve koşullu güncellemeler (yarışta tek kazanan); kullanıcı adı tahminine karşı aynı yanıt ve süre; yenileme belirteci döndürme ve yeniden kullanım tespiti | `visitStateMachine.int.test.js`, `reception.int.test.js`, `emailVerification.int.test.js`, `passwordReset.int.test.js` | — |
 | A05 Yanlış yapılandırma | `helmet`; nginx güvenlik başlıkları; `server_tokens off`; hata yanıtında yığın izi yok; üretimde sahte mod kapalı; kısa `JWT_SECRET` ile sunucu açılmaz | `errorMiddleware.test.js` | Arayüz için CSP ve HSTS yok; `TRUST_PROXY` yanlış ayarlanırsa hız sınırı aşılabilir |
 | A06 Eski ve açıklı bileşenler | `npm audit` (§12); CI'da `npm ci` ile kilitli sürümler | §12 | Prisma CLI zincirinde 1 yüksek uyarı kabul edildi (§12) |
-| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı). Hesap kilidi e-postaya bağlı olduğu için hizmet engellemeye açık (F1, §13); sıfırlamadan sonra erişim belirteci 15 dakika geçerli (F3) |
+| A07 Kimlik doğrulama hataları | Hesap kilidi, IP sınırı, pasif hesabın anında reddi, tek kullanımlık ve süreli bağlantılar, oturum döndürme | `authService.test.js`, `loginRateLimit.test.js`, `rateLimits.int.test.js`, `securityEdges.int.test.js` | Çok faktörlü doğrulama yok (kapsam dışı). Hesap kilidi e-posta ve IP çiftine bağlandı (F1, §13); sıfırlamadan sonra erişim belirteci 15 dakika geçerli (F3) |
 | A08 Yazılım ve veri bütünlüğü | Kilit dosyalarıyla `npm ci`; JWT imza doğrulaması; imajlarda `.env` yok | `securityEdges.int.test.js` (değiştirilmiş JWT) | Bağımlılık imzası ya da SBOM yok |
 | A09 Log ve izleme | Silinmeyen denetim kaydı; kişisel veri ve gizli değer içermeyen hata logu; yedek kaydı | `auditService.test.js`, `auditLogRoutes.test.js` | Merkezi log toplama ve alarm yok; izleme ekibin kurulumuna bağlı |
 | A10 SSRF | Backend kullanıcı girdisiyle dış adrese istek yapmaz; dış bağlantı yalnızca yapılandırmadaki SMTP sunucusudur | — (yüzey yok) | — |
@@ -188,25 +189,50 @@ Claude Security taraması 13–14.12.2026'da `34b5a1a` üzerinde çalıştırıl
 - frontend oturum ve API istemcisi (`frontend/src/api`, `frontend/src/auth`, hesap sayfaları);
 - frontend sayfaları ve bileşenleri.
 
-Bu dört alan 13.12.2026'da `90dc30a` üzerinde ayrı bir taramayla okundu. Kapsam yukarıdaki yedi KVKK ve denetim dosyası, `backend/prisma`, `backend/src/config/prisma.js` ve `frontend/src`'nin tamamıydı (164 dosya). Düzey `low` idi: 164 dosyayı tek bir araştırmacı okudu, ikinci bir araştırmacı ağaçta gömülü parola ve anahtar aradı.
+Bu dört alan iki taramayla daha okundu:
 
-Bu taramada doğrulanmış bulgu çıkmadı. Üç aday vardı; üçü de geliştirme seed betiğindeki (`backend/prisma/seed.js`) varsayılan parola ve anahtarlardı. Doğrulayıcılar üçünü de gerçek bulgu saymadı. Gerekçeleri: betik üretim imajına girmez (`backend/.dockerignore`); CI, imajda betik ya da bu değerler bulunursa derlemeyi durdurur; üretim kurulumu yalnızca göçleri ve işletmecinin verdiği parolayla `scripts/bootstrap.js`'i çalıştırır.
+- **13.12.2026, `90dc30a`, düzey `low`:** 164 dosyayı tek bir araştırmacı okudu. Doğrulanmış bulgu çıkmadı. Üç aday geliştirme seed betiğindeki varsayılan değerlerdi; betik üretim imajına girmediği ve CI bunu denetlediği için doğrulayıcılar üçünü de reddetti.
+- **14.12.2026, `322a0da`, düzey `medium`:** Aynı 164 dosya 13 bileşene bölündü. 43 araştırmacı çalıştı, hepsi döndü. Bileşenlerdeki 152 dosyadan 122'si sonuna kadar okundu. Kalan 30 dosyayı araştırmacılar bilerek okumadı; bunlar çoğunlukla test, stil ve geliştirme sahte verisi. Araştırmacıların takip için not ettiği yerlerden 27'si incelendi, 5'i incelenmedi. Kullanım kotası bir kez doldu; doğrulanmamış 22 aday ikinci bir doğrulama turunda sınandı, doğrulanmadan kalan aday yok. 9 bulgu doğrulandı (M1–M9, hepsi düşük).
 
-Bu sonuç sınırlıdır. Tek araştırmacının hızlı okumasıdır; `medium` düzeyindeki bileşen başına okuma kadar güçlü kanıt değildir. İlk taramada araştırmacıların takip için not ettiği 29 yer hâlâ incelenmedi. Komşu dosyaları birlikte okuyan aşama da çalışmadı. Bu alanların `medium` düzeyde yeniden taranması [#179](https://github.com/Smart-Office-AOS/smart-office-aos/issues/179) listesindedir.
+İlk taramanın diğer bileşenlerinde not edilen 29 takip yeri bu taramaların kapsamında değildi; hâlâ incelenmedi.
+
+`medium` taramada incelenmeyen 5 yer sonradan elle okundu (14.12.2026, otomatik tarama değildir; doğrulayıcı paneli yoktur):
+
+| Yer | Sonuç |
+|---|---|
+| Ziyaret ayrıntısı, tarama geçmişi | Tarama cihazının IP adresi ev sahibine ve departman yöneticisine de dönüyordu. **Düzeltildi:** yalnızca ADMIN ve resepsiyona döner (`visitAccess.int.test.js`) |
+| Kargo teslimi | Elle girilen teslim zamanı geliş zamanından önce olabiliyordu. **Düzeltildi:** `400 DELIVERY_BEFORE_ARRIVAL` (`parcels.int.test.js`) |
+| Üretim Docker Compose, arayüz portu | Port bütün ağ arayüzlerinde açılır; [kurulum rehberi §6](kurulum.md) güvenlik duvarıyla kapatılmasını zaten söylüyor. Değişiklik yok |
+| Resepsiyon manuel işlem | Gerekçenin ve davetsiz kayıt alanlarının üst uzunluğu yoktu. **Düzeltildi:** gerekçe en fazla 500 karakter; davetsiz kayıt alanları davet formuyla aynı sınırlarda |
+| Devam kaydı, konum doğruluğu | Doğruluk değeri istemciden gelir; F6 ve M1 ile aynı konu |
 
 İlk taramada doğrulanan 7 bulgu (1 orta, 6 düşük):
 
 | No | Bulgu | Önem | Durum |
 |---|---|---|---|
-| F1 | Hesap kilidi yalnızca e-postaya bağlı. Saldırgan bir hesaba 15 dakikada 5 hatalı deneme yaparak o hesabı sürekli kilitli tutabilir; parola sıfırlama kilidi kaldırmaz (hizmet engelleme) | Orta | Ekip kararı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
-| F2 | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış var: aynı anda gelen denemeler kilidi aşabilir | Düşük | Ekip kararı (F1 ile birlikte) |
-| F3 | Parola sıfırlama oturumları kapatır ama verilmiş erişim belirteçleri 15 dakika daha geçerli kalır | Düşük | Ekip kararı (şema değişikliği gerekir) |
+| F1 | Hesap kilidi yalnızca e-postaya bağlı. Saldırgan bir hesaba 15 dakikada 5 hatalı deneme yaparak o hesabı sürekli kilitli tutabilir; parola sıfırlama kilidi kaldırmaz (hizmet engelleme) | Orta | **Daraltıldı:** kilit e-posta ve IP çiftine bağlı (5 hata); e-posta için bütün IP'lerden toplam 50 hata (`LOGIN_ACCOUNT_MAX_FAILURES`) ayrıca kilitler; başarılı parola sıfırlama sayacı sıfırlar. Kalan risk §14'te. `authService.test.js`, `auth.int.test.js`, `passwordReset.int.test.js` |
+| F2 | Kilit kontrolü ile başarısız denemenin yazılması arasında yarış var: aynı anda gelen denemeler kilidi aşabilir | Düşük | **Düzeltildi:** deneme parola karşılaştırmasından önce kaydedilir ve yeniden sayılır; sırayı aşan deneme silinir. Aynı anda gelen 20 denemede parola en fazla 5 kez denenir, en fazla 5 hata kaydedilir. `auth.int.test.js` |
+| F3 | Parola sıfırlama oturumları kapatır ama verilmiş erişim belirteçleri 15 dakika daha geçerli kalır | Düşük | **Ertelendi** (şema değişikliği gerekir, özellik dondurma). Arayüz iletisi düzeltildi: diğer cihazların en geç 15 dakika içinde çıkış yaptığı yazıyor |
 | F4 | SMTP bağlantısı STARTTLS'ten düz metne düşürülebiliyordu; sıfırlama bağlantıları ve SMTP parolası açık gidebilirdi | Düşük | **Düzeltildi:** üretimde `requireTLS` zorunlu (`SMTP_REQUIRE_TLS`), `mailService.test.js`. Yerel Mailpit ile denendi: `NODE_ENV=production` iken STARTTLS sunmayan sunucuya gönderim reddedildi, `SMTP_REQUIRE_TLS=false` ve geliştirme ortamında gönderildi |
-| F5 | Ziyaret penceresinin üst sınırı yok; çalışan yıllarca geçerli bir giriş QR'ı üretebilir ve hesabı pasife alınınca bu QR iptal olmaz | Düşük | Ekip kararı (iş kuralı) |
-| F6 | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" görünürse kayıt resepsiyon incelemesine düşmez | Düşük | Ekip kararı (devam modelinin kendisi) |
+| F5 | Ziyaret penceresinin üst sınırı yok; çalışan yıllarca geçerli bir giriş QR'ı üretebilir ve hesabı pasife alınınca bu QR iptal olmaz | Düşük | **Düzeltildi:** başlangıç en fazla 30 gün ileri, süre en fazla 24 saat (`VISIT_MAX_DAYS_AHEAD`, `VISIT_MAX_DURATION_HOURS`); ev sahibi pasife alınınca planlanmış ziyaretleri iptal edilir ve QR kodları geçersiz olur. `visitWindow.int.test.js` |
+| F6 | Devam kaydında konum istemciden gelir ve kiosk kodu kişiye bağlı değildir; konum "uygun" görünürse kayıt resepsiyon incelemesine düşmez | Düşük | **Ertelendi:** kiosk kodunu gizlemek iPhone'da yoklamayı engeller (QR okuyucu `BarcodeDetector` gerektirir, iPhone Safari'de yok); kişiye özel kod şema gerektirir. Ayrıntı: [Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları) |
 | F7 | 5000 satırlık PDF/XLSX dışa aktarma tek iş parçacığında üretilir; döngüyle çağrılırsa diğer kullanıcıları bekletebilir | Düşük | **Sınırlandı:** kullanıcı başına dakikada 10 indirme ve aynı anda tek indirme (`REPORT_EXPORT_RATE_LIMIT_PER_MINUTE`), `reportExportRateLimit.test.js`. Dosya hâlâ tek iş parçacığında üretilir ve tek bir indirmenin süresi ölçülmedi; istemci bağlantıyı keserse sıra açılır ama sunucu dosyayı üretmeyi sürdürür |
 
-Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporu depoya eklenmedi.
+`medium` taramada doğrulanan 9 bulgu (hepsi düşük):
+
+| No | Bulgu | Durum |
+|---|---|---|
+| M1 | Devam kaydında kiosk kodu kişiye bağlı değil ve konum istemciden gelir (F6 ile aynı konu) | Ekip kararı (F6 ile birlikte) |
+| M2 | Ziyaretçi silme talebi yalnızca seçilen ziyaretçi kaydını anonimleştirir; aynı kişinin diğer ziyaretlerindeki kayıtlar kalır | **Düzeltildi:** aynı e-postayı ya da telefonu taşıyan kayıtlar birlikte anonimleşir; birinin açık ziyareti varsa hiçbiri anonimleşmez. `dataRequests.int.test.js` |
+| M3 | Ziyaretçi silindikten sonra adı ev sahibinin bildirimlerinde ve ev sahibinin erişim dökümünde kalır | **Düzeltildi:** ev sahibine giden bildirimlere ziyaretçi adı yazılmaz (ziyaret saati yazılır). `notifications.int.test.js` |
+| M4 | Çalışan silindikten sonra adı ve izin türü başkalarına giden bildirimlerde kalır | **Düzeltildi:** onaycılara giden izin ve devam düzeltme bildirimlerine ad ve izin türü yazılmaz |
+| M5 | Davet oluşturma ve yeniden gönderme sınırsızdı; her istek dış bir adrese e-posta gönderir | **Sınırlandı:** kullanıcı başına 15 dakikada 30 istek (`INVITATION_RATE_LIMIT`), `visitInvitationRateLimit.test.js`. Ayrıca bir davet en fazla 5 kez yeniden gönderilir (`INVITATION_MAX_RESENDS`) ve ev sahibi başına son 24 saatte en fazla 100 davet oluşturulur (`INVITATION_DAILY_LIMIT`), `abuseLimits.int.test.js` |
+| M6 | Bir çalışanın açabileceği etkin rezervasyon sayısına üst sınır yok | **Düzeltildi:** kullanıcı başına en fazla 10 etkin, bitmemiş rezervasyon (`RESERVATION_MAX_ACTIVE_PER_USER`), `abuseLimits.int.test.js` |
+| M7 | Aynı kişi ve türde iki KVKK talebi aynı anda gelirse ikisi de açılabiliyordu | **Düzeltildi:** denetim ve kayıt aynı serializable işlemde, `dataRequests.int.test.js` (5 eşzamanlı istekten düzeltmeden önce 5'i, sonra 1'i açıldı) |
+| M8 | Yedekleme betikleri veritabanı parolasını komut satırında geçiriyordu (aynı makinedeki kullanıcılar `ps` ile görebilir) | **Düzeltildi:** parola `PGPASSWORD` ile verilir, `compare-db.js` adresleri ortam değişkeninden okur. Parola isteyen bir PostgreSQL ve Docker Compose ile denendi ([Yedekleme §5.6](yedekleme.md#56-parolanın-komut-satırından-çıkarılması)) |
+| M9 | Çalışan silindikten sonra kendi kayıtlarındaki serbest metin alanlarında (izin açıklaması, kargo notu, rezervasyon başlığı gibi) adı ve ayrıntıları kalabilir | **Düzeltildi:** çalışan silmesinde kendi kayıtlarındaki serbest metin alanları boşaltılır. `erasureFreeText.int.test.js` |
+
+Bulgular kod okumasından çıktı; doğrulayıcılar kodu çalıştırmadı. Tarama raporları depoya eklenmedi.
 
 Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış testlerden çıktı ([Güvenlik testleri](test/guvenlik-testleri.md)).
 
@@ -219,7 +245,9 @@ Bu belgedeki diğer bulgular kod okuması, `npm audit` ve el ile yazılmış tes
 - **Arayüz başlıkları:** nginx arayüz için CSP ve HSTS göndermez. HSTS, HTTPS'i sonlandıran yük dengeleyicide ya da ters vekilde ayarlanmalıdır (H9-2).
 - **Şifreleme:** veritabanı ve yedekler şifrelenmez; disk şifrelemesi ve sunucu dışı yedeğin şifrelenmesi bulut kurulumunun parçasıdır.
 - **Hız sınırları bellekte:** birden fazla backend kopyasında her kopya ayrı sayar.
+- **Hesap kilidi (F1):** kilit IP'ye bağlandığı için birçok IP'den deneyen biri hâlâ hesabı herkes için 15 dakika kilitleyebilir: bunun için en az 10 farklı IP'den toplam 50 hata gerekir (her IP'den 15 dakikada en fazla 5 hata kaydedilir). Aynı nedenle birçok IP'den deneyenin 15 dakikadaki tahmin hakkı 5'ten 50'ye çıkar. Ofiste ortak IP (NAT) arkasındaki kullanıcılar aynı IP'den sayılır. Kilit `TRUST_PROXY` doğru ayarlandığında istemcinin IP'sine göre çalışır (§5).
 - **Bağımlılık:** Prisma CLI zincirindeki `deepmerge-ts` için `overrides` kullanılır (§12); Prisma güncellenirken bu kayıt gözden geçirilmelidir.
-- **Otomatik tarama:** ilk Claude Security taraması 16 bileşenden 12'sini okuyabildi. Kalan dört bileşen ikinci bir taramada yalnızca `low` düzeyde okundu. Açık kalan bulgular ve derinlemesine taranmamış alanlar §13'tedir.
+- **Otomatik tarama:** Claude Security taramaları uygulama kodunun bütün bileşenlerini `medium` düzeyde okudu (ilki 12, sonuncusu kalan 4 bileşeni). Açık kalan bulgular ve incelenmemiş takip notları §13'tedir.
+- **KVKK silmenin kapsamı:** ziyaretçi kayıtları e-posta ya da telefonla eşleştirilir; ikisi de farklı girilmiş bir kayıt (örneğin yalnızca adı aynı olan) eşleşmez, onun için ayrı silme talebi açılır. Bildirimlere ad yazılmaması bu değişiklikten sonra oluşan bildirimler için geçerlidir; daha önce oluşmuş bildirimler okunduktan 180 gün sonra saklama işiyle silinir. Ziyaret amacı gibi başkalarının yazdığı serbest metinlerde geçen adlar temizlenmez. Kapsamın hukuken yeterliliği K24 ile birlikte danışmana sorulmalıdır ([Karar önerileri §4](karar-onerileri.md#4-güvenlik-taraması-bulguları)).
 - **Dışa aktarma sırası bellekte:** "aynı anda tek dışa aktarma" kuralı, hız sınırları gibi her backend kopyasında ayrı tutulur.
 - **JWT algoritması:** `jwt.verify` çağrısında `algorithms` açık yazılmaz; kütüphane HMAC ile sınırlar.
